@@ -133,7 +133,7 @@
   <!-- Официальный SDK ВКонтакте -->
   <script>
     const s = document.createElement('script');
-    s.src = 'https://unpkg.com' + '@vkontakte/vk-bridge/' + 'dist/browser.min.js';
+    s.src = 'https://unpkg.com/' + '@vkontakte/vk-bridge/' + 'dist/browser.min.js';
     s.onload = () => { if (typeof initVK === 'function') initVK(); };
     document.head.appendChild(s);
   </script>
