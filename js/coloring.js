@@ -78,79 +78,97 @@ document.addEventListener('DOMContentLoaded', () => {
 function initColoringModule() {
   const paintCanvas = document.getElementById('paintCanvas');
   const lineCanvas = document.getElementById('lineCanvas');
+  if (!paintCanvas || !lineCanvas) return;
+
   const pCtx = paintCanvas.getContext('2d', { willReadFrequently: true });
   const lCtx = lineCanvas.getContext('2d', { willReadFrequently: true });
 
+  // Генерация палитры
   const paletteEl = document.getElementById('coloringPalette');
-  PALETTE_COLORS.forEach((hex, idx) => {
-    const dot = document.createElement('div');
-    dot.className = 'color-dot' + (idx === 0 ? ' active' : '');
-    dot.style.backgroundColor = hex;
-    dot.addEventListener('click', () => {
-      document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
-      dot.classList.add('active');
-      activeColor = hex;
+  if (paletteEl) {
+    paletteEl.innerHTML = '';
+    PALETTE_COLORS.forEach((hex, idx) => {
+      const dot = document.createElement('div');
+      dot.className = 'color-dot' + (idx === 0 ? ' active' : '');
+      dot.style.backgroundColor = hex;
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        activeColor = hex;
+      });
+      paletteEl.appendChild(dot);
     });
-    paletteEl.appendChild(dot);
-  });
+  }
 
+  // Переключение инструментов
   const brushBtn = document.getElementById('toolBrushBtn');
   const fillBtn = document.getElementById('toolFillBtn');
 
-  brushBtn.addEventListener('click', () => {
-    currentTool = 'brush';
-    brushBtn.classList.add('active');
-    fillBtn.classList.remove('active');
-  });
+  if (brushBtn && fillBtn) {
+    brushBtn.addEventListener('click', () => {
+      currentTool = 'brush';
+      brushBtn.classList.add('active');
+      fillBtn.classList.remove('active');
+    });
 
-  fillBtn.addEventListener('click', () => {
-    currentTool = 'fill';
-    fillBtn.classList.add('active');
-    brushBtn.classList.remove('active');
-  });
+    fillBtn.addEventListener('click', () => {
+      currentTool = 'fill';
+      fillBtn.classList.add('active');
+      brushBtn.classList.remove('active');
+    });
+  }
 
-  document.getElementById('clearCanvasBtn').addEventListener('click', () => {
-    clearPaintLayer(pCtx);
-  });
+  const clearBtn = document.getElementById('clearCanvasBtn');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => clearPaintLayer(pCtx));
+  }
+
   // --- ЗУМ И ПЕРЕМЕЩЕНИЕ ДВУМЯ ПАЛЬЦАМИ ---
-  const viewport = document.getElementById('canvasViewport');
-  const wrapper = document.getElementById('canvasWrapper');
+  const wrapper = paintCanvas.parentElement;
   let zoomScale = 1, panX = 0, panY = 0;
   let initialPinchDist = 0, initialZoom = 1;
   let lastPinchCenter = null;
+  let isPinching = false;
+  let drawTimer = null;
 
   function applyCanvasTransform() {
-    wrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+    if (wrapper) {
+      wrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+    }
   }
 
-  document.getElementById('resetCanvasZoomBtn').addEventListener('click', () => {
-    zoomScale = 1; panX = 0; panY = 0;
-    applyCanvasTransform();
-  });
+  const resetZoomBtn = document.getElementById('resetCanvasZoomBtn');
+  if (resetZoomBtn) {
+    resetZoomBtn.addEventListener('click', () => {
+      zoomScale = 1; panX = 0; panY = 0;
+      applyCanvasTransform();
+    });
+  }
 
-  // Сбрасываем зум при возврате в галерею
-  document.getElementById('backToPicsBtn').addEventListener('click', () => {
-    zoomScale = 1; panX = 0; panY = 0;
-    applyCanvasTransform();
-  });
-
-  // Зум колесиком на ПК
-  viewport.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.2 : 0.2;
-    zoomScale = Math.min(Math.max(1, zoomScale + delta), 4);
-    applyCanvasTransform();
-  }, { passive: false });
-
-  document.getElementById('backToPicsBtn').addEventListener('click', () => {
-    document.getElementById('coloringEditorView').classList.add('hidden');
-    document.getElementById('coloringGalleryView').classList.remove('hidden');
-    renderUnlockedGallery();
-  });
+  const backBtn = document.getElementById('backToPicsBtn');
+  if (backBtn) {
+    backBtn.addEventListener('click', () => {
+      zoomScale = 1; panX = 0; panY = 0;
+      applyCanvasTransform();
+      document.getElementById('coloringEditorView').classList.add('hidden');
+      document.getElementById('coloringGalleryView').classList.remove('hidden');
+      renderUnlockedGallery();
+    });
+  }
 
   const coloringTabBtn = document.querySelector('[data-target="tabColoring"]');
   if (coloringTabBtn) {
     coloringTabBtn.addEventListener('click', renderUnlockedGallery);
+  }
+
+  // Зум колесиком на ПК
+  if (wrapper) {
+    wrapper.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? -0.2 : 0.2;
+      zoomScale = Math.min(Math.max(1, zoomScale + delta), 4);
+      applyCanvasTransform();
+    }, { passive: false });
   }
 
   function getCoords(e) {
@@ -164,7 +182,6 @@ function initColoringModule() {
   }
 
   function startAction(e) {
-    e.preventDefault();
     const { x, y } = getCoords(e);
     if (currentTool === 'fill') {
       floodFill(pCtx, lCtx, x, y, activeColor);
@@ -181,7 +198,6 @@ function initColoringModule() {
 
   function moveAction(e) {
     if (!isDrawing || currentTool !== 'brush') return;
-    e.preventDefault();
     const { x, y } = getCoords(e);
     pCtx.lineTo(x, y);
     pCtx.stroke();
@@ -191,67 +207,26 @@ function initColoringModule() {
     isDrawing = false;
   }
 
-  paintCanvas.addEventListener('touchstart', (e) => {
+  // Управление мышью (ПК)
+  paintCanvas.addEventListener('mousedown', (e) => {
     e.preventDefault();
-    if (e.touches.length === 2) {
-      isDrawing = false;
-      initialPinchDist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      initialZoom = zoomScale;
-      lastPinchCenter = {
-        x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
-        y: (e.touches[0].clientY + e.touches[1].clientY) / 2
-      };
-    } else if (e.touches.length === 1) {
-      startAction(e);
-    }
-  }, { passive: false });
-
-  paintCanvas.addEventListener('touchmove', (e) => {
-    e.preventDefault();
-    if (e.touches.length === 2) {
-      const dist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      zoomScale = Math.min(Math.max(1, initialZoom * (dist / initialPinchDist)), 4);
-
-      const center = {
-        x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
-        y: (e.touches[0].clientY + e.touches[1].clientY) / 2
-      };
-      if (lastPinchCenter) {
-        panX += center.x - lastPinchCenter.x;
-        panY += center.y - lastPinchCenter.y;
-      }
-      lastPinchCenter = center;
-      applyCanvasTransform();
-    } else if (e.touches.length === 1) {
+    startAction(e);
+  });
+  paintCanvas.addEventListener('mousemove', (e) => {
+    if (isDrawing) {
+      e.preventDefault();
       moveAction(e);
     }
-  }, { passive: false });
-
-  window.addEventListener('touchend', (e) => {
-    if (e.touches.length < 2) lastPinchCenter = null;
-    endAction();
   });
-
   window.addEventListener('mouseup', endAction);
 
-  let isPinching = false;
-  let drawTimer = null;
-
+  // Управление пальцами (Смартфон + защита от случайных мазков при зуме)
   paintCanvas.addEventListener('touchstart', (e) => {
     e.preventDefault();
-
     if (e.touches.length >= 2) {
-      // Отменяем запланированное рисование, так как это жест двумя пальцами
       clearTimeout(drawTimer);
       isDrawing = false;
       isPinching = true;
-
       initialPinchDist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
@@ -262,23 +237,18 @@ function initColoringModule() {
         y: (e.touches[0].clientY + e.touches[1].clientY) / 2
       };
     } else if (e.touches.length === 1 && !isPinching) {
-      // Ждем 40 мс: если второй палец не опустится, начинаем рисовать/заливать
       drawTimer = setTimeout(() => {
-        if (!isPinching) {
-          startAction(e);
-        }
-      }, 40);
+        if (!isPinching) startAction(e);
+      }, 45);
     }
   }, { passive: false });
 
   paintCanvas.addEventListener('touchmove', (e) => {
     e.preventDefault();
-
     if (e.touches.length >= 2) {
       clearTimeout(drawTimer);
       isDrawing = false;
       isPinching = true;
-
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
@@ -302,23 +272,19 @@ function initColoringModule() {
 
   window.addEventListener('touchend', (e) => {
     clearTimeout(drawTimer);
-    if (e.touches.length < 2) {
-      lastPinchCenter = null;
-    }
-    // Сбрасываем режим зума только когда оба пальца полностью убраны с экрана
-    if (e.touches.length === 0) {
-      isPinching = false;
-    }
+    if (e.touches.length < 2) lastPinchCenter = null;
+    if (e.touches.length === 0) isPinching = false;
     endAction();
   });
 
-
-  document.getElementById('finishColoringBtn').addEventListener('click', () => {
-    evaluateArtwork(pCtx);
-  });
+  const finishBtn = document.getElementById('finishColoringBtn');
+  if (finishBtn) {
+    finishBtn.addEventListener('click', () => evaluateArtwork(pCtx));
+  }
 
   renderUnlockedGallery();
 }
+
 function renderUnlockedGallery() {
   const grid = document.getElementById('unlockedPicsGrid');
   if (!grid) return;
