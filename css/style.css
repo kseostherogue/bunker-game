@@ -529,3 +529,19 @@ body {
   cursor: pointer;
   width: 100%;
 }
+/* Область просмотра с зумом для раскраски */
+.canvas-viewport {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+  touch-action: none;
+}
+
+.canvas-wrapper {
+  transform-origin: center center;
+  transition: transform 0.05s linear;
+}

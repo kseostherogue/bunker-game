@@ -112,6 +112,35 @@ function initColoringModule() {
   document.getElementById('clearCanvasBtn').addEventListener('click', () => {
     clearPaintLayer(pCtx);
   });
+  // --- ЗУМ И ПЕРЕМЕЩЕНИЕ ДВУМЯ ПАЛЬЦАМИ ---
+  const viewport = document.getElementById('canvasViewport');
+  const wrapper = document.getElementById('canvasWrapper');
+  let zoomScale = 1, panX = 0, panY = 0;
+  let initialPinchDist = 0, initialZoom = 1;
+  let lastPinchCenter = null;
+
+  function applyCanvasTransform() {
+    wrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+  }
+
+  document.getElementById('resetCanvasZoomBtn').addEventListener('click', () => {
+    zoomScale = 1; panX = 0; panY = 0;
+    applyCanvasTransform();
+  });
+
+  // Сбрасываем зум при возврате в галерею
+  document.getElementById('backToPicsBtn').addEventListener('click', () => {
+    zoomScale = 1; panX = 0; panY = 0;
+    applyCanvasTransform();
+  });
+
+  // Зум колесиком на ПК
+  viewport.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -0.2 : 0.2;
+    zoomScale = Math.min(Math.max(1, zoomScale + delta), 4);
+    applyCanvasTransform();
+  }, { passive: false });
 
   document.getElementById('backToPicsBtn').addEventListener('click', () => {
     document.getElementById('coloringEditorView').classList.add('hidden');
@@ -162,8 +191,53 @@ function initColoringModule() {
     isDrawing = false;
   }
 
-  paintCanvas.addEventListener('mousedown', startAction);
-  paintCanvas.addEventListener('mousemove', moveAction);
+  paintCanvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      isDrawing = false;
+      initialPinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      initialZoom = zoomScale;
+      lastPinchCenter = {
+        x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+        y: (e.touches[0].clientY + e.touches[1].clientY) / 2
+      };
+    } else if (e.touches.length === 1) {
+      startAction(e);
+    }
+  }, { passive: false });
+
+  paintCanvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      zoomScale = Math.min(Math.max(1, initialZoom * (dist / initialPinchDist)), 4);
+
+      const center = {
+        x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+        y: (e.touches[0].clientY + e.touches[1].clientY) / 2
+      };
+      if (lastPinchCenter) {
+        panX += center.x - lastPinchCenter.x;
+        panY += center.y - lastPinchCenter.y;
+      }
+      lastPinchCenter = center;
+      applyCanvasTransform();
+    } else if (e.touches.length === 1) {
+      moveAction(e);
+    }
+  }, { passive: false });
+
+  window.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) lastPinchCenter = null;
+    endAction();
+  });
+
   window.addEventListener('mouseup', endAction);
 
   paintCanvas.addEventListener('touchstart', startAction, { passive: false });
