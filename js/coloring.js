@@ -240,9 +240,78 @@ function initColoringModule() {
 
   window.addEventListener('mouseup', endAction);
 
-  paintCanvas.addEventListener('touchstart', startAction, { passive: false });
-  paintCanvas.addEventListener('touchmove', moveAction, { passive: false });
-  window.addEventListener('touchend', endAction);
+  let isPinching = false;
+  let drawTimer = null;
+
+  paintCanvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+
+    if (e.touches.length >= 2) {
+      // Отменяем запланированное рисование, так как это жест двумя пальцами
+      clearTimeout(drawTimer);
+      isDrawing = false;
+      isPinching = true;
+
+      initialPinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      initialZoom = zoomScale;
+      lastPinchCenter = {
+        x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+        y: (e.touches[0].clientY + e.touches[1].clientY) / 2
+      };
+    } else if (e.touches.length === 1 && !isPinching) {
+      // Ждем 40 мс: если второй палец не опустится, начинаем рисовать/заливать
+      drawTimer = setTimeout(() => {
+        if (!isPinching) {
+          startAction(e);
+        }
+      }, 40);
+    }
+  }, { passive: false });
+
+  paintCanvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+
+    if (e.touches.length >= 2) {
+      clearTimeout(drawTimer);
+      isDrawing = false;
+      isPinching = true;
+
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      zoomScale = Math.min(Math.max(1, initialZoom * (dist / initialPinchDist)), 4);
+
+      const center = {
+        x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+        y: (e.touches[0].clientY + e.touches[1].clientY) / 2
+      };
+      if (lastPinchCenter) {
+        panX += center.x - lastPinchCenter.x;
+        panY += center.y - lastPinchCenter.y;
+      }
+      lastPinchCenter = center;
+      applyCanvasTransform();
+    } else if (e.touches.length === 1 && !isPinching && isDrawing) {
+      moveAction(e);
+    }
+  }, { passive: false });
+
+  window.addEventListener('touchend', (e) => {
+    clearTimeout(drawTimer);
+    if (e.touches.length < 2) {
+      lastPinchCenter = null;
+    }
+    // Сбрасываем режим зума только когда оба пальца полностью убраны с экрана
+    if (e.touches.length === 0) {
+      isPinching = false;
+    }
+    endAction();
+  });
+
 
   document.getElementById('finishColoringBtn').addEventListener('click', () => {
     evaluateArtwork(pCtx);
