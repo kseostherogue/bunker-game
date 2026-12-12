@@ -44,7 +44,19 @@ const DRAWINGS_DB = {
       ctx.beginPath(); ctx.moveTo(115, 180); ctx.lineTo(75, 240); ctx.lineTo(115, 220); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(185, 180); ctx.lineTo(225, 240); ctx.lineTo(185, 220); ctx.stroke();
     }
-  }
+  },
+  pic_c0001: {
+    title: 'Есть!',
+    icon: '🖼',
+    drawLines: (ctx) => {
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, 600, 600);
+      };
+      img.src = 'img\colorings\c0001.png';
+    }
+  },
+
 };
 
 const PALETTE_COLORS = [
