@@ -14,7 +14,7 @@
     <div class="welcome-box">
       <h1>Бункер и Краски</h1>
       <p id="playerGreeting">Загрузка профиля...</p>
-      <button id="startGameBtn" class="btn-primary">Войти в бункер</button>
+      <button id="startGameBtn" class="btn-primary" disabled>Загрузка данных...</button>
       <button id="resetProgressBtn" class="btn-reset">Сбросить прогресс</button>
     </div>
   </section>
@@ -153,6 +153,20 @@
         if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
         if (typeof renderBunker === 'function') renderBunker();
         if (typeof renderCollection === 'function') renderCollection();
+      }
+        const startBtn = document.getElementById('startGameBtn');
+        if (startBtn) {
+          startBtn.disabled = false;
+          startBtn.textContent = 'Войти в бункер';
+        }
+
+    };
+    s.onerror = async () => {
+      await loadGame();
+      const startBtn = document.getElementById('startGameBtn');
+      if (startBtn) {
+        startBtn.disabled = false;
+        startBtn.textContent = 'Войти в бункер';
       }
     };
     document.head.appendChild(s);
