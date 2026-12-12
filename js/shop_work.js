@@ -2,6 +2,7 @@
 const SHOP_CATALOG = [
   { id: 'pic_cat', type: 'picture', title: 'Кот-сталкер', icon: '🐱', price: 80 },
   { id: 'pic_rocket', type: 'picture', title: 'Ракета "Заря"', icon: '🚀', price: 150 },
+  { id: 'pic_rocket', type: 'picture', title: 'Танкю Есть!"', icon: '🚀', price: 150 },
   { id: 'card_reactor', type: 'card', title: 'Карточка: Ядерный реактор', icon: '⚛️', price: 120 },
   { id: 'card_suit', type: 'card', title: 'Карточка: Скафандр МК-2', icon: '🧑‍🚀', price: 200 }
 ];
