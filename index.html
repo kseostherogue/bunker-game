@@ -133,10 +133,20 @@
   <!-- Официальный SDK ВКонтакте -->
   <script>
     const s = document.createElement('script');
-    s.src = 'https://unpkg.com/' + '@vkontakte/vk-bridge/' + 'dist/browser.min.js';
-    s.onload = () => { if (typeof initVK === 'function') initVK(); };
+    s.src = 'https://unpkg.com/';
+    s.onload = async () => {
+      if (typeof initVK === 'function') {
+        await initVK();
+        await loadGame();
+        if (typeof renderShop === 'function') renderShop();
+        if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
+        if (typeof renderBunker === 'function') renderBunker();
+        if (typeof renderCollection === 'function') renderCollection();
+      }
+    };
     document.head.appendChild(s);
   </script>
+
 
   <script src="js/vk.js"></script>
   <script src="js/state.js"></script>
