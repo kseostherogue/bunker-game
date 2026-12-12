@@ -53,7 +53,7 @@ const DRAWINGS_DB = {
       img.onload = () => {
         ctx.drawImage(img, 0, 0, 600, 600);
       };
-      img.src = 'img\colorings\c0001.png';
+      img.src = 'img/colorings/c0001.png';
     }
   },
 
