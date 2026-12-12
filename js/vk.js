@@ -1,9 +1,9 @@
 let isVKEnvironment = false;
 let vkUserId = null;
+let vkPlayerName = 'Выживший';
 
 async function initVK() {
   if (typeof vkBridge === 'undefined') {
-    console.log('VK Bridge не загружен, работаем в автономном режиме.');
     return false;
   }
 
@@ -14,15 +14,19 @@ async function initVK() {
     const userInfo = await vkBridge.send('VKWebAppGetUserInfo');
     if (userInfo && userInfo.first_name) {
       vkUserId = userInfo.id;
-      gameState.playerName = userInfo.first_name;
+      vkPlayerName = userInfo.first_name;
+      if (typeof gameState !== 'undefined') {
+        gameState.playerName = vkPlayerName;
+      }
     }
     return true;
   } catch (error) {
-    console.log('Запуск вне среды ВК (локальный режим):', error);
+    console.log('Локальный режим:', error);
     isVKEnvironment = false;
     return false;
   }
 }
+
 
 async function saveToCloudOrLocal(key, jsonString) {
   localStorage.setItem(key, jsonString);
