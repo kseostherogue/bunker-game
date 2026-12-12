@@ -38,6 +38,7 @@ async function loadGame() {
       gameState = {
         ...defaultState,
         ...parsed,
+        playerName: (typeof vkPlayerName !== 'undefined' && vkPlayerName !== 'Выживший') ? vkPlayerName : (parsed.playerName || defaultState.playerName),
         resources: { ...defaultState.resources, ...(parsed.resources || {}) },
         skills: { ...defaultState.skills, ...(parsed.skills || {}) },
         unlockedPictures: Array.isArray(parsed.unlockedPictures) ? parsed.unlockedPictures : ['pic_house'],
@@ -47,9 +48,12 @@ async function loadGame() {
     } catch (e) {
       console.error('Ошибка чтения сохранения:', e);
     }
+  } else if (typeof vkPlayerName !== 'undefined') {
+    gameState.playerName = vkPlayerName;
   }
   updateUI();
 }
+
 
 // Сохранение прогресса в облако ВК и локально
 function saveGame() {
