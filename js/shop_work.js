@@ -78,7 +78,6 @@ function buyItem(item) {
 
 }
 
-
 // Логика вкладки "Работа" и таймера раз в час
 function initWorkTimer() {
   const watchAdBtn = document.getElementById('watchAdBtn');
@@ -117,7 +116,6 @@ function initWorkTimer() {
     }
     updateTimerUI();
   });
-
 
   updateTimerUI();
   setInterval(updateTimerUI, 1000);
