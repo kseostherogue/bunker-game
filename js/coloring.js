@@ -45,18 +45,21 @@ const DRAWINGS_DB = {
       ctx.beginPath(); ctx.moveTo(185, 180); ctx.lineTo(225, 240); ctx.lineTo(185, 220); ctx.stroke();
     }
   },
-  pic_c0001: {
+    pic_c0001: {
     title: 'Есть!',
     icon: '🖼',
     drawLines: (ctx) => {
       const img = new Image();
       img.onload = () => {
-        ctx.drawImage(img, 0, 0, 600, 600);
+        ctx.clearRect(0, 0, 300, 300);
+        ctx.drawImage(img, 0, 0, 300, 300);
+      };
+      img.onerror = () => {
+        alert('Не удалось загрузить картинку по пути: ' + img.src);
       };
       img.src = 'img/colorings/c0001.png';
     }
   },
-
 };
 
 const PALETTE_COLORS = [
