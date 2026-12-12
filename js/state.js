@@ -1,0 +1,99 @@
+const STORAGE_KEY = 'bunker_coloring_save_v1';
+
+// Начальное состояние нового игрока
+const defaultState = {
+  playerName: 'Выживший',
+  level: 1,
+  xp: 0,
+  resources: {
+    credits: 150,
+    fuel: 50,
+    repairKits: 10
+  },
+  skills: {
+    intelligence: 1,
+    charisma: 1,
+    luck: 1
+  },
+  bunker: [],
+  unlockedPictures: ['pic_house'], // Изначально открыта 1 раскраска
+  collection: [], // Купленные и заработанные карточки
+  lastAdWatchTime: 0, // Метка времени последней рекламы
+  lastSaveTime: Date.now()
+};
+
+let gameState = JSON.parse(JSON.stringify(defaultState));
+
+// Расчет опыта для следующего уровня
+function getNextLevelXp(level) {
+  return level * 100;
+}
+
+// Асинхронная загрузка сохранения (из VK Storage или localStorage)
+async function loadGame() {
+  const saved = await loadFromCloudOrLocal(STORAGE_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      gameState = {
+        ...defaultState,
+        ...parsed,
+        resources: { ...defaultState.resources, ...(parsed.resources || {}) },
+        skills: { ...defaultState.skills, ...(parsed.skills || {}) },
+        unlockedPictures: Array.isArray(parsed.unlockedPictures) ? parsed.unlockedPictures : ['pic_house'],
+        collection: Array.isArray(parsed.collection) ? parsed.collection : [],
+        bunker: Array.isArray(parsed.bunker) ? parsed.bunker : []
+      };
+    } catch (e) {
+      console.error('Ошибка чтения сохранения:', e);
+    }
+  }
+  updateUI();
+}
+
+// Сохранение прогресса в облако ВК и локально
+function saveGame() {
+  gameState.lastSaveTime = Date.now();
+  const jsonString = JSON.stringify(gameState);
+  saveToCloudOrLocal(STORAGE_KEY, jsonString);
+  updateUI();
+}
+
+
+// Начисление опыта и проверка повышения уровня
+function addXp(amount) {
+  gameState.xp += amount;
+  let nextXp = getNextLevelXp(gameState.level);
+  
+  while (gameState.xp >= nextXp) {
+    gameState.xp -= nextXp;
+    gameState.level += 1;
+    nextXp = getNextLevelXp(gameState.level);
+    alert(`Поздравляем! Вы достигли ${gameState.level} уровня!`);
+  }
+  saveGame();
+}
+
+// Начисление/списание ресурсов
+function addResource(type, amount) {
+  if (gameState.resources[type] !== undefined) {
+    gameState.resources[type] = Math.max(0, gameState.resources[type] + amount);
+    saveGame();
+  }
+}
+
+// Обновление цифр на экране
+function updateUI() {
+  document.getElementById('playerGreeting').textContent = `Добро пожаловать, ${gameState.playerName}! (Уровень ${gameState.level})`;
+  document.getElementById('uiLevel').textContent = gameState.level;
+  document.getElementById('uiXp').textContent = gameState.xp;
+  document.getElementById('uiNextXp').textContent = getNextLevelXp(gameState.level);
+  
+  document.getElementById('uiCredits').textContent = gameState.resources.credits;
+  document.getElementById('uiFuel').textContent = gameState.resources.fuel;
+  document.getElementById('uiRepair').textContent = gameState.resources.repairKits;
+
+  document.getElementById('uiInt').textContent = gameState.skills.intelligence;
+  document.getElementById('uiCha').textContent = gameState.skills.charisma;
+  document.getElementById('uiLuck').textContent = gameState.skills.luck;
+}

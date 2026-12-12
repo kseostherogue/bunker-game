@@ -1,0 +1,218 @@
+const BUNKER_SLOTS = 12; // 4 этажа по 3 отсека
+const PRODUCTION_CYCLE_MS = 30 * 1000; // Цикл добычи: 30 секунд
+
+const ROOM_TYPES = {
+  power_plant: {
+    title: 'Электростанция',
+    icon: '⚡',
+    cost: 100,
+    reqLevel: 1,
+    desc: '+25 💰 и +1 🔧 за цикл',
+    reward: { credits: 25, repairKits: 1 }
+  },
+  oil_rig: {
+    title: 'Нефтевышка',
+    icon: '🛢',
+    cost: 120,
+    reqLevel: 1,
+    desc: '+15 ⛽ топлива за цикл',
+    reward: { fuel: 15 }
+  },
+  recycling: {
+    title: 'Переработка',
+    icon: '⚙️',
+    cost: 180,
+    reqLevel: 2,
+    desc: '+35 💰 и +10 ⛽ за цикл',
+    reward: { credits: 35, fuel: 10 }
+  },
+  library: {
+    title: 'Библиотека',
+    icon: '📚',
+    cost: 200,
+    reqLevel: 2,
+    desc: '+15 🎖 опыта и шанс +1 🧠 Инт',
+    reward: { xp: 15, skill: 'intelligence' }
+  },
+  storage: {
+    title: 'Склад',
+    icon: '📦',
+    cost: 220,
+    reqLevel: 3,
+    desc: '+3 🔧 ремкомплекта и +20 💰',
+    reward: { repairKits: 3, credits: 20 }
+  },
+  lab: {
+    title: 'Лаборатория',
+    icon: '🔬',
+    cost: 260,
+    reqLevel: 3,
+    desc: '+30 🎖 опыта и шанс +1 🍀 Уда',
+    reward: { xp: 30, skill: 'luck' }
+  },
+  hangar: {
+    title: 'Ангар',
+    icon: '🚀',
+    cost: 350,
+    reqLevel: 4,
+    desc: '+70 💰, +20 ⛽ и шанс +1 🗣 Хар',
+    reward: { credits: 70, fuel: 20, skill: 'charisma' }
+  }
+};
+
+let selectedSlotIndex = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  initBunkerModule();
+});
+
+function initBunkerModule() {
+  // Инициализируем пустые ячейки, если бункер еще не создан
+  if (!Array.isArray(gameState.bunker) || gameState.bunker.length !== BUNKER_SLOTS) {
+    gameState.bunker = Array(BUNKER_SLOTS).fill(null);
+    saveGame();
+  }
+
+  document.getElementById('closeBuildModalBtn').addEventListener('click', () => {
+    document.getElementById('buildModal').classList.add('hidden');
+  });
+
+  document.getElementById('collectAllBtn').addEventListener('click', collectAllRooms);
+
+  renderBunker();
+  setInterval(renderBunker, 1000);
+}
+function renderBunker() {
+  const grid = document.getElementById('bunkerGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const now = Date.now();
+
+  gameState.bunker.forEach((slot, index) => {
+    const cell = document.createElement('div');
+
+    if (!slot) {
+      cell.className = 'bunker-cell';
+      cell.innerHTML = `
+        <div class="cell-icon">➕</div>
+        <div class="cell-title">Пустой блок</div>
+        <div class="cell-status">Этаж ${Math.floor(index / 3) + 1}</div>
+      `;
+      cell.addEventListener('click', () => openBuildModal(index));
+    } else {
+      const room = ROOM_TYPES[slot.type];
+      const elapsed = now - slot.lastCollect;
+      const isReady = elapsed >= PRODUCTION_CYCLE_MS;
+
+      cell.className = 'bunker-cell built' + (isReady ? ' ready' : '');
+
+      if (isReady) {
+        cell.innerHTML = `
+          <div class="cell-icon">${room.icon}</div>
+          <div class="cell-title">${room.title}</div>
+          <button class="btn-collect">Собрать!</button>
+        `;
+        cell.querySelector('button').addEventListener('click', (e) => {
+          e.stopPropagation();
+          collectRoom(index);
+        });
+      } else {
+        const secLeft = Math.ceil((PRODUCTION_CYCLE_MS - elapsed) / 1000);
+        cell.innerHTML = `
+          <div class="cell-icon">${room.icon}</div>
+          <div class="cell-title">${room.title}</div>
+          <div class="cell-status">⏳ ${secLeft} сек.</div>
+        `;
+      }
+    }
+
+    grid.appendChild(cell);
+  });
+}
+
+function openBuildModal(slotIndex) {
+  selectedSlotIndex = slotIndex;
+  const list = document.getElementById('buildOptionsList');
+  list.innerHTML = '';
+
+  Object.entries(ROOM_TYPES).forEach(([key, room]) => {
+    const locked = gameState.level < room.reqLevel;
+    const canAfford = gameState.resources.credits >= room.cost;
+
+    const item = document.createElement('div');
+    item.className = 'build-option';
+    item.innerHTML = `
+      <div class="build-info">
+        <h4>${room.icon} ${room.title} ${locked ? `(Нужен ${room.reqLevel} ур.)` : ''}</h4>
+        <p>${room.desc}</p>
+      </div>
+      <button class="btn-buy" ${locked || !canAfford ? 'disabled' : ''}>
+        ${locked ? `🔒 ${room.reqLevel} ур.` : `${room.cost} 💰`}
+      </button>
+    `;
+
+    item.querySelector('button').addEventListener('click', () => buildRoom(key));
+    list.appendChild(item);
+  });
+
+  document.getElementById('buildModal').classList.remove('hidden');
+}
+
+function buildRoom(roomKey) {
+  const room = ROOM_TYPES[roomKey];
+  if (!room || selectedSlotIndex === null) return;
+  if (gameState.level < room.reqLevel || gameState.resources.credits < room.cost) return;
+
+  addResource('credits', -room.cost);
+  gameState.bunker[selectedSlotIndex] = {
+    type: roomKey,
+    lastCollect: Date.now()
+  };
+
+  saveGame();
+  document.getElementById('buildModal').classList.add('hidden');
+  renderBunker();
+}
+
+function collectRoom(index) {
+  const slot = gameState.bunker[index];
+  if (!slot) return;
+
+  const now = Date.now();
+  if (now - slot.lastCollect < PRODUCTION_CYCLE_MS) return;
+
+  const room = ROOM_TYPES[slot.type];
+  const r = room.reward;
+
+  if (r.credits) addResource('credits', r.credits);
+  if (r.fuel) addResource('fuel', r.fuel);
+  if (r.repairKits) addResource('repairKits', r.repairKits);
+  if (r.xp) addXp(r.xp);
+
+  // Шанс повысить навык (зависит от Удачи)
+  if (r.skill && gameState.skills[r.skill] !== undefined) {
+    const luckChance = 0.25 + (gameState.skills.luck - 1) * 0.05;
+    if (Math.random() < luckChance) {
+      gameState.skills[r.skill] += 1;
+      alert(`Навык повышен! Теперь у вас +1 к характеристике.`);
+    }
+  }
+
+  slot.lastCollect = now;
+  saveGame();
+  renderBunker();
+}
+
+function collectAllRooms() {
+  let collectedAny = false;
+  gameState.bunker.forEach((slot, idx) => {
+    if (slot && (Date.now() - slot.lastCollect >= PRODUCTION_CYCLE_MS)) {
+      collectRoom(idx);
+      collectedAny = true;
+    }
+  });
+  if (!collectedAny) {
+    alert('Пока нет готовых ресурсов для сбора.');
+  }
+}

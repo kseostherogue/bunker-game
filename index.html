@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Бункер и Краски</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- 1. ПРИВЕТСТВЕННЫЙ ЭКРАН -->
+  <section id="welcomeScreen" class="screen active">
+    <div class="welcome-box">
+      <h1>Бункер и Краски</h1>
+      <p id="playerGreeting">Загрузка профиля...</p>
+      <button id="startGameBtn" class="btn-primary">Войти в бункер</button>
+    </div>
+  </section>
+
+  <!-- 2. ОСНОВНОЙ ИГРОВОЙ ЭКРАН -->
+  <div id="gameContainer" class="hidden">
+    
+    <!-- Верхняя панель ресурсов -->
+    <header class="top-bar">
+      <div class="stat">🎖 Ур. <span id="uiLevel">1</span> (<span id="uiXp">0</span>/<span id="uiNextXp">100</span>)</div>
+      <div class="stat">💰 <span id="uiCredits">100</span></div>
+      <div class="stat">⛽ <span id="uiFuel">50</span></div>
+      <div class="stat">🔧 <span id="uiRepair">10</span></div>
+    </header>
+
+    <!-- Панель навыков -->
+    <div class="skills-bar">
+      <span>🧠 Инт: <b id="uiInt">1</b></span>
+      <span>🗣 Хар: <b id="uiCha">1</b></span>
+      <span>🍀 Уда: <b id="uiLuck">1</b></span>
+    </div>
+
+        <!-- Рабочая область для вкладок -->
+    <main class="content-area">
+      <!-- Вкладка: БАЗА -->
+      <section id="tabBase" class="tab-content active">
+        <div class="base-header">
+          <h2>Бункер (Разрез)</h2>
+          <button id="collectAllBtn" class="btn-small">Собрать всё</button>
+        </div>
+        <div id="bunkerGrid" class="bunker-shaft"></div>
+
+        <!-- Модальное окно выбора комнаты для постройки -->
+        <div id="buildModal" class="modal hidden">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h3>Строительство отсека</h3>
+              <button id="closeBuildModalBtn" class="btn-small">✕</button>
+            </div>
+            <div id="buildOptionsList" class="build-list"></div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- Вкладка: РАСКРАСКА -->
+      <section id="tabColoring" class="tab-content">
+        <!-- Экран 1: Выбор открытой картинки -->
+        <div id="coloringGalleryView">
+          <h2>Выберите чертеж</h2>
+          <p class="subtitle">Новые чертежи можно купить в Магазине</p>
+          <div id="unlockedPicsGrid" class="cards-grid"></div>
+        </div>
+
+        <!-- Экран 2: Рабочий стол художника -->
+        <div id="coloringEditorView" class="hidden">
+          <div class="editor-top">
+            <button id="backToPicsBtn" class="btn-small">← Чертежи</button>
+            <div class="tools-group">
+              <button id="toolBrushBtn" class="btn-tool active">🖌 Кисть</button>
+              <button id="toolFillBtn" class="btn-tool">🪣 Заливка</button>
+              <button id="clearCanvasBtn" class="btn-tool">🗑</button>
+            </div>
+            <button id="finishColoringBtn" class="btn-finish">Сдать ✓</button>
+          </div>
+
+          <div class="canvas-wrapper">
+            <canvas id="paintCanvas" width="300" height="300"></canvas>
+            <canvas id="lineCanvas" width="300" height="300"></canvas>
+          </div>
+
+          <div id="coloringPalette" class="palette-row"></div>
+        </div>
+      </section>
+
+            <!-- Вкладка: КОЛЛЕКЦИЯ -->
+      <section id="tabCollection" class="tab-content">
+        <h2>Карточки и достижения</h2>
+        
+        <h3 class="section-subtitle">Мои карточки</h3>
+        <div id="cardsArchiveGrid" class="cards-grid"></div>
+
+        <h3 class="section-subtitle">Достижения бункера</h3>
+        <div id="achievementsList" class="achievements-list"></div>
+      </section>
+
+
+      <!-- Вкладка: МАГАЗИН -->
+      <section id="tabShop" class="tab-content">
+        <h2>Магазин бункера</h2>
+        <div id="shopContainer" class="cards-grid"></div>
+      </section>
+
+      <!-- Вкладка: РАБОТА -->
+      <section id="tabWork" class="tab-content">
+        <h2>Подработка на поверхности</h2>
+        <div class="work-card">
+          <h3>📺 Просмотр сводки (Реклама ВК)</h3>
+          <p>Посмотрите короткий ролик, чтобы получить награду. Доступно раз в час.</p>
+          <div class="reward-badge">Награда: +100 💰 и +30 🎖 опыта</div>
+          <button id="watchAdBtn" class="btn-primary">Выполнить задание</button>
+          <p id="workTimerText" class="timer-text"></p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Нижняя навигация (5 вкладок) -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-target="tabBase">🏗<span>База</span></button>
+      <button class="nav-btn" data-target="tabColoring">🎨<span>Краски</span></button>
+      <button class="nav-btn" data-target="tabShop">🛒<span>Магазин</span></button>
+      <button class="nav-btn" data-target="tabWork">💼<span>Работа</span></button>
+      <button class="nav-btn" data-target="tabCollection">🏆<span>Архив</span></button>
+    </nav>
+
+  </div>
+
+  <!-- Официальный SDK ВКонтакте -->
+  <script src="https://unpkg.com"></script>
+  
+  <script src="js/vk.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/shop_work.js"></script>
+  <script src="js/coloring.js"></script>
+  <script src="js/base.js"></script>
+  <script src="js/collection.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
+
+
