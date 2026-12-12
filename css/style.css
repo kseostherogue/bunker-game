@@ -518,3 +518,14 @@ body {
   color: #bbb;
   margin-top: 2px;
 }
+.btn-reset {
+  margin-top: 12px;
+  padding: 10px 20px;
+  font-size: 13px;
+  border: 1px solid #ff595e;
+  border-radius: 10px;
+  background: transparent;
+  color: #ff595e;
+  cursor: pointer;
+  width: 100%;
+}

@@ -12,6 +12,30 @@ document.addEventListener('DOMContentLoaded', async () => {
   const welcomeScreen = document.getElementById('welcomeScreen');
   const gameContainer = document.getElementById('gameContainer');
   const startGameBtn = document.getElementById('startGameBtn');
+  const resetProgressBtn = document.getElementById('resetProgressBtn');
+  if (resetProgressBtn) {
+    resetProgressBtn.addEventListener('click', async () => {
+      if (!confirm('Точно сбросить весь прогресс, покупки и постройки?')) return;
+
+      // 1. Очищаем локальную память
+      localStorage.removeItem(STORAGE_KEY);
+
+      // 2. Очищаем облако ВК (если запущено в ВК)
+      if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
+        try {
+          await vkBridge.send('VKWebAppStorageSet', {
+            key: STORAGE_KEY,
+            value: ''
+          });
+        } catch (e) {
+          console.error('Ошибка очистки VK Storage:', e);
+        }
+      }
+
+      // 3. Перезагружаем игру
+      location.reload();
+    });
+  }
 
   // Переход с приветственного экрана в игру
   startGameBtn.addEventListener('click', () => {
