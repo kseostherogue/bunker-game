@@ -57,8 +57,8 @@ async function loadGame() {
         unlockedPictures: Array.isArray(parsed.unlockedPictures) ? parsed.unlockedPictures : ['pic_c0001'],
         collection: Array.isArray(parsed.collection) ? parsed.collection : [],
         items: { ...defaultState.items, ...(parsed.items || {}) },
-        unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
-        craftedItems: [],                    // Собранные орудия и модули на складе
+        unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints) ? parsed.unlockedBlueprints : ['bp_gun_vt43'],
+        craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : [],                   // Собранные орудия и модули на складе
         mergeBoard: Array.isArray(parsed.mergeBoard) ? parsed.mergeBoard : [],
         bunker: Array.isArray(parsed.bunker) ? parsed.bunker : []
       };
