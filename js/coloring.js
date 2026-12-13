@@ -1,20 +1,10 @@
 // База чертежей (совпадает с ID в магазине)
 const DRAWINGS_DB = {
-    pic_c0001: {
+  pic_c0001: {
     title: 'Есть!',
-    icon: '🖼',
-    drawLines: (ctx) => {
-      const img = new Image();
-      img.onload = () => {
-        ctx.clearRect(0, 0, 600, 600);
-        ctx.drawImage(img, 0, 0, 600, 600);
-      };
-      img.onerror = () => {
-        alert('Не удалось загрузить картинку по пути: ' + img.src);
-      };
-      img.src = 'img/colorings/c0001.png';
-    }
-  },
+    icon: '🚜',
+    src: 'img/colorings/c0001.png'
+  }
 };
 
 const PALETTE_COLORS = [
