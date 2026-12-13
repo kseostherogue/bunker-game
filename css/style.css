@@ -742,3 +742,25 @@ body {
   border-color: #ff595e;
   font-weight: bold;
 }
+/* Анимация слияния (упругий подскок и вспышка) */
+@keyframes mergePop {
+  0% { transform: scale(0.5); filter: brightness(1.8); }
+  60% { transform: scale(1.18); filter: brightness(1.3); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+.merge-cell.anim-pop {
+  animation: mergePop 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  z-index: 3;
+}
+
+/* Анимация падения листиков сверху */
+@keyframes mergeFall {
+  0% { transform: translateY(-28px); opacity: 0.4; }
+  75% { transform: translateY(3px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.merge-cell.anim-fall {
+  animation: mergeFall 0.28s ease-out;
+}
