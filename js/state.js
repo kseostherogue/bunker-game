@@ -16,7 +16,7 @@ const defaultState = {
     luck: 1
   },
   bunker: [],
-  unlockedPictures: ['pic_house'], // Изначально открыта 1 раскраска
+  unlockedPictures: ['pic_c0001'], // Изначально открыта 1 раскраска
   collection: [], // Купленные и заработанные карточки
   lastAdWatchTime: 0, // Метка времени последней рекламы
   lastSaveTime: Date.now()
@@ -41,7 +41,7 @@ async function loadGame() {
         playerName: (typeof vkPlayerName !== 'undefined' && vkPlayerName !== 'Выживший') ? vkPlayerName : (parsed.playerName || defaultState.playerName),
         resources: { ...defaultState.resources, ...(parsed.resources || {}) },
         skills: { ...defaultState.skills, ...(parsed.skills || {}) },
-        unlockedPictures: Array.isArray(parsed.unlockedPictures) ? parsed.unlockedPictures : ['pic_house'],
+        unlockedPictures: Array.isArray(parsed.unlockedPictures) ? parsed.unlockedPictures : ['pic_c0001'],
         collection: Array.isArray(parsed.collection) ? parsed.collection : [],
         bunker: Array.isArray(parsed.bunker) ? parsed.bunker : []
       };

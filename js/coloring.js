@@ -1,58 +1,13 @@
 // База чертежей (совпадает с ID в магазине)
 const DRAWINGS_DB = {
-  pic_house: {
-    title: 'Бункер-домик',
-    icon: '🏠',
-    drawLines: (ctx) => {
-      ctx.strokeStyle = '#15161a';
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(240, 60, 26, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeRect(75, 140, 150, 120);
-      ctx.beginPath(); ctx.moveTo(60, 140); ctx.lineTo(150, 70); ctx.lineTo(240, 140); ctx.closePath(); ctx.stroke();
-      ctx.strokeRect(130, 190, 40, 70);
-      ctx.strokeRect(90, 165, 28, 28);
-      ctx.strokeRect(182, 165, 28, 28);
-    }
-  },
-  pic_cat: {
-    title: 'Кот-сталкер',
-    icon: '🐱',
-    drawLines: (ctx) => {
-      ctx.strokeStyle = '#15161a';
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(150, 160, 75, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(90, 110); ctx.lineTo(80, 50); ctx.lineTo(130, 88); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(210, 110); ctx.lineTo(220, 50); ctx.lineTo(170, 88); ctx.stroke();
-      ctx.beginPath(); ctx.arc(125, 145, 12, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(175, 145, 12, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(142, 175); ctx.lineTo(158, 175); ctx.lineTo(150, 187); ctx.closePath(); ctx.stroke();
-    }
-  },
-  pic_rocket: {
-    title: 'Ракета "Заря"',
-    icon: '🚀',
-    drawLines: (ctx) => {
-      ctx.strokeStyle = '#15161a';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(150, 40);
-      ctx.quadraticCurveTo(205, 120, 185, 220);
-      ctx.lineTo(115, 220);
-      ctx.quadraticCurveTo(95, 120, 150, 40);
-      ctx.stroke();
-      ctx.beginPath(); ctx.arc(150, 130, 22, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(115, 180); ctx.lineTo(75, 240); ctx.lineTo(115, 220); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(185, 180); ctx.lineTo(225, 240); ctx.lineTo(185, 220); ctx.stroke();
-    }
-  },
     pic_c0001: {
     title: 'Есть!',
     icon: '🖼',
     drawLines: (ctx) => {
       const img = new Image();
       img.onload = () => {
-        ctx.clearRect(0, 0, 300, 300);
-        ctx.drawImage(img, 0, 0, 300, 300);
+        ctx.clearRect(0, 0, 600, 600);
+        ctx.drawImage(img, 0, 0, 600, 600);
       };
       img.onerror = () => {
         alert('Не удалось загрузить картинку по пути: ' + img.src);
@@ -191,7 +146,7 @@ function initColoringModule() {
       pCtx.moveTo(x, y);
       pCtx.lineCap = 'round';
       pCtx.lineJoin = 'round';
-      pCtx.lineWidth = 14;
+      pCtx.lineWidth = 24; //толщина кисти
       pCtx.strokeStyle = activeColor;
     }
   }
@@ -308,26 +263,37 @@ function renderUnlockedGallery() {
 
 function openDrawingEditor(picId) {
   const pic = DRAWINGS_DB[picId];
+  if (!pic) return;
+
   const paintCanvas = document.getElementById('paintCanvas');
   const lineCanvas = document.getElementById('lineCanvas');
   const pCtx = paintCanvas.getContext('2d');
   const lCtx = lineCanvas.getContext('2d');
 
   clearPaintLayer(pCtx);
-  lCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
-  pic.drawLines(lCtx);
+  lCtx.clearRect(0, 0, 600, 600);
+
+  const img = new Image();
+  img.onload = () => {
+    lCtx.drawImage(img, 0, 0, 600, 600);
+  };
+  img.onerror = () => {
+    alert('Не удалось загрузить картинку: ' + pic.src);
+  };
+  img.src = pic.src;
 
   document.getElementById('coloringGalleryView').classList.add('hidden');
   document.getElementById('coloringEditorView').classList.remove('hidden');
 }
 
+
 function clearPaintLayer(ctx) {
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 300, 300);
+  ctx.fillRect(0, 0, 600, 600);
 }
 
 function floodFill(pCtx, lCtx, startX, startY, fillHex) {
-  const w = 300, h = 300;
+  const w = 600, h = 600;
   const paintImg = pCtx.getImageData(0, 0, w, h);
   const lineImg = lCtx.getImageData(0, 0, w, h);
   const pData = paintImg.data;
@@ -377,7 +343,7 @@ function floodFill(pCtx, lCtx, startX, startY, fillHex) {
 }
 
 function evaluateArtwork(pCtx) {
-  const data = pCtx.getImageData(0, 0, 300, 300).data;
+  const data = pCtx.getImageData(0, 0, 600, 600).data;
   const totalPixels = 300 * 300;
   let coloredPixels = 0;
   const usedHues = new Set();
