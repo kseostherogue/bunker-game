@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function renderCollection() {
+  renderBlueprintsArchive();
   renderCardsArchive();
   renderAchievements();
 }
@@ -99,4 +100,95 @@ function renderAchievements() {
     `;
     list.appendChild(el);
   });
+}
+function renderBlueprintsArchive() {
+  const list = document.getElementById('blueprintsArchiveList');
+  if (!list || typeof BLUEPRINTS_DB === 'undefined') return;
+  list.innerHTML = '';
+
+  const unlockedList = Array.isArray(gameState.unlockedBlueprints) ? gameState.unlockedBlueprints : [];
+  const craftedList = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [];
+
+  Object.values(BLUEPRINTS_DB).forEach(bp => {
+    const isUnlocked = unlockedList.includes(bp.id);
+    const craftedCount = craftedList.filter(id => id === bp.id).length;
+
+    const card = document.createElement('div');
+    card.className = 'bp-card' + (isUnlocked ? '' : ' locked');
+
+    if (!isUnlocked) {
+      card.innerHTML = `
+        <div class="bp-header">
+          <span class="bp-title">🔒 Неизвестный чертеж</span>
+        </div>
+        <div class="bp-desc">Найдите или купите этот чертеж, чтобы изучить характеристики.</div>
+      `;
+      list.appendChild(card);
+      return;
+    }
+
+    // Формируем список требуемых ресурсов для сборки
+    const costEntries = Object.entries(bp.craftCost || {});
+    let canCraft = true;
+    const costStrings = costEntries.map(([resKey, reqAmount]) => {
+      const currentAmount = (gameState.items && gameState.items[resKey]) ? gameState.items[resKey] : 0;
+      if (currentAmount < reqAmount) canCraft = false;
+      const resName = (typeof RESOURCE_NAMES !== 'undefined' && RESOURCE_NAMES[resKey]) ? RESOURCE_NAMES[resKey] : resKey;
+      return `${resName}: ${currentAmount}/${reqAmount}`;
+    });
+
+    card.innerHTML = `
+      <div class="bp-header">
+        <span class="bp-title">${bp.icon} ${bp.title}</span>
+        <span class="bp-crafted-badge">Собрано: ${craftedCount} шт.</span>
+      </div>
+      <div class="bp-desc">${bp.desc}</div>
+      
+      <div class="bp-stats-grid">
+        <div>🎯 Калибр: <b>${bp.stats.caliber}</b></div>
+        <div>📐 Точность: <b>${bp.stats.accuracy}%</b></div>
+        <div>🛡 Надежн.: <b>${bp.stats.reliability}%</b></div>
+      </div>
+
+      <div class="bp-meta">
+        <div>💣 Снаряды: <b>${bp.ammoTypes.join(', ')}</b></div>
+        <div>🔧 Обслуживание: <b>${bp.maintenanceCost} 💰</b></div>
+      </div>
+
+      <div class="bp-footer">
+        <div class="bp-cost">Сборка: ${costStrings.join(' • ')}</div>
+        <button class="btn-buy" ${canCraft ? '' : 'disabled'}>Собрать</button>
+      </div>
+    `;
+
+    card.querySelector('button').addEventListener('click', () => craftBlueprint(bp.id));
+    list.appendChild(card);
+  });
+}
+
+function craftBlueprint(bpId) {
+  const bp = BLUEPRINTS_DB[bpId];
+  if (!bp) return;
+
+  // Проверяем наличие всех ресурсов на складе
+  for (const [resKey, reqAmount] of Object.entries(bp.craftCost || {})) {
+    const currentAmount = (gameState.items && gameState.items[resKey]) ? gameState.items[resKey] : 0;
+    if (currentAmount < reqAmount) {
+      alert('Недостаточно ресурсов на складе для сборки!');
+      return;
+    }
+  }
+
+  // Списываем ресурсы со склада
+  for (const [resKey, reqAmount] of Object.entries(bp.craftCost || {})) {
+    addItem(resKey, -reqAmount);
+  }
+
+  // Добавляем собранное изделие в список
+  if (!Array.isArray(gameState.craftedItems)) gameState.craftedItems = [];
+  gameState.craftedItems.push(bp.id);
+
+  saveGame();
+  renderBlueprintsArchive();
+  alert(`Успешно собрано: ${bp.title}!`);
 }

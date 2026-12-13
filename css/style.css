@@ -568,3 +568,84 @@ body {
   background: #ff595e;
   color: #ffffff;
 }
+/* Раздел чертежей во вкладке Архив */
+.blueprints-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.bp-card {
+  background: #2b2d38;
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid #3a3d4d;
+  text-align: left;
+}
+
+.bp-card.locked {
+  opacity: 0.45;
+  filter: grayscale(100%);
+}
+
+.bp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.bp-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffca3a;
+}
+
+.bp-crafted-badge {
+  background: #1e1e24;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #8ac926;
+  font-weight: bold;
+}
+
+.bp-desc {
+  font-size: 12px;
+  color: #ccc;
+  margin-bottom: 8px;
+}
+
+.bp-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: #1e1e24;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.bp-meta {
+  font-size: 11px;
+  color: #bbb;
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+
+.bp-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #3a3d4d;
+  padding-top: 8px;
+}
+
+.bp-cost {
+  font-size: 11px;
+  color: #ff924c;
+  font-weight: bold;
+}

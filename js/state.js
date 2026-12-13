@@ -24,6 +24,8 @@ const defaultState = {
     polymers: 0,   // Полимеры
     rareEarth: 0   // Редкоземы
   },
+  unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
+  craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: [],
   unlockedPictures: ['pic_c0001'], // Изначально открыта 1 раскраска
   collection: [], // Купленные и заработанные карточки
@@ -53,6 +55,8 @@ async function loadGame() {
         unlockedPictures: Array.isArray(parsed.unlockedPictures) ? parsed.unlockedPictures : ['pic_c0001'],
         collection: Array.isArray(parsed.collection) ? parsed.collection : [],
         items: { ...defaultState.items, ...(parsed.items || {}) },
+        unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
+        craftedItems: [],                    // Собранные орудия и модули на складе
         bunker: Array.isArray(parsed.bunker) ? parsed.bunker : []
       };
     } catch (e) {
