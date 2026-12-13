@@ -150,16 +150,22 @@ function renderBunker() {
 function openBuildModal(slotIndex) {
   selectedSlotIndex = slotIndex;
   const list = document.getElementById('buildOptionsList');
+  if (!list) return;
   list.innerHTML = '';
 
-  const freePower = getPowerCapacity() - getPowerUsed();
+  const freePower = (typeof getPowerCapacity === 'function' ? getPowerCapacity() : 5) -
+                    (typeof getPowerUsed === 'function' ? getPowerUsed() : 0);
 
   Object.entries(ROOM_TYPES).forEach(([key, room]) => {
     const locked = gameState.level < room.reqLevel;
     const canAfford = gameState.resources.credits >= room.cost;
     const noPower = (room.powerCost || 0) > freePower;
 
-        let powerText = '';
+    let btnText = `${room.cost} 💰`;
+    if (locked) btnText = `🔒 ${room.reqLevel} ур.`;
+    else if (noPower) btnText = `Нет ⚡ (${room.powerCost})`;
+
+    let powerText = '';
     if (room.powerGen) {
       powerText = `<span style="color: #8ac926;">⚡ +${room.powerGen} мощности</span> • `;
     } else if (room.powerCost) {
@@ -178,7 +184,6 @@ function openBuildModal(slotIndex) {
       </button>
     `;
 
-
     item.querySelector('button').addEventListener('click', () => buildRoom(key));
     list.appendChild(item);
   });
@@ -186,18 +191,20 @@ function openBuildModal(slotIndex) {
   document.getElementById('buildModal').classList.remove('hidden');
 }
 
-
 function buildRoom(roomKey) {
   const room = ROOM_TYPES[roomKey];
   if (!room || selectedSlotIndex === null) return;
   if (gameState.level < room.reqLevel || gameState.resources.credits < room.cost) return;
+
+  const freePower = (typeof getPowerCapacity === 'function' ? getPowerCapacity() : 5) -
+                    (typeof getPowerUsed === 'function' ? getPowerUsed() : 0);
+  if ((room.powerCost || 0) > freePower) return;
 
   addResource('credits', -room.cost);
   gameState.bunker[selectedSlotIndex] = {
     type: roomKey,
     lastCollect: Date.now()
   };
-  if ((room.powerCost || 0) > (getPowerCapacity() - getPowerUsed())) return;
 
   saveGame();
   document.getElementById('buildModal').classList.add('hidden');
@@ -217,14 +224,13 @@ function collectRoom(index) {
   if (r.credits) addResource('credits', r.credits);
   if (r.fuel) addResource('fuel', r.fuel);
   if (r.xp) addXp(r.xp);
+
   if (r.itemDrop && typeof addItem === 'function') {
-    if (Math.random() < 0.5) { // 50% шанс найти предмет за цикл
+    if (Math.random() < 0.5) {
       addItem(r.itemDrop, 1);
     }
   }
 
-
-  // Шанс повысить навык (зависит от Удачи)
   if (r.skill && gameState.skills[r.skill] !== undefined) {
     const luckChance = 0.25 + (gameState.skills.luck - 1) * 0.05;
     if (Math.random() < luckChance) {
@@ -250,6 +256,7 @@ function collectAllRooms() {
     alert('Пока нет готовых ресурсов для сбора.');
   }
 }
+
 function demolishRoom(index) {
   const slot = gameState.bunker[index];
   if (!slot) return;
@@ -257,20 +264,18 @@ function demolishRoom(index) {
   const room = ROOM_TYPES[slot.type];
   if (!room) return;
 
-  // 1. Защита при сносе Электростанции (проверяем, хватит ли энергии оставшимся модулям)
   if (room.powerGen) {
     const powerAfter = getPowerCapacity() - room.powerGen;
     if (getPowerUsed() > powerAfter) {
-      alert(`Нельзя снести «${room.title}»! Оставшимся модулям не хватит электроэнергии (${getPowerUsed()}/${powerAfter} ⚡). Сначала снесите другие отсеки.`);
+      alert(`Нельзя снести «${room.title}»! Оставшимся модулям не хватит электроэнергии (${getPowerUsed()}/${powerAfter} ⚡).`);
       return;
     }
   }
 
-  // 2. Защита при сносе Склада (проверяем, влезут ли предметы после уменьшения лимита)
   if (slot.type === 'storage') {
     const storageAfter = getStorageCapacity() - 10;
     if (getStorageUsed() > storageAfter) {
-      alert(`Нельзя снести «${room.title}»! На складе слишком много предметов (${getStorageUsed()}/${storageAfter}). Сначала утилизируйте лишнее на вкладке «Склад».`);
+      alert(`Нельзя снести «${room.title}»! На складе слишком много предметов (${getStorageUsed()}/${storageAfter}).`);
       return;
     }
   }
@@ -281,7 +286,7 @@ function demolishRoom(index) {
   }
 
   gameState.bunker[index] = null;
-  addResource('credits', refund); // addResource сам вызовет saveGame() и updateUI()
+  addResource('credits', refund);
   renderBunker();
   if (typeof renderStorage === 'function') renderStorage();
 }
