@@ -7,8 +7,8 @@ const ROOM_TYPES = {
     icon: '⚡',
     cost: 100,
     reqLevel: 1,
-    desc: '+25 💰 и +1 🔧 за цикл',
-    reward: { credits: 25, repairKits: 1 }
+    desc: '+25 💰',
+    reward: { credits: 25 }
   },
   oil_rig: {
     title: 'Нефтевышка',
@@ -35,12 +35,12 @@ const ROOM_TYPES = {
     reward: { xp: 15, skill: 'intelligence' }
   },
   storage: {
-    title: 'Склад',
-    icon: '📦',
-    cost: 220,
-    reqLevel: 3,
-    desc: '+3 🔧 ремкомплекта и +20 💰',
-    reward: { repairKits: 3, credits: 20 }
+  title: 'Склад',
+  icon: '📦',
+  cost: 140,
+  reqLevel: 1,
+  desc: '+10 к вместимости склада и +15 💰 за цикл',
+  reward: { credits: 15 }
   },
   lab: {
     title: 'Лаборатория',
@@ -187,7 +187,6 @@ function collectRoom(index) {
 
   if (r.credits) addResource('credits', r.credits);
   if (r.fuel) addResource('fuel', r.fuel);
-  if (r.repairKits) addResource('repairKits', r.repairKits);
   if (r.xp) addXp(r.xp);
 
   // Шанс повысить навык (зависит от Удачи)

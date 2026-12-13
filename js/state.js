@@ -7,8 +7,7 @@ const defaultState = {
   xp: 0,
   resources: {
     credits: 150,
-    fuel: 50,
-    repairKits: 10
+    fuel: 50
   },
   skills: {
     intelligence: 1,
@@ -85,6 +84,21 @@ function addResource(type, amount) {
     saveGame();
   }
 }
+function getStorageUsed() {
+  return Array.isArray(gameState.items) ? gameState.items.length : 0;
+}
+
+function getStorageCapacity() {
+  let capacity = 10;
+  if (Array.isArray(gameState.bunker)) {
+    gameState.bunker.forEach(slot => {
+      if (slot && slot.type === 'storage') {
+        capacity += 10;
+      }
+    });
+  }
+  return capacity;
+}
 
 // Обновление цифр на экране
 function updateUI() {
@@ -95,7 +109,12 @@ function updateUI() {
   
   document.getElementById('uiCredits').textContent = gameState.resources.credits;
   document.getElementById('uiFuel').textContent = gameState.resources.fuel;
-  document.getElementById('uiRepair').textContent = gameState.resources.repairKits;
+  const usedEl = document.getElementById('uiStorageUsed');
+  const maxEl = document.getElementById('uiStorageMax');
+  if (usedEl && maxEl) {
+    usedEl.textContent = getStorageUsed();
+    maxEl.textContent = getStorageCapacity();
+  }
 
   document.getElementById('uiInt').textContent = gameState.skills.intelligence;
   document.getElementById('uiCha').textContent = gameState.skills.charisma;
