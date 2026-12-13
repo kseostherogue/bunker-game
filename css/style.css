@@ -691,17 +691,6 @@ body {
   z-index: 2;
 }
 
-.merge-cell.max-level {
-  border: 2px solid #8ac926;
-  background: linear-gradient(135deg, #2b4528 0%, #1d2e1b 100%);
-  animation: pulseDoc 1.5s infinite;
-}
-
-.merge-icon {
-  font-size: 13px;
-  line-height: 1;
-}
-
 .merge-lvl {
   font-size: 8px;
   font-weight: bold;
@@ -789,4 +778,61 @@ body {
   color: #ffca3a;
   font-weight: bold;
   margin-bottom: 2px;
+}
+/* Векторный спрайт-лист (11 иконок в ряд) */
+.merge-sprite {
+  width: 26px;
+  height: 26px;
+  background-image: url('../img/minigame_icons.svg');
+  background-size: 1100% 100%;
+  background-repeat: no-repeat;
+  margin-bottom: 1px;
+  transition: filter 0.2s ease;
+}
+
+/* Градация свечения по уровням (логика WoW) */
+/* 1-2 ур.: Мусор / База (без свечения, легкая тень для читаемости) */
+.rarity-common {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+
+/* 3-4 ур.: Обычный (легкий белый) */
+.rarity-white {
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.75));
+}
+
+/* 5-6 ур.: Необычный (зеленый) */
+.rarity-uncommon {
+  filter: drop-shadow(0 0 5px rgba(30, 255, 0, 0.85));
+}
+
+/* 7 ур.: Редкий (синий) */
+.rarity-rare {
+  filter: drop-shadow(0 0 6px rgba(0, 145, 255, 0.95));
+}
+
+/* 8 ур.: Эпический (фиолетовый) */
+.rarity-epic {
+  filter: drop-shadow(0 0 7px rgba(185, 65, 255, 0.95));
+}
+
+/* 9 ур.: Легендарный (желтый / оранжевый) */
+.rarity-legendary {
+  filter: drop-shadow(0 0 8px rgba(255, 200, 0, 1));
+}
+
+/* 10 ур.: Готовая Тех. документация (насыщенный красный с пульсацией) */
+.merge-cell.max-level {
+  border: 2px solid #ff3b3b;
+  background: linear-gradient(135deg, #471a1a 0%, #261010 100%);
+  animation: pulseArtifact 1.4s infinite;
+}
+
+.rarity-artifact {
+  filter: drop-shadow(0 0 9px rgba(255, 45, 45, 1));
+}
+
+@keyframes pulseArtifact {
+  0%, 100% { box-shadow: 0 0 5px rgba(255, 59, 59, 0.5); }
+  50% { box-shadow: 0 0 12px rgba(255, 59, 59, 1); }
 }
