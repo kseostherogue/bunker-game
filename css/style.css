@@ -779,60 +779,59 @@ body {
   font-weight: bold;
   margin-bottom: 2px;
 }
-/* Векторный спрайт-лист (80% от размера ячейки = по 10% отступа со всех сторон) */
+/* Векторный спрайт-лист (90% от размера ячейки = по 5% отступа со всех сторон) */
 .merge-sprite {
-  width: 80%;
-  height: 80%;
+  width: 90%;
+  height: 90%;
   background-image: url('../img/minigame_icons.svg');
   background-size: 1100% 100%;
   background-repeat: no-repeat;
   transition: filter 0.2s ease;
 }
 
-/* Новая градация свечения по уровням (сила уменьшена вдвое) */
 /* 1-2 ур.: Без свечения */
 .rarity-1-2 {
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
 }
 
-/* 3 ур.: Белое */
+/* 3 ур.: Белое (приглушенное) */
 .rarity-3 {
-  filter: drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.5));
+  filter: drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.25));
 }
 
 /* 4 ур.: Бледно-желтый */
 .rarity-4 {
-  filter: drop-shadow(0 0 2.5px rgba(255, 245, 150, 0.55));
+  filter: drop-shadow(0 0 2.5px rgba(255, 245, 150, 0.28));
 }
 
 /* 5 ур.: Светло-зеленый */
 .rarity-5 {
-  filter: drop-shadow(0 0 3px rgba(140, 255, 140, 0.55));
+  filter: drop-shadow(0 0 3px rgba(140, 255, 140, 0.3));
 }
 
 /* 6 ур.: Голубой */
 .rarity-6 {
-  filter: drop-shadow(0 0 3px rgba(80, 220, 255, 0.6));
+  filter: drop-shadow(0 0 3px rgba(80, 220, 255, 0.32));
 }
 
 /* 7 ур.: Синий */
 .rarity-7 {
-  filter: drop-shadow(0 0 3.5px rgba(30, 120, 255, 0.65));
+  filter: drop-shadow(0 0 3.5px rgba(30, 120, 255, 0.35));
 }
 
 /* 8 ур.: Фиолетовый */
 .rarity-8 {
-  filter: drop-shadow(0 0 4px rgba(155, 50, 255, 0.65));
+  filter: drop-shadow(0 0 4px rgba(155, 50, 255, 0.38));
 }
 
 /* 9 ур.: Сиреневый */
 .rarity-9 {
-  filter: drop-shadow(0 0 4px rgba(225, 130, 255, 0.7));
+  filter: drop-shadow(0 0 4px rgba(225, 130, 255, 0.4));
 }
 
 /* 10 ур.: Красный */
 .rarity-10 {
-  filter: drop-shadow(0 0 5px rgba(255, 45, 45, 0.75));
+  filter: drop-shadow(0 0 5px rgba(255, 45, 45, 0.45));
 }
 
 .merge-cell.max-level {
@@ -842,6 +841,6 @@ body {
 }
 
 @keyframes pulseArtifact {
-  0%, 100% { box-shadow: 0 0 3px rgba(255, 59, 59, 0.35); }
-  50% { box-shadow: 0 0 7px rgba(255, 59, 59, 0.7); }
+  0%, 100% { box-shadow: 0 0 3px rgba(255, 59, 59, 0.2); }
+  50% { box-shadow: 0 0 7px rgba(255, 59, 59, 0.45); }
 }
