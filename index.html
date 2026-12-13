@@ -27,6 +27,7 @@
       <div class="stat">🎖 Ур. <span id="uiLevel">1</span> (<span id="uiXp">0</span>/<span id="uiNextXp">100</span>)</div>
       <div class="stat">💰 <span id="uiCredits">100</span></div>
       <div class="stat">⛽ <span id="uiFuel">50</span></div>
+      <div class="stat">⚡ <span id="uiPowerUsed">0</span>/<span id="uiPowerMax">5</span></div>
       <div class="stat">📦 <span id="uiStorageUsed">0</span>/<span id="uiStorageMax">10</span></div>
     </header>
 
@@ -145,7 +146,7 @@
   <script src="js/vk.js"></script>
   <script src="js/state.js"></script>
   <script src="js/shop_work.js"></script>
-  <script src="js/coloring.js?v=0.018"></script>
+  <script src="js/coloring.js?v=0.019"></script>
   <script src="js/base.js"></script>
   <script src="js/collection.js"></script>
   <script src="js/storage.js"></script>
@@ -163,13 +164,13 @@
         if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
         if (typeof renderBunker === 'function') renderBunker();
         if (typeof renderCollection === 'function') renderCollection();
+        if (typeof renderStorage === 'function') renderStorage();
       }
         const startBtn = document.getElementById('startGameBtn');
         if (startBtn) {
           startBtn.disabled = false;
           startBtn.textContent = 'Войти в бункер';
         }
-      if (typeof renderStorage === 'function') renderStorage();
 
     };
     s.onerror = async () => {
@@ -179,6 +180,7 @@
         startBtn.disabled = false;
         startBtn.textContent = 'Войти в бункер';
       }
+      renderStorage();
     };
     document.head.appendChild(s);
   </script>

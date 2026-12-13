@@ -128,6 +128,33 @@ function getStorageCapacity() {
   return capacity;
 }
 
+// Сколько электроэнергии сейчас потребляют все построенные модули
+function getPowerUsed() {
+  let used = 0;
+  if (Array.isArray(gameState.bunker) && typeof ROOM_TYPES !== 'undefined') {
+    gameState.bunker.forEach(slot => {
+      if (slot && ROOM_TYPES[slot.type] && ROOM_TYPES[slot.type].powerCost) {
+        used += ROOM_TYPES[slot.type].powerCost;
+      }
+    });
+  }
+  return used;
+}
+
+// Общая выработка электроэнергии (база 5 ⚡ + 15 ⚡ за каждую Электростанцию)
+function getPowerCapacity() {
+  let maxPower = 5; // Базовый аварийный генератор бункера
+  if (Array.isArray(gameState.bunker) && typeof ROOM_TYPES !== 'undefined') {
+    gameState.bunker.forEach(slot => {
+      if (slot && ROOM_TYPES[slot.type] && ROOM_TYPES[slot.type].powerGen) {
+        maxPower += ROOM_TYPES[slot.type].powerGen;
+      }
+    });
+  }
+  return maxPower;
+}
+
+
 // Обновление цифр на экране
 function updateUI() {
   document.getElementById('playerGreeting').textContent = `Добро пожаловать, ${gameState.playerName}! (Уровень ${gameState.level})`;
@@ -142,6 +169,12 @@ function updateUI() {
   if (usedEl && maxEl) {
     usedEl.textContent = getStorageUsed();
     maxEl.textContent = getStorageCapacity();
+  }
+  const powerUsedEl = document.getElementById('uiPowerUsed');
+  const powerMaxEl = document.getElementById('uiPowerMax');
+  if (powerUsedEl && powerMaxEl) {
+    powerUsedEl.textContent = getPowerUsed();
+    powerMaxEl.textContent = getPowerCapacity();
   }
 
   document.getElementById('uiInt').textContent = gameState.skills.intelligence;

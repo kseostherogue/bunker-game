@@ -7,6 +7,7 @@ const ROOM_TYPES = {
     icon: '⚡',
     cost: 100,
     reqLevel: 1,
+    powerGen: 15, // Вырабатывает +15 энергии
     desc: '+25 💰 и шанс найти Проводку 🔌',
     reward: { credits: 25, itemDrop: 'wiring' }
   },
@@ -15,6 +16,7 @@ const ROOM_TYPES = {
     icon: '🛢',
     cost: 120,
     reqLevel: 1,
+    powerCost: 3, // Потребляет 3 энергии
     desc: '+15 ⛽ топлива и шанс найти Масло 🛢',
     reward: { fuel: 15, itemDrop: 'oil' }
   },
@@ -23,6 +25,7 @@ const ROOM_TYPES = {
     icon: '⚙️',
     cost: 180,
     reqLevel: 2,
+    powerCost: 4, // Потребляет 3 энергии
     desc: '+35 💰, +10 ⛽ и шанс найти Металл 🔩',
     reward: { credits: 35, fuel: 10, itemDrop: 'metal' }
   },
@@ -31,6 +34,7 @@ const ROOM_TYPES = {
     icon: '📚',
     cost: 200,
     reqLevel: 2,
+    powerCost: 3, // Потребляет 3 энергии
     desc: '+15 🎖 опыта и шанс +1 🧠 Инт',
     reward: { xp: 15, skill: 'intelligence' }
   },
@@ -39,6 +43,7 @@ const ROOM_TYPES = {
   icon: '📦',
   cost: 140,
   reqLevel: 1,
+  powerCost: 2, // Потребляет 3 энергии
   desc: '+10 к вместимости склада и +15 💰 за цикл',
   reward: { credits: 15 }
   },
@@ -47,6 +52,7 @@ const ROOM_TYPES = {
     icon: '🔬',
     cost: 260,
     reqLevel: 3,
+    powerCost: 6, // Потребляет 3 энергии
     desc: '+30 🎖 опыта, шанс +1 🍀 и Чертежи 📐',
     reward: { xp: 30, skill: 'luck', itemDrop: 'blueprints' }
   },
@@ -55,6 +61,7 @@ const ROOM_TYPES = {
     icon: '🚀',
     cost: 350,
     reqLevel: 4,
+    powerCost: 6, // Потребляет 3 энергии
     desc: '+70 💰, +20 ⛽ и шанс +1 🗣 Хар',
     reward: { credits: 70, fuel: 20, skill: 'charisma' }
   }
@@ -80,7 +87,9 @@ function initBunkerModule() {
   document.getElementById('collectAllBtn').addEventListener('click', collectAllRooms);
 
   renderBunker();
+  if (typeof updateUI === 'function') updateUI();
   setInterval(renderBunker, 1000);
+
 }
 function renderBunker() {
   const grid = document.getElementById('bunkerGrid');
@@ -136,19 +145,26 @@ function openBuildModal(slotIndex) {
   const list = document.getElementById('buildOptionsList');
   list.innerHTML = '';
 
+  const freePower = getPowerCapacity() - getPowerUsed();
+
   Object.entries(ROOM_TYPES).forEach(([key, room]) => {
     const locked = gameState.level < room.reqLevel;
     const canAfford = gameState.resources.credits >= room.cost;
+    const noPower = (room.powerCost || 0) > freePower;
+
+    let btnText = `${room.cost} 💰`;
+    if (locked) btnText = `🔒 ${room.reqLevel} ур.`;
+    else if (noPower) btnText = `Нет ⚡ (${room.powerCost})`;
 
     const item = document.createElement('div');
     item.className = 'build-option';
     item.innerHTML = `
       <div class="build-info">
-        <h4>${room.icon} ${room.title} ${locked ? `(Нужен ${room.reqLevel} ур.)` : ''}</h4>
+        <h4>${room.icon} ${room.title}</h4>
         <p>${room.desc}</p>
       </div>
-      <button class="btn-buy" ${locked || !canAfford ? 'disabled' : ''}>
-        ${locked ? `🔒 ${room.reqLevel} ур.` : `${room.cost} 💰`}
+      <button class="btn-buy" ${locked || !canAfford || noPower ? 'disabled' : ''}>
+        ${btnText}
       </button>
     `;
 
@@ -158,6 +174,7 @@ function openBuildModal(slotIndex) {
 
   document.getElementById('buildModal').classList.remove('hidden');
 }
+
 
 function buildRoom(roomKey) {
   const room = ROOM_TYPES[roomKey];
@@ -169,6 +186,7 @@ function buildRoom(roomKey) {
     type: roomKey,
     lastCollect: Date.now()
   };
+  if ((room.powerCost || 0) > (getPowerCapacity() - getPowerUsed())) return;
 
   saveGame();
   document.getElementById('buildModal').classList.add('hidden');
