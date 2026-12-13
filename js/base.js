@@ -7,24 +7,24 @@ const ROOM_TYPES = {
     icon: '⚡',
     cost: 100,
     reqLevel: 1,
-    desc: '+25 💰',
-    reward: { credits: 25 }
+    desc: '+25 💰 и шанс найти Проводку 🔌',
+    reward: { credits: 25, itemDrop: 'wiring' }
   },
   oil_rig: {
     title: 'Нефтевышка',
     icon: '🛢',
     cost: 120,
     reqLevel: 1,
-    desc: '+15 ⛽ топлива за цикл',
-    reward: { fuel: 15 }
+    desc: '+15 ⛽ топлива и шанс найти Масло 🛢',
+    reward: { fuel: 15, itemDrop: 'oil' }
   },
   recycling: {
     title: 'Переработка',
     icon: '⚙️',
     cost: 180,
     reqLevel: 2,
-    desc: '+35 💰 и +10 ⛽ за цикл',
-    reward: { credits: 35, fuel: 10 }
+    desc: '+35 💰, +10 ⛽ и шанс найти Металл 🔩',
+    reward: { credits: 35, fuel: 10, itemDrop: 'metal' }
   },
   library: {
     title: 'Библиотека',
@@ -47,8 +47,8 @@ const ROOM_TYPES = {
     icon: '🔬',
     cost: 260,
     reqLevel: 3,
-    desc: '+30 🎖 опыта и шанс +1 🍀 Уда',
-    reward: { xp: 30, skill: 'luck' }
+    desc: '+30 🎖 опыта, шанс +1 🍀 и Чертежи 📐',
+    reward: { xp: 30, skill: 'luck', itemDrop: 'blueprints' }
   },
   hangar: {
     title: 'Ангар',
@@ -188,6 +188,12 @@ function collectRoom(index) {
   if (r.credits) addResource('credits', r.credits);
   if (r.fuel) addResource('fuel', r.fuel);
   if (r.xp) addXp(r.xp);
+  if (r.itemDrop && typeof addItem === 'function') {
+    if (Math.random() < 0.5) { // 50% шанс найти предмет за цикл
+      addItem(r.itemDrop, 1);
+    }
+  }
+
 
   // Шанс повысить навык (зависит от Удачи)
   if (r.skill && gameState.skills[r.skill] !== undefined) {

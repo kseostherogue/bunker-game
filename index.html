@@ -59,7 +59,6 @@
         </div>
       </section>
 
-
       <!-- Вкладка: РАСКРАСКА -->
       <section id="tabColoring" class="tab-content">
         <!-- Экран 1: Выбор открытой картинки -->
@@ -101,7 +100,6 @@
         <div id="achievementsList" class="achievements-list"></div>
       </section>
 
-
       <!-- Вкладка: МАГАЗИН -->
       <section id="tabShop" class="tab-content">
         <h2>Магазин бункера</h2>
@@ -119,12 +117,23 @@
           <p id="workTimerText" class="timer-text"></p>
         </div>
       </section>
+
+      <!-- Вкладка: СКЛАД -->
+      <section id="tabStorage" class="tab-content">
+        <div class="base-header">
+          <h2>Склад ресурсов</h2>
+          <span class="subtitle">Занято: <b id="storageTabCount">0/10</b></span>
+        </div>
+        <div id="storageGrid" class="cards-grid"></div>
+      </section>
+
     </main>
 
-    <!-- Нижняя навигация (5 вкладок) -->
+    <!-- Нижняя навигация (6 вкладок) -->
     <nav class="bottom-nav">
       <button class="nav-btn active" data-target="tabBase">🏗<span>База</span></button>
       <button class="nav-btn" data-target="tabColoring">🎨<span>Краски</span></button>
+      <button class="nav-btn" data-target="tabStorage">📦<span>Склад</span></button>
       <button class="nav-btn" data-target="tabShop">🛒<span>Магазин</span></button>
       <button class="nav-btn" data-target="tabWork">💼<span>Работа</span></button>
       <button class="nav-btn" data-target="tabCollection">🏆<span>Архив</span></button>
@@ -136,9 +145,10 @@
   <script src="js/vk.js"></script>
   <script src="js/state.js"></script>
   <script src="js/shop_work.js"></script>
-  <script src="js/coloring.js?v=0.017"></script>
+  <script src="js/coloring.js?v=0.018"></script>
   <script src="js/base.js"></script>
   <script src="js/collection.js"></script>
+  <script src="js/storage.js"></script>
   <script src="js/main.js"></script>
 
     <!-- Официальный SDK ВКонтакте -->
@@ -159,6 +169,7 @@
           startBtn.disabled = false;
           startBtn.textContent = 'Войти в бункер';
         }
+      if (typeof renderStorage === 'function') renderStorage();
 
     };
     s.onerror = async () => {

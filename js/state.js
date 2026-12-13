@@ -14,6 +14,12 @@ const defaultState = {
     charisma: 1,
     luck: 1
   },
+  items: {
+    blueprints: 0, // Чертежи
+    metal: 0,      // Металл
+    wiring: 0,     // Проводка
+    oil: 0         // Масло
+  },
   bunker: [],
   unlockedPictures: ['pic_c0001'], // Изначально открыта 1 раскраска
   collection: [], // Купленные и заработанные карточки
@@ -42,6 +48,7 @@ async function loadGame() {
         skills: { ...defaultState.skills, ...(parsed.skills || {}) },
         unlockedPictures: Array.isArray(parsed.unlockedPictures) ? parsed.unlockedPictures : ['pic_c0001'],
         collection: Array.isArray(parsed.collection) ? parsed.collection : [],
+        items: { ...defaultState.items, ...(parsed.items || {}) },
         bunker: Array.isArray(parsed.bunker) ? parsed.bunker : []
       };
     } catch (e) {
@@ -85,8 +92,29 @@ function addResource(type, amount) {
   }
 }
 function getStorageUsed() {
-  return Array.isArray(gameState.items) ? gameState.items.length : 0;
+  if (!gameState.items) return 0;
+  return (gameState.items.blueprints || 0) +
+         (gameState.items.metal || 0) +
+         (gameState.items.wiring || 0) +
+         (gameState.items.oil || 0);
 }
+function addItem(itemKey, amount = 1) {
+  if (!gameState.items) gameState.items = { blueprints: 0, metal: 0, wiring: 0, oil: 0 };
+  if (gameState.items[itemKey] === undefined) return false;
+
+  // Если добавляем предмет — проверяем, не переполнен ли склад
+  if (amount > 0) {
+    const freeSpace = getStorageCapacity() - getStorageUsed();
+    if (freeSpace <= 0) return false;
+    amount = Math.min(amount, freeSpace);
+  }
+
+  gameState.items[itemKey] = Math.max(0, gameState.items[itemKey] + amount);
+  saveGame();
+  if (typeof renderStorage === 'function') renderStorage();
+  return true;
+}
+
 
 function getStorageCapacity() {
   let capacity = 10;
