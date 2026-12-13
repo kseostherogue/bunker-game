@@ -15,10 +15,14 @@ const defaultState = {
     luck: 1
   },
   items: {
-    blueprints: 0, // Чертежи
-    metal: 0,      // Металл
-    wiring: 0,     // Проводка
-    oil: 0         // Масло
+    ferrous: 0,    // Чермет
+    nonferrous: 0, // Цветмет
+    pol: 0,        // ГСМ
+    ecb: 0,        // ЭКБ электронная компонентная база
+    zip: 0,        // ЗИП Запасные части, инструменты и принадлежности
+    microchip: 0,  // Микросхема
+    polymers: 0,   // Полимеры
+    rareEarth: 0   // Редкоземы
   },
   bunker: [],
   unlockedPictures: ['pic_c0001'], // Изначально открыта 1 раскраска
@@ -91,18 +95,17 @@ function addResource(type, amount) {
     saveGame();
   }
 }
+// Считает общее количество всех предметов на складе
 function getStorageUsed() {
   if (!gameState.items) return 0;
-  return (gameState.items.blueprints || 0) +
-         (gameState.items.metal || 0) +
-         (gameState.items.wiring || 0) +
-         (gameState.items.oil || 0);
+  return Object.values(gameState.items).reduce((sum, val) => sum + (val || 0), 0);
 }
-function addItem(itemKey, amount = 1) {
-  if (!gameState.items) gameState.items = { blueprints: 0, metal: 0, wiring: 0, oil: 0 };
-  if (gameState.items[itemKey] === undefined) return false;
 
-  // Если добавляем предмет — проверяем, не переполнен ли склад
+// Добавляет или списывает ресурс со склада с учетом вместимости
+function addItem(itemKey, amount = 1) {
+  if (!gameState.items) gameState.items = { ...defaultState.items };
+  if (gameState.items[itemKey] === undefined) gameState.items[itemKey] = 0;
+
   if (amount > 0) {
     const freeSpace = getStorageCapacity() - getStorageUsed();
     if (freeSpace <= 0) return false;
@@ -114,6 +117,7 @@ function addItem(itemKey, amount = 1) {
   if (typeof renderStorage === 'function') renderStorage();
   return true;
 }
+
 
 
 function getStorageCapacity() {

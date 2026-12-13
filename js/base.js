@@ -8,8 +8,8 @@ const ROOM_TYPES = {
     cost: 100,
     reqLevel: 1,
     powerGen: 15, // Вырабатывает +15 энергии
-    desc: '+25 💰 и шанс найти Проводку 🔌',
-    reward: { credits: 25, itemDrop: 'wiring' }
+    desc: '+25 💰 ',
+    reward: { credits: 25 }
   },
   oil_rig: {
     title: 'Нефтевышка',
@@ -17,8 +17,8 @@ const ROOM_TYPES = {
     cost: 120,
     reqLevel: 1,
     powerCost: 3, // Потребляет 3 энергии
-    desc: '+15 ⛽ топлива и шанс найти Масло 🛢',
-    reward: { fuel: 15, itemDrop: 'oil' }
+    desc: '+15 ⛽ топлива',
+    reward: { fuel: 15 }
   },
   recycling: {
     title: 'Переработка',
@@ -26,8 +26,8 @@ const ROOM_TYPES = {
     cost: 180,
     reqLevel: 2,
     powerCost: 4, // Потребляет 3 энергии
-    desc: '+35 💰, +10 ⛽ и шанс найти Металл 🔩',
-    reward: { credits: 35, fuel: 10, itemDrop: 'metal' }
+    desc: '+35 💰, +10 ⛽',
+    reward: { credits: 35, fuel: 10 }
   },
   library: {
     title: 'Библиотека',
@@ -53,8 +53,8 @@ const ROOM_TYPES = {
     cost: 260,
     reqLevel: 3,
     powerCost: 6, // Потребляет 3 энергии
-    desc: '+30 🎖 опыта, шанс +1 🍀 и Чертежи 📐',
-    reward: { xp: 30, skill: 'luck', itemDrop: 'blueprints' }
+    desc: '+30 🎖 опыта, шанс +1 🍀',
+    reward: { xp: 30, skill: 'luck' }
   },
   hangar: {
     title: 'Ангар',
