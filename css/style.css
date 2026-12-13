@@ -779,60 +779,69 @@ body {
   font-weight: bold;
   margin-bottom: 2px;
 }
-/* Векторный спрайт-лист (11 иконок в ряд) */
+/* Векторный спрайт-лист (80% от размера ячейки = по 10% отступа со всех сторон) */
 .merge-sprite {
-  width: 26px;
-  height: 26px;
+  width: 80%;
+  height: 80%;
   background-image: url('../img/minigame_icons.svg');
   background-size: 1100% 100%;
   background-repeat: no-repeat;
-  margin-bottom: 1px;
   transition: filter 0.2s ease;
 }
 
-/* Градация свечения по уровням (логика WoW) */
-/* 1-2 ур.: Мусор / База (без свечения, легкая тень для читаемости) */
-.rarity-common {
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+/* Новая градация свечения по уровням (сила уменьшена вдвое) */
+/* 1-2 ур.: Без свечения */
+.rarity-1-2 {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
 }
 
-/* 3-4 ур.: Обычный (легкий белый) */
-.rarity-white {
-  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.75));
+/* 3 ур.: Белое */
+.rarity-3 {
+  filter: drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.5));
 }
 
-/* 5-6 ур.: Необычный (зеленый) */
-.rarity-uncommon {
-  filter: drop-shadow(0 0 5px rgba(30, 255, 0, 0.85));
+/* 4 ур.: Бледно-желтый */
+.rarity-4 {
+  filter: drop-shadow(0 0 2.5px rgba(255, 245, 150, 0.55));
 }
 
-/* 7 ур.: Редкий (синий) */
-.rarity-rare {
-  filter: drop-shadow(0 0 6px rgba(0, 145, 255, 0.95));
+/* 5 ур.: Светло-зеленый */
+.rarity-5 {
+  filter: drop-shadow(0 0 3px rgba(140, 255, 140, 0.55));
 }
 
-/* 8 ур.: Эпический (фиолетовый) */
-.rarity-epic {
-  filter: drop-shadow(0 0 7px rgba(185, 65, 255, 0.95));
+/* 6 ур.: Голубой */
+.rarity-6 {
+  filter: drop-shadow(0 0 3px rgba(80, 220, 255, 0.6));
 }
 
-/* 9 ур.: Легендарный (желтый / оранжевый) */
-.rarity-legendary {
-  filter: drop-shadow(0 0 8px rgba(255, 200, 0, 1));
+/* 7 ур.: Синий */
+.rarity-7 {
+  filter: drop-shadow(0 0 3.5px rgba(30, 120, 255, 0.65));
 }
 
-/* 10 ур.: Готовая Тех. документация (насыщенный красный с пульсацией) */
+/* 8 ур.: Фиолетовый */
+.rarity-8 {
+  filter: drop-shadow(0 0 4px rgba(155, 50, 255, 0.65));
+}
+
+/* 9 ур.: Сиреневый */
+.rarity-9 {
+  filter: drop-shadow(0 0 4px rgba(225, 130, 255, 0.7));
+}
+
+/* 10 ур.: Красный */
+.rarity-10 {
+  filter: drop-shadow(0 0 5px rgba(255, 45, 45, 0.75));
+}
+
 .merge-cell.max-level {
   border: 2px solid #ff3b3b;
   background: linear-gradient(135deg, #471a1a 0%, #261010 100%);
   animation: pulseArtifact 1.4s infinite;
 }
 
-.rarity-artifact {
-  filter: drop-shadow(0 0 9px rgba(255, 45, 45, 1));
-}
-
 @keyframes pulseArtifact {
-  0%, 100% { box-shadow: 0 0 5px rgba(255, 59, 59, 0.5); }
-  50% { box-shadow: 0 0 12px rgba(255, 59, 59, 1); }
+  0%, 100% { box-shadow: 0 0 3px rgba(255, 59, 59, 0.35); }
+  50% { box-shadow: 0 0 7px rgba(255, 59, 59, 0.7); }
 }

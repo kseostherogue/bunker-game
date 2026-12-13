@@ -58,16 +58,12 @@ function setCell(r, c, val) {
   gameState.mergeBoard[r * MERGE_COLS + c] = val;
 }
 
-// Определяет класс свечения по уровню документа (логика редкости WoW)
+// Назначает класс свечения строго по уровню документа (1..10)
 function getRarityClass(lvl) {
-  if (lvl <= 2) return 'rarity-common';      // 1-2: без свечения
-  if (lvl <= 4) return 'rarity-white';       // 3-4: легкий белый
-  if (lvl <= 6) return 'rarity-uncommon';    // 5-6: зеленый
-  if (lvl === 7) return 'rarity-rare';       // 7: синий
-  if (lvl === 8) return 'rarity-epic';       // 8: эпический фиолетовый
-  if (lvl === 9) return 'rarity-legendary';  // 9: легендарный желтый
-  return 'rarity-artifact';                  // 10: готовая папка красный
+  if (lvl <= 2) return 'rarity-1-2';
+  return `rarity-${lvl}`;
 }
+
 function renderMergeBoard() {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;
@@ -91,27 +87,27 @@ function renderMergeBoard() {
         cellEl.classList.add('selected');
       }
       // Ящик снабжения (11-й кадр спрайта -> сдвиг 100%)
+      // Ящик снабжения (11-й кадр спрайта -> сдвиг 100%)
       if (lvl === CRATE_CODE) {
         cellEl.classList.add('loot-crate');
         cellEl.title = 'Ящик снабжения (нажмите, чтобы открыть)';
         cellEl.innerHTML = `
-          <div class="merge-sprite rarity-legendary" style="background-position: 100% 0;"></div>
-          <span class="merge-lvl" style="color: #ff924c;">ЛУТ</span>
+          <div class="merge-sprite rarity-4" style="background-position: 100% 0;"></div>
         `;
         cellEl.addEventListener('click', () => handleMergeClick(r, c));
         grid.appendChild(cellEl);
         continue;
       }
 
-      // Документы 1-10 уровня (кадры 1..10 -> сдвиг от 0% до 90% с шагом 10%)
+      // Документы 1-10 уровня (без цифр под иконками)
       const posPercent = (lvl - 1) * 10;
       const rarityClass = getRarityClass(lvl);
 
       cellEl.title = `${doc.name} (Ур. ${lvl})`;
       cellEl.innerHTML = `
         <div class="merge-sprite ${rarityClass}" style="background-position: ${posPercent}% 0;"></div>
-        <span class="merge-lvl">${lvl}</span>
       `;
+
 
 
       cellEl.addEventListener('click', () => handleMergeClick(r, c));
