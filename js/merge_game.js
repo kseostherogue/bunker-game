@@ -120,37 +120,34 @@ function renderMergeBoard() {
 function handleMergeClick(r, c) {
   const lvl = getCell(r, c);
 
-  // Если нажали на "Тех. документацию" (10 ур.) — активируем награду!
   if (lvl === 10) {
     activateTechDoc(r, c);
     return;
   }
+
   if (lvl === CRATE_CODE) {
     openLootCrate(r, c);
     return;
   }
 
-
-  // Первый клик — выделяем ячейку
+  // 1. Первый клик — только рамка
   if (!selectedMergeCell) {
     selectedMergeCell = { r, c };
-    renderMergeBoard();
+    updateSelectionVisuals();
     return;
   }
 
-  // Повторный клик по той же ячейке — снимаем выделение
+  // 2. Повторный клик — снимаем рамку
   if (selectedMergeCell.r === r && selectedMergeCell.c === c) {
     selectedMergeCell = null;
-    renderMergeBoard();
+    updateSelectionVisuals();
     return;
   }
 
-  // Проверяем, что ячейки стоят рядом (по вертикали или горизонтали)
   const isAdjacent = Math.abs(selectedMergeCell.r - r) + Math.abs(selectedMergeCell.c - c) === 1;
   const sourceLvl = getCell(selectedMergeCell.r, selectedMergeCell.c);
 
   if (isAdjacent && sourceLvl === lvl && lvl < 10) {
-    // Соединяем в целевой ячейке, а исходную очищаем
     setCell(r, c, lvl + 1);
     setCell(selectedMergeCell.r, selectedMergeCell.c, 0);
     selectedMergeCell = null;
@@ -158,13 +155,14 @@ function handleMergeClick(r, c) {
     applyGravityAndRefill(r, c);
     addXp(2);
     saveGame();
-    renderMergeBoard();
+    renderMergeBoard(); // 3. Здесь оставляем полную перерисовку!
   } else {
-    // Если кликнули на несовместимую ячейку — переносим выделение на неё
+    // 4. Переносим рамку на другую ячейку
     selectedMergeCell = { r, c };
-    renderMergeBoard();
+    updateSelectionVisuals();
   }
 }
+
 
 // Падение верхних объектов в пустые ячейки и генерация новых 1-3 ур. сверху
 function applyGravityAndRefill(mergedR = -1, mergedC = -1) {
@@ -297,4 +295,18 @@ function openLootCrate(r, c) {
   renderMergeBoard();
 
   alert(`📦 Ящик вскрыт!\nПолучено на склад: ${resName} (+${amount} шт.)`);
+}
+// Мгновенно переключает рамку выделения без перерисовки всей сетки 8x12
+function updateSelectionVisuals() {
+  const grid = document.getElementById('mergeGrid');
+  if (!grid) return;
+
+  const prevSelected = grid.querySelector('.merge-cell.selected');
+  if (prevSelected) prevSelected.classList.remove('selected');
+
+  if (selectedMergeCell) {
+    const idx = selectedMergeCell.r * MERGE_COLS + selectedMergeCell.c;
+    const targetCell = grid.children[idx];
+    if (targetCell) targetCell.classList.add('selected');
+  }
 }
