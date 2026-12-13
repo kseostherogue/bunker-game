@@ -24,7 +24,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-function randomStartDoc() {
+const CRATE_CODE = 99; // Код ящика с ресурсами на поле
+
+// Список базовых ресурсов для ящика (без микросхем, полимеров и редкоземов)
+const CRATE_LOOT_POOL = ['ferrous', 'nonferrous', 'pol', 'ecb', 'zip'];
+
+function randomStartDoc(allowCrate = true) {
+  // 10% шанс выпадения ящика при обновлении верхних ячеек
+  if (allowCrate && Math.random() < 0.10) {
+    return CRATE_CODE;
+  }
   return Math.floor(Math.random() * 3) + 1; // Случайный лист 1-3 уровня
 }
 
@@ -59,6 +68,18 @@ function renderMergeBoard() {
       if (selectedMergeCell && selectedMergeCell.r === r && selectedMergeCell.c === c) {
         cellEl.classList.add('selected');
       }
+      if (lvl === CRATE_CODE) {
+        cellEl.classList.add('loot-crate');
+        cellEl.title = 'Ящик снабжения (нажмите, чтобы открыть)';
+        cellEl.innerHTML = `
+          <span class="merge-icon">📦</span>
+          <span class="merge-lvl" style="color: #ff924c;">ЛУТ</span>
+        `;
+        cellEl.addEventListener('click', () => handleMergeClick(r, c));
+        grid.appendChild(cellEl);
+        continue;
+      }
+
 
       cellEl.title = `${doc.name} (Ур. ${lvl})`;
       cellEl.innerHTML = `
@@ -80,6 +101,11 @@ function handleMergeClick(r, c) {
     activateTechDoc(r, c);
     return;
   }
+  if (lvl === CRATE_CODE) {
+    openLootCrate(r, c);
+    return;
+  }
+
 
   // Первый клик — выделяем ячейку
   if (!selectedMergeCell) {
@@ -205,4 +231,32 @@ function shuffleMergeBoard() {
   selectedMergeCell = null;
   saveGame();
   renderMergeBoard();
+}
+function openLootCrate(r, c) {
+  // Проверяем, есть ли свободное место на складе
+  if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
+    if (getStorageUsed() >= getStorageCapacity()) {
+      alert('Склад переполнен! Освободите место на вкладке «Склад» или постройте новый отсек «Склад» в бункере, прежде чем открывать ящик.');
+      return;
+    }
+  }
+
+  // Выбираем случайный базовый ресурс и количество от 1 до 3
+  const resKey = CRATE_LOOT_POOL[Math.floor(Math.random() * CRATE_LOOT_POOL.length)];
+  const amount = Math.floor(Math.random() * 3) + 1;
+
+  if (typeof addItem === 'function') {
+    addItem(resKey, amount);
+  }
+
+  const resName = (typeof RESOURCE_NAMES !== 'undefined' && RESOURCE_NAMES[resKey]) ? RESOURCE_NAMES[resKey] : resKey;
+
+  // Убираем открытый ящик, запускаем гравитацию и сохраняем
+  setCell(r, c, 0);
+  selectedMergeCell = null;
+  applyGravityAndRefill();
+  saveGame();
+  renderMergeBoard();
+
+  alert(`📦 Ящик вскрыт!\nПолучено на склад: ${resName} (+${amount} шт.)`);
 }

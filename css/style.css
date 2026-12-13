@@ -712,3 +712,8 @@ body {
   0%, 100% { box-shadow: 0 0 4px rgba(138, 201, 38, 0.4); }
   50% { box-shadow: 0 0 10px rgba(138, 201, 38, 0.9); }
 }
+.merge-cell.loot-crate {
+  border: 2px solid #ff924c;
+  background: linear-gradient(135deg, #422d1f 0%, #2b1d14 100%);
+  box-shadow: 0 0 6px rgba(255, 146, 76, 0.4);
+}
