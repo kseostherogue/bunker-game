@@ -46,7 +46,9 @@ async function loadFromCloudOrLocal(key) {
   if (isVKEnvironment) {
     try {
       const response = await vkBridge.send('VKWebAppStorageGet', { keys: [key] });
-      if (response.keys && response.keys.length > 0 && response.keys[0].value) {
+      if (response.keys && response.keys.length > 0 && response.keys[0].value !== '') {
+        // Обновляем локальный кэш свежими данными из облака
+        localStorage.setItem(key, response.keys[0].value);
         return response.keys[0].value;
       }
     } catch (e) {
@@ -55,6 +57,7 @@ async function loadFromCloudOrLocal(key) {
   }
   return localStorage.getItem(key);
 }
+
 
 async function showRewardedAd() {
   if (!isVKEnvironment) {

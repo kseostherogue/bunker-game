@@ -203,14 +203,12 @@ function updateDebugSaveSize(jsonString) {
   const el = document.getElementById('debugSaveSize');
   if (!el || !jsonString) return;
 
-  // Считаем реальный размер в байтах (с учетом кириллицы в UTF-8)
   const bytes = new Blob([jsonString]).size;
-  el.textContent = `💾 ${bytes} / 4096 Б`;
+  const modeText = (typeof isVKEnvironment !== 'undefined' && isVKEnvironment) ? '☁️ ВК' : '📱 Лок';
+  el.textContent = `${modeText} | 💾 ${bytes} / 4096 Б`;
 
   el.classList.remove('warning', 'danger');
-  if (bytes > 3800) {
-    el.classList.add('danger'); // Критический размер — ВК может отклонить запись
-  } else if (bytes > 3000) {
-    el.classList.add('warning'); // Приближается к лимиту
-  }
+  if (bytes > 3800) el.classList.add('danger');
+  else if (bytes > 3000) el.classList.add('warning');
 }
+

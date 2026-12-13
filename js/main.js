@@ -1,14 +1,4 @@
-document.addEventListener('DOMContentLoaded', async () => {
-  await initVK();
-  await loadGame();
-  
-  // Обновляем все экраны после загрузки данных из облака
-  if (typeof renderShop === 'function') renderShop();
-  if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
-  if (typeof renderBunker === 'function') renderBunker();
-  if (typeof renderCollection === 'function') renderCollection();
-
-
+document.addEventListener('DOMContentLoaded', () => {
   const welcomeScreen = document.getElementById('welcomeScreen');
   const gameContainer = document.getElementById('gameContainer');
   const startGameBtn = document.getElementById('startGameBtn');
