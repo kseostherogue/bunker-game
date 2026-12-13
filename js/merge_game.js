@@ -14,8 +14,10 @@ const DOC_LEVELS = {
   10: { name: 'Тех. документация', icon: '📕' }
 };
 
-let lastMergedCell = null; // Координаты ячейки слияния { r, c }
-let fallingCellsSet = new Set(); // Список координат упавших ячеек "r-c"
+let selectedMergeCell = null;
+let lastMergedCell = null;
+let fallingCellsSet = new Set();
+
 
 document.addEventListener('DOMContentLoaded', () => {
   initMergeGame();
