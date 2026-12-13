@@ -661,14 +661,15 @@ body {
 
 .merge-grid {
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   gap: 3px;
   margin-top: 10px;
   background: #15161a;
   padding: 5px;
   border-radius: 8px;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 8 / 12;
 }
+
 
 .merge-cell {
   background: #252730;

@@ -1,4 +1,5 @@
-const MERGE_SIZE = 10; // Поле 10 на 10
+const MERGE_COLS = 8;  // 8 столбцов по горизонтали
+const MERGE_ROWS = 12; // 12 рядов по вертикали
 
 // 10 уровней документов от листика до Тех. документации
 const DOC_LEVELS = {
@@ -41,27 +42,30 @@ function randomStartDoc(allowCrate = true) {
 }
 
 function initMergeGame() {
-  if (!Array.isArray(gameState.mergeBoard) || gameState.mergeBoard.length !== MERGE_SIZE * MERGE_SIZE) {
-    gameState.mergeBoard = Array.from({ length: MERGE_SIZE * MERGE_SIZE }, () => randomStartDoc());
+  const totalCells = MERGE_COLS * MERGE_ROWS;
+  if (!Array.isArray(gameState.mergeBoard) || gameState.mergeBoard.length !== totalCells) {
+    gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc());
     saveGame();
   }
   renderMergeBoard();
 }
 
 function getCell(r, c) {
-  return gameState.mergeBoard[r * MERGE_SIZE + c];
+  return gameState.mergeBoard[r * MERGE_COLS + c];
 }
 
 function setCell(r, c, val) {
-  gameState.mergeBoard[r * MERGE_SIZE + c] = val;
+  gameState.mergeBoard[r * MERGE_COLS + c] = val;
 }
+
+
 function renderMergeBoard() {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;
   grid.innerHTML = '';
 
-  for (let r = 0; r < MERGE_SIZE; r++) {
-    for (let c = 0; c < MERGE_SIZE; c++) {
+  for (let r = 0; r < MERGE_ROWS; r++) {
+    for (let c = 0; c < MERGE_COLS; c++) {
       const lvl = getCell(r, c) || 1;
       const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
 
@@ -157,38 +161,34 @@ function applyGravityAndRefill(mergedR = -1, mergedC = -1) {
   fallingCellsSet.clear();
   lastMergedCell = null;
 
-  for (let c = 0; c < MERGE_SIZE; c++) {
+  for (let c = 0; c < MERGE_COLS; c++) {
     const colItems = [];
-    // Собираем снизу вверх все непустые ячейки столбца вместе с их старым рядом
-    for (let r = MERGE_SIZE - 1; r >= 0; r--) {
+    for (let r = MERGE_ROWS - 1; r >= 0; r--) {
       const val = getCell(r, c);
       if (val > 0) {
         colItems.push({ val, oldR: r });
       }
     }
 
-    // Записываем обратно снизу вверх и отмечаем те, что сдвинулись или упали сверху
-    for (let r = MERGE_SIZE - 1; r >= 0; r--) {
-      const idxFromBottom = (MERGE_SIZE - 1) - r;
+    for (let r = MERGE_ROWS - 1; r >= 0; r--) {
+      const idxFromBottom = (MERGE_ROWS - 1) - r;
       if (idxFromBottom < colItems.length) {
         const item = colItems[idxFromBottom];
         setCell(r, c, item.val);
 
-        // Если это та самая ячейка, которую только что объединили
         if (c === mergedC && item.oldR === mergedR) {
           lastMergedCell = { r, c };
         } else if (item.oldR !== r) {
-          // Ячейка сдвинулась вниз — запускаем анимацию падения
           fallingCellsSet.add(`${r}-${c}`);
         }
       } else {
-        // Новая ячейка сверху — падает с анимацией
         setCell(r, c, randomStartDoc());
         fallingCellsSet.add(`${r}-${c}`);
       }
     }
   }
 }
+
 
 
 // Активация собранной "Тех. документации" (10 ур.)
