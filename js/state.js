@@ -45,6 +45,7 @@ function getNextLevelXp(level) {
 async function loadGame() {
   const saved = await loadFromCloudOrLocal(STORAGE_KEY);
   if (saved) {
+    updateDebugSaveSize(saved);
     try {
       const parsed = JSON.parse(saved);
       gameState = {
@@ -75,9 +76,11 @@ async function loadGame() {
 function saveGame() {
   gameState.lastSaveTime = Date.now();
   const jsonString = JSON.stringify(gameState);
+  updateDebugSaveSize(jsonString);
   saveToCloudOrLocal(STORAGE_KEY, jsonString);
   updateUI();
 }
+
 
 
 // Начисление опыта и проверка повышения уровня
@@ -194,4 +197,20 @@ function updateUI() {
   document.getElementById('uiInt').textContent = gameState.skills.intelligence;
   document.getElementById('uiCha').textContent = gameState.skills.charisma;
   document.getElementById('uiLuck').textContent = gameState.skills.luck;
+}
+// Подсчет и отображение точного размера сохранения в байтах
+function updateDebugSaveSize(jsonString) {
+  const el = document.getElementById('debugSaveSize');
+  if (!el || !jsonString) return;
+
+  // Считаем реальный размер в байтах (с учетом кириллицы в UTF-8)
+  const bytes = new Blob([jsonString]).size;
+  el.textContent = `💾 ${bytes} / 4096 Б`;
+
+  el.classList.remove('warning', 'danger');
+  if (bytes > 3800) {
+    el.classList.add('danger'); // Критический размер — ВК может отклонить запись
+  } else if (bytes > 3000) {
+    el.classList.add('warning'); // Приближается к лимиту
+  }
 }

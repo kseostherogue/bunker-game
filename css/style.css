@@ -717,3 +717,28 @@ body {
   background: linear-gradient(135deg, #422d1f 0%, #2b1d14 100%);
   box-shadow: 0 0 6px rgba(255, 146, 76, 0.4);
 }
+.debug-badge {
+  position: fixed;
+  top: 4px;
+  right: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #8ac926;
+  font-size: 10px;
+  font-family: monospace;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #333;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.debug-badge.warning {
+  color: #ffca3a;
+  border-color: #ffca3a;
+}
+
+.debug-badge.danger {
+  color: #ff595e;
+  border-color: #ff595e;
+  font-weight: bold;
+}
