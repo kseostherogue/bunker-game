@@ -129,12 +129,14 @@ function addItem(itemKey, amount = 1) {
 
 
 
+// Максимальная вместимость склада (база 10 + 10 * 1.75^(ур-1) за каждый Склад)
 function getStorageCapacity() {
   let capacity = 10;
   if (Array.isArray(gameState.bunker)) {
     gameState.bunker.forEach(slot => {
       if (slot && slot.type === 'storage') {
-        capacity += 10;
+        const lvl = slot.level || 1;
+        capacity += Math.floor(10 * Math.pow(1.75, lvl - 1));
       }
     });
   }
@@ -154,13 +156,14 @@ function getPowerUsed() {
   return used;
 }
 
-// Общая выработка электроэнергии (база 5 ⚡ + 15 ⚡ за каждую Электростанцию)
+// Общая выработка электроэнергии (база 5 + powerGen * 1.75^(ур-1))
 function getPowerCapacity() {
-  let maxPower = 5; // Базовый аварийный генератор бункера
+  let maxPower = 5;
   if (Array.isArray(gameState.bunker) && typeof ROOM_TYPES !== 'undefined') {
     gameState.bunker.forEach(slot => {
       if (slot && ROOM_TYPES[slot.type] && ROOM_TYPES[slot.type].powerGen) {
-        maxPower += ROOM_TYPES[slot.type].powerGen;
+        const lvl = slot.level || 1;
+        maxPower += Math.floor(ROOM_TYPES[slot.type].powerGen * Math.pow(1.75, lvl - 1));
       }
     });
   }

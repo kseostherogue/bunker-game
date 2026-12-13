@@ -116,11 +116,16 @@ function renderBunker() {
 
       cell.className = 'bunker-cell built' + (isReady ? ' ready' : '');
 
+            const lvl = slot.level || 1;
+      const upgCost = room.cost * Math.pow(2, lvl); // Цена следующего уровня (в 2 раза дороже)
+
       if (isReady) {
         cell.innerHTML = `
+          <button class="btn-upgrade" title="Улучшить до ${lvl + 1} ур. (${upgCost} 💰)">⬆ ${upgCost}</button>
           <button class="btn-demolish" title="Снести отсек">✕</button>
           <div class="cell-icon">${room.icon}</div>
           <div class="cell-title">${room.title}</div>
+          <div class="cell-level-badge">Ур. ${lvl}</div>
           <button class="btn-collect">Собрать!</button>
         `;
         cell.querySelector('.btn-collect').addEventListener('click', (e) => {
@@ -130,17 +135,25 @@ function renderBunker() {
       } else {
         const secLeft = Math.ceil((PRODUCTION_CYCLE_MS - elapsed) / 1000);
         cell.innerHTML = `
+          <button class="btn-upgrade" title="Улучшить до ${lvl + 1} ур. (${upgCost} 💰)">⬆ ${upgCost}</button>
           <button class="btn-demolish" title="Снести отсек">✕</button>
           <div class="cell-icon">${room.icon}</div>
           <div class="cell-title">${room.title}</div>
+          <div class="cell-level-badge">Ур. ${lvl}</div>
           <div class="cell-status">⏳ ${secLeft} сек.</div>
         `;
       }
-      // Обработчик нажатия на кнопку сноса "✕"
+
+      cell.querySelector('.btn-upgrade').addEventListener('click', (e) => {
+        e.stopPropagation();
+        upgradeRoom(index);
+      });
+
       cell.querySelector('.btn-demolish').addEventListener('click', (e) => {
         e.stopPropagation();
         demolishRoom(index);
       });
+
     }
 
     grid.appendChild(cell);
@@ -203,6 +216,7 @@ function buildRoom(roomKey) {
   addResource('credits', -room.cost);
   gameState.bunker[selectedSlotIndex] = {
     type: roomKey,
+    level: 1,
     lastCollect: Date.now()
   };
 
@@ -221,9 +235,12 @@ function collectRoom(index) {
   const room = ROOM_TYPES[slot.type];
   const r = room.reward;
 
-  if (r.credits) addResource('credits', r.credits);
-  if (r.fuel) addResource('fuel', r.fuel);
-  if (r.xp) addXp(r.xp);
+  const lvl = slot.level || 1;
+  const mult = Math.pow(1.75, lvl - 1);
+
+  if (r.credits) addResource('credits', Math.floor(r.credits * mult));
+  if (r.fuel) addResource('fuel', Math.floor(r.fuel * mult));
+  if (r.xp) addXp(Math.floor(r.xp * mult));
 
   if (r.itemDrop && typeof addItem === 'function') {
     if (Math.random() < 0.5) {
@@ -264,8 +281,12 @@ function demolishRoom(index) {
   const room = ROOM_TYPES[slot.type];
   if (!room) return;
 
+  const lvl = slot.level || 1;
+  const mult = Math.pow(1.75, lvl - 1);
+
   if (room.powerGen) {
-    const powerAfter = getPowerCapacity() - room.powerGen;
+    const powerLoss = Math.floor(room.powerGen * mult);
+    const powerAfter = getPowerCapacity() - powerLoss;
     if (getPowerUsed() > powerAfter) {
       alert(`Нельзя снести «${room.title}»! Оставшимся модулям не хватит электроэнергии (${getPowerUsed()}/${powerAfter} ⚡).`);
       return;
@@ -273,20 +294,51 @@ function demolishRoom(index) {
   }
 
   if (slot.type === 'storage') {
-    const storageAfter = getStorageCapacity() - 10;
+    const storageLoss = Math.floor(10 * mult);
+    const storageAfter = getStorageCapacity() - storageLoss;
     if (getStorageUsed() > storageAfter) {
       alert(`Нельзя снести «${room.title}»! На складе слишком много предметов (${getStorageUsed()}/${storageAfter}).`);
       return;
     }
   }
 
-  const refund = Math.floor(room.cost * 0.5);
-  if (!confirm(`Снести отсек «${room.title}»?\nВы получите обратно 50% стоимости (+${refund} 💰).`)) {
+  // Возвращаем 50% от базовой стоимости (или с учетом вложенных улучшений)
+  const totalSpent = room.cost * (Math.pow(2, lvl) - 1);
+  const refund = Math.floor(totalSpent * 0.5);
+
+  if (!confirm(`Снести отсек «${room.title}» (Ур. ${lvl})?\nВы получите обратно 50% вложенных кредитов (+${refund} 💰).`)) {
     return;
   }
 
   gameState.bunker[index] = null;
   addResource('credits', refund);
+  renderBunker();
+  if (typeof renderStorage === 'function') renderStorage();
+}
+
+function upgradeRoom(index) {
+  const slot = gameState.bunker[index];
+  if (!slot) return;
+
+  const room = ROOM_TYPES[slot.type];
+  if (!room) return;
+
+  const currentLvl = slot.level || 1;
+  const upgradeCost = room.cost * Math.pow(2, currentLvl);
+
+  if (gameState.resources.credits < upgradeCost) {
+    alert(`Недостаточно кредитов для улучшения! Нужно: ${upgradeCost} 💰`);
+    return;
+  }
+
+  if (!confirm(`Улучшить «${room.title}» до ${currentLvl + 1} уровня?\nСтоимость: ${upgradeCost} 💰\nЭффективность вырастет на +75%!`)) {
+    return;
+  }
+
+  addResource('credits', -upgradeCost);
+  slot.level = currentLvl + 1;
+
+  saveGame();
   renderBunker();
   if (typeof renderStorage === 'function') renderStorage();
 }
