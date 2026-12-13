@@ -24,6 +24,7 @@ const defaultState = {
     polymers: 0,   // Полимеры
     rareEarth: 0   // Редкоземы
   },
+  mergeBoard: [],
   unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: [],
@@ -57,6 +58,7 @@ async function loadGame() {
         items: { ...defaultState.items, ...(parsed.items || {}) },
         unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
         craftedItems: [],                    // Собранные орудия и модули на складе
+        mergeBoard: Array.isArray(parsed.mergeBoard) ? parsed.mergeBoard : [],
         bunker: Array.isArray(parsed.bunker) ? parsed.bunker : []
       };
     } catch (e) {
@@ -178,12 +180,16 @@ function updateUI() {
     usedEl.textContent = getStorageUsed();
     maxEl.textContent = getStorageCapacity();
   }
+
   const powerUsedEl = document.getElementById('uiPowerUsed');
   const powerMaxEl = document.getElementById('uiPowerMax');
   if (powerUsedEl && powerMaxEl) {
-    powerUsedEl.textContent = getPowerUsed();
-    powerMaxEl.textContent = getPowerCapacity();
+    const maxPower = getPowerCapacity();
+    const freePower = Math.max(0, maxPower - getPowerUsed());
+    powerUsedEl.textContent = freePower;
+    powerMaxEl.textContent = maxPower;
   }
+
 
   document.getElementById('uiInt').textContent = gameState.skills.intelligence;
   document.getElementById('uiCha').textContent = gameState.skills.charisma;

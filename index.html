@@ -121,7 +121,18 @@
           <button id="watchAdBtn" class="btn-primary">Выполнить задание</button>
           <p id="workTimerText" class="timer-text"></p>
         </div>
+
+        <!-- Мини-игра: Разбор архива (10x10) -->
+        <div class="merge-section">
+          <div class="base-header">
+            <h3>🗂 Разбор архива (10×10)</h3>
+            <button id="shuffleMergeBtn" class="btn-small">🔀 Перемешать (20 💰)</button>
+          </div>
+          <p class="subtitle">Соединяйте соседние одинаковые документы до 10 ур. («Тех. документация»), затем нажмите на неё для награды!</p>
+          <div id="mergeGrid" class="merge-grid"></div>
+        </div>
       </section>
+
 
       <!-- Вкладка: СКЛАД -->
       <section id="tabStorage" class="tab-content">
@@ -151,10 +162,11 @@
   <script src="js/state.js"></script>
   <script src="js/blueprints_db.js"></script>
   <script src="js/shop_work.js"></script>
-  <script src="js/coloring.js?v=0.024"></script>
+  <script src="js/coloring.js?v=0.025"></script>
   <script src="js/base.js"></script>
   <script src="js/collection.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/merge_game.js"></script>
   <script src="js/main.js"></script>
 
     <!-- Официальный SDK ВКонтакте -->
@@ -170,6 +182,7 @@
         if (typeof renderBunker === 'function') renderBunker();
         if (typeof renderCollection === 'function') renderCollection();
         if (typeof renderStorage === 'function') renderStorage();
+        if (typeof initMergeGame === 'function') initMergeGame();
       }
         const startBtn = document.getElementById('startGameBtn');
         if (startBtn) {
