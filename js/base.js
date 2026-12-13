@@ -159,21 +159,25 @@ function openBuildModal(slotIndex) {
     const canAfford = gameState.resources.credits >= room.cost;
     const noPower = (room.powerCost || 0) > freePower;
 
-    let btnText = `${room.cost} 💰`;
-    if (locked) btnText = `🔒 ${room.reqLevel} ур.`;
-    else if (noPower) btnText = `Нет ⚡ (${room.powerCost})`;
+        let powerText = '';
+    if (room.powerGen) {
+      powerText = `<span style="color: #8ac926;">⚡ +${room.powerGen} мощности</span> • `;
+    } else if (room.powerCost) {
+      powerText = `<span style="color: #ff924c;">⚡ -${room.powerCost} энергии</span> • `;
+    }
 
     const item = document.createElement('div');
     item.className = 'build-option';
     item.innerHTML = `
       <div class="build-info">
         <h4>${room.icon} ${room.title}</h4>
-        <p>${room.desc}</p>
+        <p>${powerText}${room.desc}</p>
       </div>
       <button class="btn-buy" ${locked || !canAfford || noPower ? 'disabled' : ''}>
         ${btnText}
       </button>
     `;
+
 
     item.querySelector('button').addEventListener('click', () => buildRoom(key));
     list.appendChild(item);
