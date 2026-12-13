@@ -118,22 +118,29 @@ function renderBunker() {
 
       if (isReady) {
         cell.innerHTML = `
+          <button class="btn-demolish" title="Снести отсек">✕</button>
           <div class="cell-icon">${room.icon}</div>
           <div class="cell-title">${room.title}</div>
           <button class="btn-collect">Собрать!</button>
         `;
-        cell.querySelector('button').addEventListener('click', (e) => {
+        cell.querySelector('.btn-collect').addEventListener('click', (e) => {
           e.stopPropagation();
           collectRoom(index);
         });
       } else {
         const secLeft = Math.ceil((PRODUCTION_CYCLE_MS - elapsed) / 1000);
         cell.innerHTML = `
+          <button class="btn-demolish" title="Снести отсек">✕</button>
           <div class="cell-icon">${room.icon}</div>
           <div class="cell-title">${room.title}</div>
           <div class="cell-status">⏳ ${secLeft} сек.</div>
         `;
       }
+      // Обработчик нажатия на кнопку сноса "✕"
+      cell.querySelector('.btn-demolish').addEventListener('click', (e) => {
+        e.stopPropagation();
+        demolishRoom(index);
+      });
     }
 
     grid.appendChild(cell);
@@ -238,4 +245,39 @@ function collectAllRooms() {
   if (!collectedAny) {
     alert('Пока нет готовых ресурсов для сбора.');
   }
+}
+function demolishRoom(index) {
+  const slot = gameState.bunker[index];
+  if (!slot) return;
+
+  const room = ROOM_TYPES[slot.type];
+  if (!room) return;
+
+  // 1. Защита при сносе Электростанции (проверяем, хватит ли энергии оставшимся модулям)
+  if (room.powerGen) {
+    const powerAfter = getPowerCapacity() - room.powerGen;
+    if (getPowerUsed() > powerAfter) {
+      alert(`Нельзя снести «${room.title}»! Оставшимся модулям не хватит электроэнергии (${getPowerUsed()}/${powerAfter} ⚡). Сначала снесите другие отсеки.`);
+      return;
+    }
+  }
+
+  // 2. Защита при сносе Склада (проверяем, влезут ли предметы после уменьшения лимита)
+  if (slot.type === 'storage') {
+    const storageAfter = getStorageCapacity() - 10;
+    if (getStorageUsed() > storageAfter) {
+      alert(`Нельзя снести «${room.title}»! На складе слишком много предметов (${getStorageUsed()}/${storageAfter}). Сначала утилизируйте лишнее на вкладке «Склад».`);
+      return;
+    }
+  }
+
+  const refund = Math.floor(room.cost * 0.5);
+  if (!confirm(`Снести отсек «${room.title}»?\nВы получите обратно 50% стоимости (+${refund} 💰).`)) {
+    return;
+  }
+
+  gameState.bunker[index] = null;
+  addResource('credits', refund); // addResource сам вызовет saveGame() и updateUI()
+  renderBunker();
+  if (typeof renderStorage === 'function') renderStorage();
 }

@@ -545,3 +545,26 @@ body {
   transform-origin: center center;
   transition: transform 0.05s linear;
 }
+.btn-demolish {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 4px;
+  background: rgba(255, 89, 94, 0.2);
+  color: #ff595e;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.btn-demolish:hover, .btn-demolish:active {
+  background: #ff595e;
+  color: #ffffff;
+}
