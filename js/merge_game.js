@@ -166,14 +166,20 @@ function handleMergeClick(r, c) {
   const sourceLvl = getCell(selectedMergeCell.r, selectedMergeCell.c);
 
   if (isAdjacent && sourceLvl === lvl && lvl < 10) {
-    setCell(r, c, lvl + 1);
+    const newLevel = lvl + 1;
+    setCell(r, c, newLevel);
     setCell(selectedMergeCell.r, selectedMergeCell.c, 0);
     selectedMergeCell = null;
 
     applyGravityAndRefill(r, c);
+    // Запоминаем итоговую координату слияния до того, как renderMergeBoard её очистит
+    const finalR = lastMergedCell ? lastMergedCell.r : r;
+    const finalC = lastMergedCell ? lastMergedCell.c : c;
+
     addXp(2);
     saveGame();
-    renderMergeBoard(); // 3. Здесь оставляем полную перерисовку!
+    renderMergeBoard();
+    playMergeEffect(finalR, finalC, newLevel);
   } else {
     // 4. Переносим рамку на другую ячейку
     selectedMergeCell = { r, c };
@@ -219,6 +225,7 @@ function applyGravityAndRefill(mergedR = -1, mergedC = -1) {
 
 // Активация собранной "Тех. документации" (10 ур.)
 function activateTechDoc(r, c) {
+  playMergeEffect(r, c, 10);
   setCell(r, c, 0);
   selectedMergeCell = null;
   applyGravityAndRefill();
@@ -327,4 +334,78 @@ function updateSelectionVisuals() {
     const targetCell = grid.children[idx];
     if (targetCell) targetCell.classList.add('selected');
   }
+}
+// Конфигурация файлов анимации слияния
+const MERGE_FX_FILES = {
+  low: 'img/merge_fx_7.png',   // Для результата 2-7 уровней
+  mid: 'img/merge_fx_9.png',   // Для результата 8-9 уровней
+  max: 'img/merge_fx_10.png'   // Для результата 10 уровня
+};
+
+const fxCache = {};
+
+// Предзагружаем спрайты и автоматически определяем количество кадров в каждом
+Object.entries(MERGE_FX_FILES).forEach(([key, src]) => {
+  const img = new Image();
+  img.onload = () => {
+    const frames = Math.max(1, Math.round(img.naturalWidth / img.naturalHeight));
+    fxCache[key] = { src, frames, loaded: true };
+  };
+  img.src = src;
+});
+
+function playMergeEffect(r, c, newLevel) {
+  const grid = document.getElementById('mergeGrid');
+  if (!grid) return;
+
+  // Выбираем нужный спрайт по уровню полученного документа
+  let fxKey = 'low';
+  if (newLevel === 10) fxKey = 'max';
+  else if (newLevel >= 8) fxKey = 'mid';
+
+  const fxData = fxCache[fxKey];
+  if (!fxData || !fxData.loaded) return;
+
+  const targetCell = grid.children[r * MERGE_COLS + c];
+  if (!targetCell) return;
+
+  // Вычисляем центр ячейки относительно сетки .merge-grid
+  const centerX = targetCell.offsetLeft + targetCell.offsetWidth / 2;
+  const centerY = targetCell.offsetTop + targetCell.offsetHeight / 2;
+  // Делаем эффект в 1.8 раза крупнее ячейки, чтобы искры выходили за рамку
+  const fxSize = targetCell.offsetWidth * 1.8;
+
+  const fxEl = document.createElement('div');
+  fxEl.className = 'merge-fx-overlay';
+  fxEl.style.left = `${centerX}px`;
+  fxEl.style.top = `${centerY}px`;
+  fxEl.style.width = `${fxSize}px`;
+  fxEl.style.height = `${fxSize}px`;
+  fxEl.style.backgroundImage = `url('${fxData.src}')`;
+  fxEl.style.backgroundSize = `${fxData.frames * 100}% 100%`;
+
+  grid.appendChild(fxEl);
+
+  // Покадровая анимация (примерно 30 кадров в секунду -> ~33 мс на кадр)
+  let currentFrame = 0;
+  const frameDuration = 35;
+  let lastTime = performance.now();
+
+  function step(now) {
+    if (now - lastTime >= frameDuration) {
+      currentFrame++;
+      lastTime = now;
+
+      if (currentFrame >= fxData.frames) {
+        fxEl.remove(); // Удаляем элемент после последнего кадра
+        return;
+      }
+
+      const posPercent = fxData.frames > 1 ? (currentFrame / (fxData.frames - 1)) * 100 : 0;
+      fxEl.style.backgroundPosition = `${posPercent}% 0`;
+    }
+    requestAnimationFrame(step);
+  }
+
+  requestAnimationFrame(step);
 }

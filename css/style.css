@@ -843,3 +843,16 @@ html, body {
     width: 100%;
   }
 }
+/* Убедитесь, что у .merge-grid задано position: relative для позиционирования вспышек */
+.merge-grid {
+  position: relative;
+}
+
+.merge-fx-overlay {
+  position: absolute;
+  pointer-events: none; /* Эффект не мешает кликать по ячейкам */
+  z-index: 20;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  transform: translate(-50%, -50%); /* Центрируем эффект ровно по центру ячейки */
+}
