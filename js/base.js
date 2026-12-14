@@ -274,7 +274,7 @@ function collectAllRooms() {
   }
 }
 
-function demolishRoom(index) {
+async function demolishRoom(index) {
   const slot = gameState.bunker[index];
   if (!slot) return;
 
@@ -306,9 +306,14 @@ function demolishRoom(index) {
   const totalSpent = room.cost * (Math.pow(2, lvl) - 1);
   const refund = Math.floor(totalSpent * 0.5);
 
-  if (!confirm(`Снести отсек «${room.title}» (Ур. ${lvl})?\nВы получите обратно 50% вложенных кредитов (+${refund} 💰).`)) {
-    return;
-  }
+  const agreed = await showGameConfirm(
+    '🧨',
+    'Демонтаж отсека',
+    `Снести отсек «${room.title}» (Ур. ${lvl})?<br>Вы получите обратно 50% вложенных кредитов (<b>+${refund} 💰</b>).`,
+    'Снести'
+  );
+  if (!agreed) return;
+
 
   gameState.bunker[index] = null;
   addResource('credits', refund);
@@ -316,7 +321,7 @@ function demolishRoom(index) {
   if (typeof renderStorage === 'function') renderStorage();
 }
 
-function upgradeRoom(index) {
+async function upgradeRoom(index) {
   const slot = gameState.bunker[index];
   if (!slot) return;
 
@@ -331,9 +336,8 @@ function upgradeRoom(index) {
     return;
   }
 
-  if (!confirm(`Улучшить «${room.title}» до ${currentLvl + 1} уровня?\nСтоимость: ${upgradeCost} 💰\nЭффективность вырастет на +75%!`)) {
-    return;
-  }
+  const agreed = await showGameConfirm('⬆️', 'Улучшение отсека', `Улучшить «${room.title}» до ${currentLvl + 1} ур. за <b>${upgradeCost} 💰</b>?<br>Эффективность вырастет на +75%!`, 'Улучшить');
+  if (!agreed) return;
 
   addResource('credits', -upgradeCost);
   slot.level = currentLvl + 1;
