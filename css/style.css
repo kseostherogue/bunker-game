@@ -2,15 +2,15 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  user-select: none;
 }
 
-body {
-  font-family: sans-serif;
-  background-color: #1e1e24;
-  color: #ffffff;
-  height: 100vh;
-  overflow: hidden;
+html, body {
+  width: 100%;
+  height: 100%;
+  background-color: #15161a;
+  color: #f0f0f5;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  overflow: hidden; /* Убираем прокрутку всей страницы */
 }
 
 .hidden {
@@ -64,6 +64,15 @@ body {
   flex-direction: column;
   height: 100vh;
 }
+#welcomeScreen, #gameContainer {
+  width: 100%;
+  height: 100%;
+  max-width: 100%; /* Убираем ограничение ширины на ПК */
+  display: flex;
+  flex-direction: column;
+  background-color: #1e1e24;
+}
+
 
 .top-bar {
   display: flex;
@@ -663,14 +672,17 @@ body {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: 3px;
-  margin: 8px auto 0;
-  width: 100%;
-  max-width: 340px;
+  margin: auto;
+  /* Подстраиваем размер сетки под свободную высоту экрана (минус шапка и нижнее меню) */
+  height: calc(100vh - 140px);
+  max-height: 760px;
+  aspect-ratio: 8 / 12;
+  max-width: 100%;
   background: #15161a;
   padding: 5px;
   border-radius: 8px;
-  aspect-ratio: 8 / 12;
 }
+
 
 
 
@@ -807,4 +819,27 @@ body {
 @keyframes pulseArtifact {
   0%, 100% { box-shadow: 0 0 3px rgba(255, 59, 59, 0.2); }
   50% { box-shadow: 0 0 7px rgba(255, 59, 59, 0.45); }
+}
+/* Адаптация для широких экранов ПК */
+@media (min-width: 768px) {
+  .bunker-grid {
+    grid-template-columns: repeat(4, 1fr); /* 4 колонки в ряд вместо 3 */
+    max-width: 900px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .cards-grid {
+    grid-template-columns: repeat(4, 1fr); /* 4 карточки в ряд в Магазине и Складе */
+    max-width: 1000px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .blueprints-list, .achievements-list, .work-card {
+    max-width: 800px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+  }
 }
