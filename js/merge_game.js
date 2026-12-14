@@ -135,7 +135,11 @@ function renderMergeBoard() {
   lastMergedCell = null; fallingCellsSet.clear();
 }
 
+let isMergingAnim = false; // Блокируем случайные клики на время 140 мс скольжения
+
 function handleMergeClick(r, c) {
+  if (isMergingAnim) return; // Ждем завершения текущего скольжения
+
   const lvl = getCell(r, c);
 
   if (lvl === 10) {
@@ -148,14 +152,14 @@ function handleMergeClick(r, c) {
     return;
   }
 
-  // 1. Первый клик — только рамка
+  // 1. Первый клик — выделяем ячейку
   if (!selectedMergeCell) {
     selectedMergeCell = { r, c };
     updateSelectionVisuals();
     return;
   }
 
-  // 2. Повторный клик — снимаем рамку
+  // 2. Повторный клик по той же ячейке — снимаем выделение
   if (selectedMergeCell.r === r && selectedMergeCell.c === c) {
     selectedMergeCell = null;
     updateSelectionVisuals();
@@ -166,26 +170,54 @@ function handleMergeClick(r, c) {
   const sourceLvl = getCell(selectedMergeCell.r, selectedMergeCell.c);
 
   if (isAdjacent && sourceLvl === lvl && lvl < 10) {
+    const srcR = selectedMergeCell.r;
+    const srcC = selectedMergeCell.c;
     const newLevel = lvl + 1;
-    setCell(r, c, newLevel);
-    setCell(selectedMergeCell.r, selectedMergeCell.c, 0);
-    selectedMergeCell = null;
 
-    applyGravityAndRefill(r, c);
-    // Запоминаем итоговую координату слияния до того, как renderMergeBoard её очистит
-    const finalR = lastMergedCell ? lastMergedCell.r : r;
-    const finalC = lastMergedCell ? lastMergedCell.c : c;
+    const grid = document.getElementById('mergeGrid');
+    const srcCell = grid ? grid.children[srcR * MERGE_COLS + srcC] : null;
+    const dstCell = grid ? grid.children[r * MERGE_COLS + c] : null;
 
-    addXp(2);
-    saveGame();
-    renderMergeBoard();
-    playMergeEffect(finalR, finalC, newLevel);
+    // Функция завершения слияния после прилета листика
+    const finishMerge = () => {
+      setCell(r, c, newLevel);
+      setCell(srcR, srcC, 0);
+      selectedMergeCell = null;
+
+      applyGravityAndRefill(r, c);
+      const finalR = lastMergedCell ? lastMergedCell.r : r;
+      const finalC = lastMergedCell ? lastMergedCell.c : c;
+
+      addXp(2);
+      saveGame();
+      renderMergeBoard();
+      playMergeEffect(finalR, finalC, newLevel);
+      isMergingAnim = false;
+    };
+
+    // Если обе ячейки найдены на экране — запускаем плавное скольжение
+    if (srcCell && dstCell) {
+      isMergingAnim = true;
+      const srcRect = srcCell.getBoundingClientRect();
+      const dstRect = dstCell.getBoundingClientRect();
+      const dx = dstRect.left - srcRect.left;
+      const dy = dstRect.top - srcRect.top;
+
+      srcCell.style.zIndex = '15';
+      srcCell.style.transition = 'transform 0.14s cubic-bezier(0.25, 0.8, 0.25, 1)';
+      srcCell.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+
+      setTimeout(finishMerge, 140);
+    } else {
+      finishMerge();
+    }
   } else {
-    // 4. Переносим рамку на другую ячейку
+    // Переносим выделение на другую ячейку
     selectedMergeCell = { r, c };
     updateSelectionVisuals();
   }
 }
+
 
 
 // Падение верхних объектов в пустые ячейки и генерация новых 1-3 ур. сверху
@@ -375,7 +407,7 @@ function playMergeEffect(r, c, newLevel) {
   const centerY = rect.top + rect.height / 2;
 
   // Масштаб вспышки: в 2.8 раза крупнее ячейки (для 10 ур. — в 4.5 раза крупнее)
-  const scaleMultiplier = newLevel === 10 ? 5.0 : (newLevel >= 8 ? 4.8 : 4.5); // масштабирование эффекта вспышки
+  const scaleMultiplier = newLevel === 10 ? 5.0 : (newLevel >= 8 ? 4.8 : 4.5); // масштабирование эффекта вспышки было const scaleMultiplier = newLevel === 10 ? 4.5 : (newLevel >= 8 ? 3.5 : 2.8); 
   const fxSize = rect.width * scaleMultiplier;
 
   const fxEl = document.createElement('div');
