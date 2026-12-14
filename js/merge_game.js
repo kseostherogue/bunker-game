@@ -134,6 +134,52 @@ function renderMergeBoard() {
   }
   lastMergedCell = null; fallingCellsSet.clear();
 }
+function updateChangedCells() {
+  const grid = document.getElementById('mergeGrid');
+  if (!grid || grid.children.length !== MERGE_COLS * MERGE_ROWS) {
+    renderMergeBoard();
+    return;
+  }
+
+  for (let r = 0; r < MERGE_ROWS; r++) {
+    for (let c = 0; c < MERGE_COLS; c++) {
+      const idx = r * MERGE_COLS + c;
+      const cellEl = grid.children[idx];
+      const lvl = getCell(r, c) || 1;
+
+      // Сбрасываем временные стили полета и анимаций
+      cellEl.style.transform = '';
+      cellEl.style.transition = '';
+      cellEl.style.zIndex = '';
+      cellEl.className = 'merge-cell';
+
+      if (lvl === 10) cellEl.classList.add('max-level');
+      if (lastMergedCell && lastMergedCell.r === r && lastMergedCell.c === c) {
+        // Принудительный перезапуск CSS-анимации pop
+        void cellEl.offsetWidth;
+        cellEl.classList.add('anim-pop');
+      } else if (fallingCellsSet.has(`${r}-${c}`)) {
+        void cellEl.offsetWidth;
+        cellEl.classList.add('anim-fall');
+      }
+
+      const sprite = cellEl.querySelector('.merge-sprite');
+      if (lvl === CRATE_CODE) {
+        cellEl.classList.add('loot-crate');
+        cellEl.title = 'Ящик снабжения (нажмите, чтобы открыть)';
+        if (sprite) sprite.style.backgroundPosition = '100% 0';
+      } else {
+        const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
+        const posPercent = (lvl - 1) * 10;
+        cellEl.title = `${doc.name} (Ур. ${lvl})`;
+        if (sprite) sprite.style.backgroundPosition = `${posPercent}% 0`;
+      }
+    }
+  }
+
+  lastMergedCell = null;
+  fallingCellsSet.clear();
+}
 
 let isMergingAnim = false; // Блокируем случайные клики на время 140 мс скольжения
 
@@ -180,25 +226,23 @@ function handleMergeClick(r, c) {
 
     // Функция завершения слияния после прилета листика
     const finishMerge = () => {
+      // 1. Запускаем вспышку мгновенно в точке столкновения (до любых тяжелых расчетов)
+      playMergeEffect(r, c, newLevel);
+
       setCell(r, c, newLevel);
       setCell(srcR, srcC, 0);
       selectedMergeCell = null;
 
       applyGravityAndRefill(r, c);
-      const finalR = lastMergedCell ? lastMergedCell.r : r;
-      const finalC = lastMergedCell ? lastMergedCell.c : c;
 
-      // 1. Сначала мгновенно запускаем вспышку в точке столкновения (без ожидания перерисовки сетки)
-      playMergeEffect(finalR, finalC, newLevel);
+      // 2. Обновляем только изменившиеся ячейки без полного пересоздания всей сетки 8x12
+      updateChangedCells();
 
-      // 2. Перерисовку 96 ячеек и сохранение выполняем в следующем кадре экрана
-      requestAnimationFrame(() => {
-        addXp(2);
-        saveGame();
-        renderMergeBoard();
-        isMergingAnim = false;
-      });
+      addXp(2);
+      saveGame();
+      isMergingAnim = false;
     };
+
 
 
     // Если обе ячейки найдены на экране — запускаем плавное скольжение
@@ -313,7 +357,7 @@ function activateTechDoc(r, c) {
   }
 
   saveGame();
-  renderMergeBoard();
+  updateChangedCells();
   if (typeof renderCollection === 'function') renderCollection();
   if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
   if (typeof renderShop === 'function') renderShop();
@@ -332,7 +376,7 @@ function shuffleMergeBoard() {
   }
   selectedMergeCell = null;
   saveGame();
-  renderMergeBoard();
+  updateChangedCells();
 }
 function openLootCrate(r, c) {
   // Проверяем, есть ли свободное место на складе
@@ -358,7 +402,7 @@ function openLootCrate(r, c) {
   selectedMergeCell = null;
   applyGravityAndRefill();
   saveGame();
-  renderMergeBoard();
+  updateChangedCells();
 
   alert(`📦 Ящик вскрыт!\nПолучено на склад: ${resName} (+${amount} шт.)`);
 }
