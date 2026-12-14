@@ -54,8 +54,22 @@ document.addEventListener('DOMContentLoaded', () => {
   if (shuffleBtn) {
     shuffleBtn.addEventListener('click', shuffleMergeBoard);
   }
-});
 
+  const mergeGrid = document.getElementById('mergeGrid');
+  if (mergeGrid) {
+    mergeGrid.addEventListener('pointerdown', (e) => {
+      const cell = e.target.closest('.merge-cell');
+      if (!cell) return;
+      e.preventDefault();
+      const idx = parseInt(cell.dataset.idx, 10);
+      if (!isNaN(idx)) {
+        const r = Math.floor(idx / MERGE_COLS);
+        const c = idx % MERGE_COLS;
+        handleMergeClick(r, c);
+      }
+    });
+  }
+});
 
 const CRATE_CODE = 99; // Код ящика с ресурсами на поле
 
@@ -99,6 +113,7 @@ function renderMergeBoard() {
 
       const cellEl = document.createElement('div');
       cellEl.className = 'merge-cell';
+      cellEl.dataset.idx = r * MERGE_COLS + c;
       if (lvl === 10) cellEl.classList.add('max-level');
       if (lastMergedCell && lastMergedCell.r === r && lastMergedCell.c === c) {
         cellEl.classList.add('anim-pop');
@@ -116,7 +131,6 @@ function renderMergeBoard() {
         cellEl.innerHTML = `
           <div class="merge-sprite" style="background-position: 100% 0;"></div>
         `;
-        cellEl.addEventListener('click', () => handleMergeClick(r, c));
         grid.appendChild(cellEl);
         continue;
       }
@@ -128,7 +142,6 @@ function renderMergeBoard() {
       cellEl.innerHTML = `
         <div class="merge-sprite" style="background-position: ${posPercent}% 0;"></div>
       `;
-      cellEl.addEventListener('click', () => handleMergeClick(r, c));
       grid.appendChild(cellEl);
     }
   }
@@ -226,12 +239,20 @@ function handleMergeClick(r, c) {
 
     // Функция завершения слияния после прилета листика
     const finishMerge = () => {
-      // 1. Запускаем вспышку мгновенно в точке столкновения (до любых тяжелых расчетов)
+      // 1. Запускаем вспышку мгновенно в точке столкновения
       playMergeEffect(r, c, newLevel);
+
+      // 2. Короткая виброотдача на телефоне (усиленная для 8-10 уровней)
+      if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
+        const vibStyle = newLevel >= 8 ? 'medium' : 'light';
+        vkBridge.send('VKWebAppTapticImpactOccurred', { style: vibStyle }).catch(() => {});
+      }
 
       setCell(r, c, newLevel);
       setCell(srcR, srcC, 0);
       selectedMergeCell = null;
+      // ... дальше весь остальной код без изменений
+
 
       applyGravityAndRefill(r, c);
 
@@ -248,21 +269,21 @@ function handleMergeClick(r, c) {
     // Если обе ячейки найдены на экране — запускаем плавное скольжение
     if (srcCell && dstCell) {
       isMergingAnim = true;
-      const srcRect = srcCell.getBoundingClientRect();
-      const dstRect = dstCell.getBoundingClientRect();
-      const dx = dstRect.left - srcRect.left;
-      const dy = dstRect.top - srcRect.top;
+      // Вычисляем ровно 50% расстояния до соседней ячейки
+      const dx = (dstCell.offsetLeft - srcCell.offsetLeft) * 0.5;
+      const dy = (dstCell.offsetTop - srcCell.offsetTop) * 0.5;
 
-      // 1. Быстрый рывок за 85 мс прямо в целевую клетку
+      // Быстрый сдвиг до границы соприкосновения за 55 мс
       srcCell.style.zIndex = '15';
-      srcCell.style.transition = 'transform 0.085s ease-in';
-      srcCell.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`;
+      srcCell.style.transition = 'transform 0.055s ease-out';
+      srcCell.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
 
-      // 2. Слияние и запуск вспышки на 65-й миллисекунде (в момент столкновения, не дожидаясь конца)
-      setTimeout(finishMerge, 65);
+      // Ровно в момент касания (55 мс) запускаем вспышку и обновляем ячейки
+      setTimeout(finishMerge, 55);
     } else {
       finishMerge();
     }
+
 
   } else {
     // Переносим выделение на другую ячейку
