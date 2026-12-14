@@ -113,25 +113,36 @@
 
       <!-- Вкладка: РАБОТА -->
       <section id="tabWork" class="tab-content">
-        <h2>Подработка на поверхности</h2>
-        <div class="work-card">
-          <h3>📺 Просмотр сводки (Реклама ВК)</h3>
-          <p>Посмотрите короткий ролик, чтобы получить награду. Доступно раз в час.</p>
-          <div class="reward-badge">Награда: +100 💰 и +30 🎖 опыта</div>
-          <button id="watchAdBtn" class="btn-primary">Выполнить задание</button>
-          <p id="workTimerText" class="timer-text"></p>
+        <!-- Экран 1: Список заданий -->
+        <div id="workMenuView">
+          <h2>Подработка на поверхности</h2>
+          
+          <div class="work-card">
+            <h3>📺 Просмотр сводки (Реклама ВК)</h3>
+            <p>Посмотрите короткий ролик, чтобы получить награду. Доступно раз в час.</p>
+            <div class="reward-badge">Награда: +100 💰 и +30 🎖 опыта</div>
+            <button id="watchAdBtn" class="btn-primary">Выполнить задание</button>
+            <p id="workTimerText" class="timer-text"></p>
+          </div>
+
+          <div class="work-card" style="margin-top: 12px;">
+            <h3>🗂 Разбор архива (8×12)</h3>
+            <p>Соединяйте одинаковые документы до «Тех. документации», чтобы расшифровать редкие чертежи и найти ящики снабжения.</p>
+            <button id="openMergeGameBtn" class="btn-primary">Открыть архив</button>
+          </div>
         </div>
 
-        <!-- Мини-игра: Разбор архива (8x12) -->
-        <div class="merge-section">
-          <div class="base-header">
-            <h3>🗂 Разбор архива (8×12)</h3>
-            <button id="shuffleMergeBtn" class="btn-small">🔀 Перемешать (20 💰)</button>
+        <!-- Экран 2: Полноэкранное окно мини-игры -->
+        <div id="workMergeView" class="hidden" style="display: flex; flex-direction: column; height: 100%;">
+          <div class="editor-top">
+            <button id="backFromMergeBtn" class="btn-small">← Назад</button>
+            <span style="font-weight: bold; font-size: 14px; color: #ffca3a;">🗂 Разбор архива</span>
+            <button id="shuffleMergeBtn" class="btn-small">🔀 20 💰</button>
           </div>
-          <p class="subtitle">Соединяйте соседние одинаковые документы до 10 ур. («Тех. документация»), затем нажмите на неё для награды!</p>
           <div id="mergeGrid" class="merge-grid"></div>
         </div>
       </section>
+
 
 
       <!-- Вкладка: СКЛАД -->
@@ -162,7 +173,7 @@
   <script src="js/state.js"></script>
   <script src="js/blueprints_db.js"></script>
   <script src="js/shop_work.js"></script>
-  <script src="js/coloring.js?v=0.033"></script>
+  <script src="js/coloring.js?v=0.0331"></script>
   <script src="js/base.js"></script>
   <script src="js/collection.js"></script>
   <script src="js/storage.js"></script>

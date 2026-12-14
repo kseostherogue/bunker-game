@@ -22,11 +22,40 @@ let fallingCellsSet = new Set();
 
 document.addEventListener('DOMContentLoaded', () => {
   initMergeGame();
+
+  const openBtn = document.getElementById('openMergeGameBtn');
+  const backBtn = document.getElementById('backFromMergeBtn');
+  const menuView = document.getElementById('workMenuView');
+  const mergeView = document.getElementById('workMergeView');
+
+  if (openBtn && backBtn && menuView && mergeView) {
+    openBtn.addEventListener('click', () => {
+      menuView.classList.add('hidden');
+      mergeView.classList.remove('hidden');
+      renderMergeBoard();
+    });
+
+    backBtn.addEventListener('click', () => {
+      mergeView.classList.add('hidden');
+      menuView.classList.remove('hidden');
+    });
+
+    // При нажатии на нижнюю кнопку "Работа" всегда показываем главное меню заданий
+    const workTabBtn = document.querySelector('[data-target="tabWork"]');
+    if (workTabBtn) {
+      workTabBtn.addEventListener('click', () => {
+        mergeView.classList.add('hidden');
+        menuView.classList.remove('hidden');
+      });
+    }
+  }
+
   const shuffleBtn = document.getElementById('shuffleMergeBtn');
   if (shuffleBtn) {
     shuffleBtn.addEventListener('click', shuffleMergeBoard);
   }
 });
+
 
 const CRATE_CODE = 99; // Код ящика с ресурсами на поле
 

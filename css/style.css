@@ -663,12 +663,15 @@ body {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: 3px;
-  margin-top: 10px;
+  margin: 8px auto 0;
+  width: 100%;
+  max-width: 340px;
   background: #15161a;
   padding: 5px;
   border-radius: 8px;
   aspect-ratio: 8 / 12;
 }
+
 
 
 .merge-cell {
