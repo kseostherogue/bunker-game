@@ -188,12 +188,18 @@ function handleMergeClick(r, c) {
       const finalR = lastMergedCell ? lastMergedCell.r : r;
       const finalC = lastMergedCell ? lastMergedCell.c : c;
 
-      addXp(2);
-      saveGame();
-      renderMergeBoard();
+      // 1. Сначала мгновенно запускаем вспышку в точке столкновения (без ожидания перерисовки сетки)
       playMergeEffect(finalR, finalC, newLevel);
-      isMergingAnim = false;
+
+      // 2. Перерисовку 96 ячеек и сохранение выполняем в следующем кадре экрана
+      requestAnimationFrame(() => {
+        addXp(2);
+        saveGame();
+        renderMergeBoard();
+        isMergingAnim = false;
+      });
     };
+
 
     // Если обе ячейки найдены на экране — запускаем плавное скольжение
     if (srcCell && dstCell) {
@@ -385,15 +391,20 @@ Object.entries(MERGE_FX_FILES).forEach(([key, src]) => {
   img.onload = () => {
     const frames = Math.max(1, Math.round(img.naturalWidth / img.naturalHeight));
     fxCache[key] = { src, frames, loaded: true };
+    if (img.decode) img.decode().catch(() => {}); // Заранее распаковываем в видеопамять
   };
   img.src = src;
 });
+
+
+// Создаем один постоянный элемент для эффектов, чтобы телефон не тратил время на создание DOM-узлов
+let sharedFxEl = null;
+let fxAnimId = null;
 
 function playMergeEffect(r, c, newLevel) {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;
 
-  // Выбираем нужный спрайт по уровню полученного документа
   let fxKey = 'low';
   if (newLevel === 10) fxKey = 'max';
   else if (newLevel >= 8) fxKey = 'mid';
@@ -404,29 +415,29 @@ function playMergeEffect(r, c, newLevel) {
   const targetCell = grid.children[r * MERGE_COLS + c];
   if (!targetCell) return;
 
-  // Получаем точные экранные координаты ячейки поверх всего интерфейса
+  if (!sharedFxEl) {
+    sharedFxEl = document.createElement('div');
+    sharedFxEl.className = 'merge-fx-overlay';
+    document.body.appendChild(sharedFxEl);
+  }
+
+  if (fxAnimId) cancelAnimationFrame(fxAnimId);
+
   const rect = targetCell.getBoundingClientRect();
   const centerX = rect.left + rect.width / 2;
   const centerY = rect.top + rect.height / 2;
-
-  // Масштаб вспышки: в 2.8 раза крупнее ячейки (для 10 ур. — в 4.5 раза крупнее)
-  const scaleMultiplier = newLevel === 10 ? 5.0 : (newLevel >= 8 ? 4.8 : 4.5); // масштабирование эффекта вспышки было const scaleMultiplier = newLevel === 10 ? 4.5 : (newLevel >= 8 ? 3.5 : 2.8); 
+  const scaleMultiplier = newLevel === 10 ? 5.0 : (newLevel >= 8 ? 4.8 : 4.5);
   const fxSize = rect.width * scaleMultiplier;
 
-  const fxEl = document.createElement('div');
-  fxEl.className = 'merge-fx-overlay';
-  fxEl.style.left = `${centerX}px`;
-  fxEl.style.top = `${centerY}px`;
-  fxEl.style.width = `${fxSize}px`;
-  fxEl.style.height = `${fxSize}px`;
-  fxEl.style.backgroundImage = `url('${fxData.src}')`;
-  fxEl.style.backgroundSize = `${fxData.frames * 100}% 100%`;
+  sharedFxEl.style.display = 'block';
+  sharedFxEl.style.left = `${centerX}px`;
+  sharedFxEl.style.top = `${centerY}px`;
+  sharedFxEl.style.width = `${fxSize}px`;
+  sharedFxEl.style.height = `${fxSize}px`;
+  sharedFxEl.style.backgroundImage = `url('${fxData.src}')`;
+  sharedFxEl.style.backgroundSize = `${fxData.frames * 100}% 100%`;
+  sharedFxEl.style.backgroundPosition = '0% 0';
 
-  // Добавляем поверх всего экрана, чтобы края сетки не обрезали вспышку
-  document.body.appendChild(fxEl);
-
-
-  // Покадровая анимация (примерно 30 кадров в секунду -> ~33 мс на кадр)
   let currentFrame = 0;
   const frameDuration = 35;
   let lastTime = performance.now();
@@ -437,15 +448,17 @@ function playMergeEffect(r, c, newLevel) {
       lastTime = now;
 
       if (currentFrame >= fxData.frames) {
-        fxEl.remove(); // Удаляем элемент после последнего кадра
+        sharedFxEl.style.display = 'none';
+        fxAnimId = null;
         return;
       }
 
       const posPercent = fxData.frames > 1 ? (currentFrame / (fxData.frames - 1)) * 100 : 0;
-      fxEl.style.backgroundPosition = `${posPercent}% 0`;
+      sharedFxEl.style.backgroundPosition = `${posPercent}% 0`;
     }
-    requestAnimationFrame(step);
+    fxAnimId = requestAnimationFrame(step);
   }
 
-  requestAnimationFrame(step);
+  fxAnimId = requestAnimationFrame(step);
 }
+
