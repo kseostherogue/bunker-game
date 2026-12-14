@@ -375,7 +375,7 @@ function playMergeEffect(r, c, newLevel) {
   const centerY = rect.top + rect.height / 2;
 
   // Масштаб вспышки: в 2.8 раза крупнее ячейки (для 10 ур. — в 4.5 раза крупнее)
-  const scaleMultiplier = newLevel === 10 ? 4.5 : (newLevel >= 8 ? 3.5 : 2.8);
+  const scaleMultiplier = newLevel === 10 ? 5.0 : (newLevel >= 8 ? 4.8 : 4.5); // масштабирование эффекта вспышки
   const fxSize = rect.width * scaleMultiplier;
 
   const fxEl = document.createElement('div');
