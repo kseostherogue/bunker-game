@@ -285,11 +285,27 @@ function handleMergeClick(r, c) {
     }
 
 
+  } else if (isAdjacent && sourceLvl !== lvl) {
+    // Если нажали на соседнюю ячейку ДРУГОГО уровня — трясем выбранный листик
+    const grid = document.getElementById('mergeGrid');
+    const srcCell = grid ? grid.children[selectedMergeCell.r * MERGE_COLS + selectedMergeCell.c] : null;
+    if (srcCell) {
+      srcCell.classList.remove('anim-shake');
+      void srcCell.offsetWidth; // Сбрасываем анимацию, чтобы сработала при повторном клике
+      srcCell.classList.add('anim-shake');
+      setTimeout(() => srcCell.classList.remove('anim-shake'), 300);
+    }
+
+    // Короткая двойная виброотдача ошибки в ВК
+    if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
+      vkBridge.send('VKWebAppTapticNotificationOccurred', { type: 'error' }).catch(() => {});
+    }
   } else {
-    // Переносим выделение на другую ячейку
+    // Если нажали на дальнюю ячейку (не соседнюю) — просто переносим выделение на неё
     selectedMergeCell = { r, c };
     updateSelectionVisuals();
   }
+
 }
 
 
@@ -491,7 +507,13 @@ function playMergeEffect(r, c, newLevel) {
   const rect = targetCell.getBoundingClientRect();
   const centerX = rect.left + rect.width / 2;
   const centerY = rect.top + rect.height / 2;
-  const scaleMultiplier = newLevel === 10 ? 5.0 : (newLevel >= 8 ? 4.8 : 4.5);
+  // размер вспышек эффекта слияния
+  let scaleMultiplier = 2.0; // Для 1-3 уровней
+  if (newLevel === 10) scaleMultiplier = 5.0;
+  else if (newLevel === 9) scaleMultiplier = 3.8;
+  else if (newLevel >= 7) scaleMultiplier = 3.5; // Для 7-8 уровней (и 6-го, если нужно)
+  else if (newLevel >= 4) scaleMultiplier = 3.0; // Для 4-6 уровней
+
   const fxSize = rect.width * scaleMultiplier;
 
   sharedFxEl.style.display = 'block';
