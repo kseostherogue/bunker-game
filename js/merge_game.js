@@ -58,12 +58,6 @@ function setCell(r, c, val) {
   gameState.mergeBoard[r * MERGE_COLS + c] = val;
 }
 
-// Назначает класс свечения строго по уровню документа (1..10)
-function getRarityClass(lvl) {
-  if (lvl <= 2) return 'rarity-1-2';
-  return `rarity-${lvl}`;
-}
-
 function renderMergeBoard() {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;
@@ -87,29 +81,24 @@ function renderMergeBoard() {
         cellEl.classList.add('selected');
       }
       // Ящик снабжения (11-й кадр спрайта -> сдвиг 100%)
-      // Ящик снабжения (11-й кадр спрайта -> сдвиг 100%)
       if (lvl === CRATE_CODE) {
         cellEl.classList.add('loot-crate');
         cellEl.title = 'Ящик снабжения (нажмите, чтобы открыть)';
         cellEl.innerHTML = `
-          <div class="merge-sprite rarity-4" style="background-position: 100% 0;"></div>
+          <div class="merge-sprite" style="background-position: 100% 0;"></div>
         `;
         cellEl.addEventListener('click', () => handleMergeClick(r, c));
         grid.appendChild(cellEl);
         continue;
       }
 
-      // Документы 1-10 уровня (без цифр под иконками)
+      // Документы 1-10 уровня (чистый вывод без классов редкости)
       const posPercent = (lvl - 1) * 10;
-      const rarityClass = getRarityClass(lvl);
 
       cellEl.title = `${doc.name} (Ур. ${lvl})`;
       cellEl.innerHTML = `
-        <div class="merge-sprite ${rarityClass}" style="background-position: ${posPercent}% 0;"></div>
+        <div class="merge-sprite" style="background-position: ${posPercent}% 0;"></div>
       `;
-
-
-
       cellEl.addEventListener('click', () => handleMergeClick(r, c));
       grid.appendChild(cellEl);
     }
