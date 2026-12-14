@@ -203,14 +203,17 @@ function handleMergeClick(r, c) {
       const dx = dstRect.left - srcRect.left;
       const dy = dstRect.top - srcRect.top;
 
+      // 1. Быстрый рывок за 85 мс прямо в целевую клетку
       srcCell.style.zIndex = '15';
-      srcCell.style.transition = 'transform 0.14s cubic-bezier(0.25, 0.8, 0.25, 1)';
-      srcCell.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+      srcCell.style.transition = 'transform 0.085s ease-in';
+      srcCell.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`;
 
-      setTimeout(finishMerge, 140);
+      // 2. Слияние и запуск вспышки на 65-й миллисекунде (в момент столкновения, не дожидаясь конца)
+      setTimeout(finishMerge, 65);
     } else {
       finishMerge();
     }
+
   } else {
     // Переносим выделение на другую ячейку
     selectedMergeCell = { r, c };
