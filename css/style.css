@@ -849,10 +849,10 @@ html, body {
 }
 
 .merge-fx-overlay {
-  position: absolute;
-  pointer-events: none; /* Эффект не мешает кликать по ячейкам */
-  z-index: 20;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
   background-repeat: no-repeat;
   background-position: 0 0;
-  transform: translate(-50%, -50%); /* Центрируем эффект ровно по центру ячейки */
+  transform: translate(-50%, -50%);
 }

@@ -369,11 +369,14 @@ function playMergeEffect(r, c, newLevel) {
   const targetCell = grid.children[r * MERGE_COLS + c];
   if (!targetCell) return;
 
-  // Вычисляем центр ячейки относительно сетки .merge-grid
-  const centerX = targetCell.offsetLeft + targetCell.offsetWidth / 2;
-  const centerY = targetCell.offsetTop + targetCell.offsetHeight / 2;
-  // Делаем эффект в 1.8 раза крупнее ячейки, чтобы искры выходили за рамку
-  const fxSize = targetCell.offsetWidth * 1.8;
+  // Получаем точные экранные координаты ячейки поверх всего интерфейса
+  const rect = targetCell.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  // Масштаб вспышки: в 2.8 раза крупнее ячейки (для 10 ур. — в 4.5 раза крупнее)
+  const scaleMultiplier = newLevel === 10 ? 4.5 : (newLevel >= 8 ? 3.5 : 2.8);
+  const fxSize = rect.width * scaleMultiplier;
 
   const fxEl = document.createElement('div');
   fxEl.className = 'merge-fx-overlay';
@@ -384,7 +387,9 @@ function playMergeEffect(r, c, newLevel) {
   fxEl.style.backgroundImage = `url('${fxData.src}')`;
   fxEl.style.backgroundSize = `${fxData.frames * 100}% 100%`;
 
-  grid.appendChild(fxEl);
+  // Добавляем поверх всего экрана, чтобы края сетки не обрезали вспышку
+  document.body.appendChild(fxEl);
+
 
   // Покадровая анимация (примерно 30 кадров в секунду -> ~33 мс на кадр)
   let currentFrame = 0;
