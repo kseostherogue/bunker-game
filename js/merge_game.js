@@ -40,6 +40,17 @@ function loadMergeBoardLocal() {
   }
 }
 
+const CRATE_CODE = 99; // Код ящика с ресурсами на поле
+const CRATE_LOOT_POOL = ['ferrous', 'nonferrous', 'pol', 'ecb', 'zip'];
+
+function randomStartDoc(allowCrate = true) {
+  // 3% шанс выпадения ящика при обновлении верхних ячеек
+  if (allowCrate && Math.random() < 0.03) {
+    return CRATE_CODE;
+  }
+  return Math.floor(Math.random() * 3) + 1; // Случайный лист 1-3 уровня
+}
+
 function initMergeGame() {
   const totalCells = MERGE_COLS * MERGE_ROWS;
   const localBoard = loadMergeBoardLocal();
