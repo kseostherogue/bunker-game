@@ -100,7 +100,6 @@ function renderBunker() {
 
   gameState.bunker.forEach((slot, index) => {
     const cell = document.createElement('div');
-
     if (!slot) {
       cell.className = 'bunker-cell';
       cell.innerHTML = `
@@ -113,12 +112,9 @@ function renderBunker() {
       const room = ROOM_TYPES[slot.type];
       const elapsed = now - slot.lastCollect;
       const isReady = elapsed >= PRODUCTION_CYCLE_MS;
-
       cell.className = 'bunker-cell built' + (isReady ? ' ready' : '');
-
             const lvl = slot.level || 1;
       const upgCost = room.cost * Math.pow(2, lvl); // Цена следующего уровня (в 2 раза дороже)
-
       if (isReady) {
         cell.innerHTML = `
           <button class="btn-upgrade" title="Улучшить до ${lvl + 1} ур. (${upgCost} 💰)">⬆ ${upgCost}</button>
@@ -143,7 +139,6 @@ function renderBunker() {
           <div class="cell-status">⏳ ${secLeft} сек.</div>
         `;
       }
-
       cell.querySelector('.btn-upgrade').addEventListener('click', (e) => {
         e.stopPropagation();
         upgradeRoom(index);
@@ -153,9 +148,7 @@ function renderBunker() {
         e.stopPropagation();
         demolishRoom(index);
       });
-
     }
-
     grid.appendChild(cell);
   });
 }

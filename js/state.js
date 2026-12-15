@@ -26,12 +26,12 @@ const defaultState = {
   },
   unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
   craftedItems: [],                    // Собранные орудия и модули на складе
-  bunker: [],
+  bunker: Array(9).fill(null),
   unlockedPictures: ['pic_c0001'],     // Изначально открыта 1 раскраска
   collection: [],                      // Купленные и заработанные карточки
   lastAdWatchTime: 0,                  // Метка времени последней рекламы
   shuffleCount: 0,                     // Число нажатий на перемешивание до сброса
-  lastSaveTime: Date.now()
+  lastSaveTime: 0
 };
 
 let gameState = JSON.parse(JSON.stringify(defaultState));
@@ -98,7 +98,11 @@ function applyParsedSave(parsed) {
       ? parsed.unlockedBlueprints
       : ['bp_gun_vt43'],
     craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : [],
-    bunker: Array.isArray(parsed.bunker) ? parsed.bunker : [],
+    bunker:
+      Array.isArray(parsed.bunker) && parsed.bunker.length > 0
+        ? parsed.bunker
+        : JSON.parse(JSON.stringify(defaultState.bunker)),
+
     shuffleCount: Math.max(0, Number(parsed.shuffleCount) || 0)
   };
 }
