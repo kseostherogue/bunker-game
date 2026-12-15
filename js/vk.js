@@ -27,10 +27,20 @@ async function initVK() {
   }
 }
 
+function getSaveTimestamp(rawJson) {
+  if (!rawJson) return 0;
+  try {
+    const data = JSON.parse(rawJson);
+    return Number(data.lastSaveTime) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
 
 async function saveToCloudOrLocal(key, jsonString) {
   localStorage.setItem(key, jsonString);
   if (isVKEnvironment) {
+    if (!isSaveLoaded) return;
     try {
       await vkBridge.send('VKWebAppStorageSet', {
         key: key,
@@ -43,21 +53,34 @@ async function saveToCloudOrLocal(key, jsonString) {
 }
 
 async function loadFromCloudOrLocal(key) {
-  if (isVKEnvironment) {
-    try {
-      const response = await vkBridge.send('VKWebAppStorageGet', { keys: [key] });
-      if (response.keys && response.keys.length > 0 && response.keys[0].value !== '') {
-        // Обновляем локальный кэш свежими данными из облака
-        localStorage.setItem(key, response.keys[0].value);
-        return response.keys[0].value;
-      }
-    } catch (e) {
-      console.error('Ошибка чтения из VK Storage:', e);
-    }
-  }
-  return localStorage.getItem(key);
-}
+  const localValue = localStorage.getItem(key);
 
+  if (isVKEnvironment) {
+    // Ошибку чтения не глотаем: loadGame() оставит isSaveLoaded = false и заблокирует перезапись облака
+    const response = await vkBridge.send('VKWebAppStorageGet', { keys: [key] });
+    const cloudValue =
+      response.keys && response.keys.length > 0 && response.keys[0].value !== ''
+        ? response.keys[0].value
+        : null;
+
+    if (cloudValue && localValue) {
+      if (getSaveTimestamp(localValue) > getSaveTimestamp(cloudValue)) {
+        return localValue;
+      }
+      localStorage.setItem(key, cloudValue);
+      return cloudValue;
+    }
+
+    if (cloudValue) {
+      localStorage.setItem(key, cloudValue);
+      return cloudValue;
+    }
+
+    return localValue;
+  }
+
+  return localValue;
+}
 
 async function showRewardedAd() {
   if (!isVKEnvironment) {
