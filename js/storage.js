@@ -1,6 +1,7 @@
 const ITEMS_DB = [
   { id: 'ferrous', title: 'Чермет', icon: '🔩', desc: 'Конструкционная сталь и лом для каркасов.' },
   { id: 'nonferrous', title: 'Цветмет', icon: '🥉', desc: 'Медь, алюминий и сплавы для токопроводов.' },
+  { id: 'oil', title: 'Нефть', icon: '🖤', desc: 'Сырая нефть для переработки и топливных систем.' },
   { id: 'pol', title: 'ГСМ', icon: '🛢', desc: 'Горюче-смазочные материалы для техники и генераторов.' },
   { id: 'ecb', title: 'ЭКБ', icon: '🔌', desc: 'Электронная компонентная база: реле, резисторы, разъемы.' },
   { id: 'zip', title: 'ЗИП', icon: '🧰', desc: 'Запасные части, инструменты и принадлежности для ремонта.' },
@@ -174,10 +175,9 @@ function openStorageCrate(tier) {
   if (count <= 0) return;
 
   if (tier >= 1 && tier <= 3 && typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
-    const requiredSpace = tier === 3 ? 2 : 1;
     const freeSpace = getStorageCapacity() - getStorageUsed();
-    if (freeSpace < requiredSpace) {
-      const warnMsg = `Недостаточно места на складе (нужно свободно: ${requiredSpace} шт.).`;
+    if (freeSpace < 1) {
+      const warnMsg = 'Недостаточно места на складе (нужно свободно: 1 шт.).';
       if (typeof showGameAlert === 'function') {
         showGameAlert('⚠️', 'Склад переполнен', warnMsg);
       } else {
@@ -191,7 +191,7 @@ function openStorageCrate(tier) {
   const lines = Array.of();
 
   if (tier === 1) {
-    const pool = Array.of('ferrous', 'nonferrous');
+    const pool = Array.of('ferrous', 'nonferrous', 'oil');
     const key = pool[Math.floor(Math.random() * pool.length)];
     const amount = Math.floor(Math.random() * 3) + 1;
     addItem(key, amount);
@@ -203,10 +203,10 @@ function openStorageCrate(tier) {
     addItem(key, amount);
     lines.push(`${getItemTitleById(key)}: +${amount} шт.`);
   } else if (tier === 3) {
-    addItem('microchip', 1);
-    addItem('polymers', 1);
-    lines.push(`${getItemTitleById('microchip')}: +1 шт.`);
-    lines.push(`${getItemTitleById('polymers')}: +1 шт.`);
+    const pool = Array.of('microchip', 'polymers', 'rareEarth');
+    const key = pool[Math.floor(Math.random() * pool.length)];
+    addItem(key, 1);
+    lines.push(`${getItemTitleById(key)}: +1 шт.`);
   } else {
     lines.push('Ящик пока пуст.');
   }
@@ -221,7 +221,6 @@ function openStorageCrate(tier) {
     alert(`📦 Открыт Ящик ${tier} ур.!\n${resultText}`);
   }
 }
-
 
 function renderStorage() {
   const grid = document.getElementById('storageGrid');

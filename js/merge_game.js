@@ -32,6 +32,13 @@ function getCellSpriteMeta(lvl) {
       extraClass: 'max-level lenin-vol'
     };
   }
+  if (lvl === TRASH_CODE) {
+    return {
+      frameIdx: EXTRA_SPRITE_FRAMES.trash, // 18
+      title: 'Мусор (убирается только сжиганием доски)',
+      extraClass: 'trash-cell'
+    };
+  }
 
   const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
   const clampedLvl = Math.min(10, Math.max(1, Number(lvl) || 1));
@@ -91,28 +98,70 @@ const CRATE_DEFS = {
   4: { tier: 4, code: 104, name: 'Ящик IV ур.', weight: 2, frameIdx: 3 },
   5: { tier: 5, code: 105, name: 'Ящик V ур.', weight: 0.5, frameIdx: 4 }
 };
+// Константа, шанс и спавн
+const TRASH_CODE = 107;
+const TRASH_CHANCE_STEP = 0.01;
+const TRASH_CHANCE_MAX = 0.25;
+
+function getTrashSpawnChance() {
+  const count = Math.max(0, Number(gameState.shuffleCount) || 0);
+  return Math.min(TRASH_CHANCE_MAX, count * TRASH_CHANCE_STEP);
+}
+
+function randomStartDoc(allowCrate = true) {
+  if (allowCrate) {
+    const trashChance = getTrashSpawnChance();
+    if (trashChance > 0 && Math.random() < trashChance) {
+      return TRASH_CODE;
+    }
+    if (Math.random() < 0.03) {
+      return rollCrateCode();
+    }
+  }
+  return Math.floor(Math.random() * 3) + 1;
+}
 
 function getCrateTierByCode(code) {
   const idx = CRATE_CODES.indexOf(code);
   return idx === -1 ? 0 : idx + 1;
 }
 
+function getLuckCrateBonus() {
+  const luck = Math.max(0, Number(gameState.skills?.luck) || 0);
+  // При luck = 100 множитель равен 1.5 (+50% к весам ящиков 2–5 ур.)
+  return 1 + 0.5 * (luck / 100);
+}
+
 function rollCrateCode() {
-  const totalWeight = Object.values(CRATE_DEFS).reduce((sum, d) => sum + d.weight, 0);
+  const luckBonus = getLuckCrateBonus();
+  const entries = Array.of(1, 2, 3, 4, 5).map(tier => {
+    const def = CRATE_DEFS[tier];
+    const weight = tier === 1 ? def.weight : def.weight * luckBonus;
+    return { code: def.code, weight };
+  });
+
+  const totalWeight = entries.reduce((sum, item) => sum + item.weight, 0);
   let r = Math.random() * totalWeight;
-  for (let tier = 1; tier <= 5; tier++) {
-    r -= CRATE_DEFS[tier].weight;
-    if (r <= 0) return CRATE_DEFS[tier].code;
+  for (let i = 0; i < entries.length; i++) {
+    r -= entries[i].weight;
+    if (r <= 0) return entries[i].code;
   }
   return CRATE_DEFS[1].code;
 }
 
-function randomStartDoc(allowCrate = true) {
-  if (allowCrate && Math.random() < 0.03) {
-    return rollCrateCode();
+function initMergeGame() {
+  const totalCells = MERGE_COLS * MERGE_ROWS;
+  const localBoard = loadMergeBoardLocal();
+
+  if (localBoard && localBoard.length === totalCells) {
+    gameState.mergeBoard = localBoard;
+  } else {
+    gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc(false));
+    saveMergeBoardLocal();
   }
-  return Math.floor(Math.random() * 3) + 1;
+  renderMergeBoard();
 }
+
 
 function collectLootCrate(r, c, tier) {
   if (!gameState.crates) {
@@ -182,7 +231,7 @@ function initMergeGame() {
   if (localBoard && localBoard.length === totalCells) {
     gameState.mergeBoard = localBoard;
   } else {
-    gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc());
+    gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc(false));
     saveMergeBoardLocal();
   }
   renderMergeBoard();
@@ -350,6 +399,10 @@ function handleMergeClick(r, c) {
     collectLootCrate(r, c, crateTier);
     return;
   }
+  if (lvl === TRASH_CODE) {
+    return;
+  }
+
   // 1. Первый клик — выделяем ячейку
   if (!selectedMergeCell) {
     selectedMergeCell = { r, c };
@@ -436,12 +489,12 @@ function handleMergeClick(r, c) {
 }
 
 // Падение верхних объектов в пустые ячейки и генерация новых 1-3 ур. сверху
-function applyGravityAndRefill(mergedR = -1, mergedC = -1) {
+function applyGravityAndRefill(mergedR = -1, mergedC = -1, allowCrate = true) {
   fallingCellsSet.clear();
   lastMergedCell = null;
 
   for (let c = 0; c < MERGE_COLS; c++) {
-    const colItems = [];
+    const colItems = Array.of();
     for (let r = MERGE_ROWS - 1; r >= 0; r--) {
       const val = getCell(r, c);
       if (val > 0) {
@@ -461,12 +514,13 @@ function applyGravityAndRefill(mergedR = -1, mergedC = -1) {
           fallingCellsSet.add(`${r}-${c}`);
         }
       } else {
-        setCell(r, c, randomStartDoc());
+        setCell(r, c, randomStartDoc(allowCrate));
         fallingCellsSet.add(`${r}-${c}`);
       }
     }
   }
 }
+
 
 const SHUFFLE_BASE_COST = 100;
 const BURN_FUEL_COST = 10;
@@ -494,18 +548,32 @@ function updateMergeActionButtons() {
   }
 }
 
-function shuffleMergeBoard() {
-  if (isMergingAnim) return;
+function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
+  const plainText = message.replace(/\n/g, '\n');
 
-  const cost = getShuffleCost();
+  if (typeof showGameConfirm === 'function') {
+    showGameConfirm(icon, title, plainText, confirmLabel, onConfirm);
+    return;
+  }
+
+  if (window.confirm(`${title}\n\n${plainText}`)) {
+    onConfirm();
+  }
+}
+
+function executeShuffleMergeBoard(cost) {
+  if (isMergingAnim) return;
   if ((gameState.resources?.credits || 0) < cost) {
-    alert(`Для перетасовки архива нужно ${cost} 💰!`);
+    if (typeof showGameAlert === 'function') {
+      showGameAlert('💰', 'Недостаточно кредитов', `Для перетасовки архива нужно ${cost} 💰.`);
+    } else {
+      alert(`Для перетасовки архива нужно ${cost} 💰!`);
+    }
     return;
   }
 
   gameState.shuffleCount = (Number(gameState.shuffleCount) || 0) + 1;
 
-  // Перемешиваем существующие элементы на поле по алгоритму Фишера-Йейтса
   for (let i = gameState.mergeBoard.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [gameState.mergeBoard[i], gameState.mergeBoard[j]] = [
@@ -520,11 +588,37 @@ function shuffleMergeBoard() {
   addResource('credits', -cost);
 }
 
-function burnMergeBoard() {
+function shuffleMergeBoard() {
   if (isMergingAnim) return;
 
+  const cost = getShuffleCost();
+  if ((gameState.resources?.credits || 0) < cost) {
+    if (typeof showGameAlert === 'function') {
+      showGameAlert('💰', 'Недостаточно кредитов', `Для перетасовки архива нужно ${cost} 💰.`);
+    } else {
+      alert(`Для перетасовки архива нужно ${cost} 💰!`);
+    }
+    return;
+  }
+
+  const nextCost = cost * 2;
+  askMergeConfirm(
+    '🔀',
+    'Перемешать архив?',
+    `Спишется ${cost} кредитов.\nСледующее перемешивание будет стоить ${nextCost} кредитов.`,
+    `Перемешать (${cost})`,
+    () => executeShuffleMergeBoard(cost)
+  );
+}
+
+function executeBurnMergeBoard() {
+  if (isMergingAnim) return;
   if ((gameState.resources?.fuel || 0) < BURN_FUEL_COST) {
-    alert(`Чтобы сжечь доску, нужно ${BURN_FUEL_COST} топлива!`);
+    if (typeof showGameAlert === 'function') {
+      showGameAlert('⛽', 'Недостаточно топлива', `Чтобы сжечь доску, нужно ${BURN_FUEL_COST} топлива.`);
+    } else {
+      alert(`Чтобы сжечь доску, нужно ${BURN_FUEL_COST} топлива!`);
+    }
     return;
   }
 
@@ -535,11 +629,34 @@ function burnMergeBoard() {
   }
 
   selectedMergeCell = null;
-  applyGravityAndRefill();
+  applyGravityAndRefill(-1, -1, false);
   saveMergeBoardLocal();
   updateChangedCells();
   addResource('fuel', -BURN_FUEL_COST);
+
 }
+
+function burnMergeBoard() {
+  if (isMergingAnim) return;
+
+  if ((gameState.resources?.fuel || 0) < BURN_FUEL_COST) {
+    if (typeof showGameAlert === 'function') {
+      showGameAlert('⛽', 'Недостаточно топлива', `Чтобы сжечь доску, нужно ${BURN_FUEL_COST} топлива.`);
+    } else {
+      alert(`Чтобы сжечь доску, нужно ${BURN_FUEL_COST} топлива!`);
+    }
+    return;
+  }
+
+  askMergeConfirm(
+    '🔥',
+    'Сжечь всю доску?',
+    `Все текущие элементы на поле заменятся новыми.\nСпишется ${BURN_FUEL_COST} топлива, а цена перемешивания сбросится до ${SHUFFLE_BASE_COST}.`,
+    `Сжечь (${BURN_FUEL_COST} ⛽)`,
+    executeBurnMergeBoard
+  );
+}
+
 // Мгновенно переключает рамку выделения без перерисовки всей сетки 8x12
 function updateSelectionVisuals() {
   const grid = document.getElementById('mergeGrid');
