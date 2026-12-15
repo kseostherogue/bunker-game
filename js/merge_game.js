@@ -101,7 +101,38 @@ function collectLootCrate(r, c, tier) {
   }
 
 }
+// Код 106 для «Тома трудов Ленина» и перенос на склад
+const LENIN_VOL_CODE = 106;
+const LENIN_VOL_CHANCE = 0.12; // 12% шанс при сборке документа 10 ур.
 
+function collectSpecialDocToStorage(r, c, docKey) {
+  if (!gameState.docs) {
+    gameState.docs = { techDoc: 0, leninVol: 0 };
+  }
+  gameState.docs[docKey] = (Number(gameState.docs[docKey]) || 0) + 1;
+
+  setCell(r, c, 0);
+  selectedMergeCell = null;
+  applyGravityAndRefill();
+  saveMergeBoardLocal();
+  updateChangedCells();
+  saveGame();
+
+  if (typeof renderStorage === 'function') {
+    renderStorage();
+  }
+
+  const isLenin = docKey === 'leninVol';
+  const title = isLenin ? 'Том трудов Ленина' : 'Тех. документация';
+  const icon = isLenin ? '📚' : '📕';
+  const msg = `${title} добавлен на склад (место не занимает).`;
+
+  if (typeof showGameAlert === 'function') {
+    showGameAlert(icon, 'Документ получен', msg);
+  } else {
+    alert(`${icon} ${msg}`);
+  }
+}
 
 function initMergeGame() {
   const totalCells = MERGE_COLS * MERGE_ROWS;
@@ -193,7 +224,6 @@ function renderMergeBoard() {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;
   grid.innerHTML = '';
-
   for (let r = 0; r < MERGE_ROWS; r++) {
     for (let c = 0; c < MERGE_COLS; c++) {
       const lvl = getCell(r, c) || 1;
@@ -225,7 +255,15 @@ function renderMergeBoard() {
       grid.appendChild(cellEl);
       continue;
       }
-
+      if (lvl === LENIN_VOL_CODE) {
+        cellEl.classList.add('max-level', 'lenin-vol');
+        cellEl.title = 'Том трудов Ленина (нажмите, чтобы забрать на склад)';
+        cellEl.innerHTML = `
+            <div class="merge-sprite" style="background-position: 90% 0; filter: hue-rotate(-12deg) saturate(1.25);"></div>
+        `;
+        grid.appendChild(cellEl);
+        continue;
+      }
       // Документы 1-10 уровня (чистый вывод без классов редкости)
       const posPercent = (lvl - 1) * 10;
 
@@ -290,10 +328,30 @@ function updateChangedCells() {
                 sprite.style.backgroundPosition = `${posPercent}% 0`;
             }
         }
+        if (lvl === LENIN_VOL_CODE) {
+            cellEl.classList.add('max-level', 'lenin-vol');
+            cellEl.title = 'Том трудов Ленина (нажмите, чтобы забрать на склад)';
+            if (sprite) {
+                sprite.classList.remove('crate-sprite');
+                sprite.style.backgroundImage = '';
+                sprite.style.backgroundSize = '';
+                sprite.style.backgroundPosition = '90% 0';
+                sprite.style.filter = 'hue-rotate(-12deg) saturate(1.25)';
+            }
+        } else {
+            const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
+            const posPercent = (lvl - 1) * 10;
+            cellEl.title = `${doc.name} (Ур. ${lvl})`;
+            if (sprite) {
+                sprite.classList.remove('crate-sprite');
+                sprite.style.backgroundImage = '';
+                sprite.style.backgroundSize = '';
+                sprite.style.backgroundPosition = `${posPercent}% 0`;
+                sprite.style.filter = '';
+            }
+        }
     }
   }
-
-
   lastMergedCell = null;
   fallingCellsSet.clear();
 }
@@ -302,20 +360,20 @@ let isMergingAnim = false; // Блокируем случайные клики �
 
 function handleMergeClick(r, c) {
   if (isMergingAnim) return; // Ждем завершения текущего скольжения
-
   const lvl = getCell(r, c);
-
   if (lvl === 10) {
-    activateTechDoc(r, c);
+    collectSpecialDocToStorage(r, c, 'techDoc');
     return;
   }
-
+  if (lvl === LENIN_VOL_CODE) {
+    collectSpecialDocToStorage(r, c, 'leninVol');
+    return;
+  }
   const crateTier = getCrateTierByCode(lvl);
   if (crateTier > 0) {
     collectLootCrate(r, c, crateTier);
     return;
   }
-
   // 1. Первый клик — выделяем ячейку
   if (!selectedMergeCell) {
     selectedMergeCell = { r, c };
@@ -329,7 +387,6 @@ function handleMergeClick(r, c) {
     updateSelectionVisuals();
     return;
   }
-
   const isAdjacent = Math.abs(selectedMergeCell.r - r) + Math.abs(selectedMergeCell.c - c) === 1;
   const sourceLvl = getCell(selectedMergeCell.r, selectedMergeCell.c);
 
@@ -337,50 +394,42 @@ function handleMergeClick(r, c) {
     const srcR = selectedMergeCell.r;
     const srcC = selectedMergeCell.c;
     const newLevel = lvl + 1;
-
     const grid = document.getElementById('mergeGrid');
     const srcCell = grid ? grid.children[srcR * MERGE_COLS + srcC] : null;
     const dstCell = grid ? grid.children[r * MERGE_COLS + c] : null;
-
     // Функция завершения слияния после прилета листика
     const finishMerge = () => {
       // 1. Запускаем вспышку мгновенно в точке столкновения
       playMergeEffect(r, c, newLevel);
-
       // 2. Короткая виброотдача на телефоне (усиленная для 8-10 уровней)
       if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
         const vibStyle = newLevel >= 8 ? 'medium' : 'light';
         vkBridge.send('VKWebAppTapticImpactOccurred', { style: vibStyle }).catch(() => {});
       }
-
-      setCell(r, c, newLevel);
+      const resultCode =
+        newLevel === 10 && Math.random() < LENIN_VOL_CHANCE
+          ? LENIN_VOL_CODE
+          : newLevel;
+      setCell(r, c, resultCode);
       setCell(srcR, srcC, 0);
       selectedMergeCell = null;
-      // ... дальше весь остальной код без изменений
-
-
       applyGravityAndRefill(r, c);
       saveMergeBoardLocal();
-
       // 2. Обновляем только изменившиеся ячейки без полного пересоздания всей сетки 8x12
       updateChangedCells();
-
       addXp(2);
       isMergingAnim = false;
     };
-
     // Если обе ячейки найдены на экране — запускаем плавное скольжение
     if (srcCell && dstCell) {
       isMergingAnim = true;
       // Вычисляем ровно 50% расстояния до соседней ячейки
       const dx = (dstCell.offsetLeft - srcCell.offsetLeft) * 0.5;
       const dy = (dstCell.offsetTop - srcCell.offsetTop) * 0.5;
-
       // Быстрый сдвиг до границы соприкосновения за 55 мс
       srcCell.style.zIndex = '15';
       srcCell.style.transition = 'transform 0.055s ease-out';
       srcCell.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
-
       // Ровно в момент касания (55 мс) запускаем вспышку и обновляем ячейки
       setTimeout(finishMerge, 55);
     } else {
@@ -441,62 +490,6 @@ function applyGravityAndRefill(mergedR = -1, mergedC = -1) {
       }
     }
   }
-}
-
-// Активация собранной "Тех. документации" (10 ур.)
-function activateTechDoc(r, c) {
-  playMergeEffect(r, c, 10);
-  setCell(r, c, 0);
-  selectedMergeCell = null;
-  applyGravityAndRefill();
-  saveMergeBoardLocal();
-
-  // Собираем пул всех еще не открытых наград (чертежи, раскраски, карточки)
-  const rewardsPool = [];
-
-  if (typeof BLUEPRINTS_DB !== 'undefined') {
-    Object.values(BLUEPRINTS_DB).forEach(bp => {
-      if (!gameState.unlockedBlueprints.includes(bp.id)) {
-        rewardsPool.push({ type: 'blueprint', id: bp.id, title: `Чертеж: ${bp.title}` });
-      }
-    });
-  }
-
-  if (typeof DRAWINGS_DB !== 'undefined') {
-    Object.entries(DRAWINGS_DB).forEach(([id, pic]) => {
-      if (!gameState.unlockedPictures.includes(id)) {
-        rewardsPool.push({ type: 'picture', id: id, title: `Раскраска: ${pic.title}` });
-      }
-    });
-  }
-
-  if (typeof CARDS_DB !== 'undefined') {
-    CARDS_DB.forEach(card => {
-      if (!gameState.collection.includes(card.id)) {
-        rewardsPool.push({ type: 'card', id: card.id, title: `Карточка: ${card.title}` });
-      }
-    });
-  }
-
-  if (rewardsPool.length > 0) {
-    const prize = rewardsPool[Math.floor(Math.random() * rewardsPool.length)];
-    if (prize.type === 'blueprint') gameState.unlockedBlueprints.push(prize.id);
-    if (prize.type === 'picture') gameState.unlockedPictures.push(prize.id);
-    if (prize.type === 'card') gameState.collection.push(prize.id);
-
-    alert(`📕 Тех. документация расшифрована!\nВы получили уникальную награду:\n✨ ${prize.title}`);
-  } else {
-    // Если игрок уже открыл абсолютно все чертежи, раскраски и карточки
-    addResource('credits', 300);
-    addXp(100);
-    alert(`📕 Тех. документация расшифрована!\nВсе архивы уже изучены, получена премия: +300 💰 и +100 🎖 опыта!`);
-  }
-
-  saveGame();
-  updateChangedCells();
-  if (typeof renderCollection === 'function') renderCollection();
-  if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
-  if (typeof renderShop === 'function') renderShop();
 }
 
 const SHUFFLE_BASE_COST = 100;

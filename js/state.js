@@ -32,7 +32,10 @@ const defaultState = {
     4: 0,
     5: 0
   },
-
+    docs: {
+    techDoc: 0,
+    leninVol: 0
+  },
   unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
@@ -100,6 +103,7 @@ function applyParsedSave(parsed) {
     skills: { ...defaultState.skills, ...(parsed.skills || {}) },
     items: { ...defaultState.items, ...(parsed.items || {}) },
     crates: { ...defaultState.crates, ...(parsed.crates || {}) },
+    docs: { ...defaultState.docs, ...(parsed.docs || {}) },
     unlockedPictures: Array.isArray(parsed.unlockedPictures)
       ? parsed.unlockedPictures
       : ['pic_c0001'],

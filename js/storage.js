@@ -16,6 +16,152 @@ document.addEventListener('DOMContentLoaded', () => {
     storageBtn.addEventListener('click', renderStorage);
   }
 });
+const LENIN_QUOTES = Array.of(
+  'Учиться, учиться и учиться.',
+  'Лучше меньше, да лучше.',
+  'Шаг вперёд, два шага назад.',
+  'Из искры возгорится пламя.',
+  'Практика — критерий истины.',
+  'Доверяй, но проверяй.',
+  'Всякая революция лишь тогда чего-нибудь стоит, если она умеет защищаться.',
+  'Умный не тот, кто не делает ошибок: таких людей нет и быть не может.'
+);
+
+function getTechDocFailChance() {
+  const intel = Math.max(0, Number(gameState.skills?.intelligence) || 0);
+  return 0.5 / (1 + intel / 100);
+}
+
+function showStorageModal(icon, title, text) {
+  if (typeof showGameAlert === 'function') {
+    showGameAlert(icon, title, text);
+  } else {
+    alert(`${icon} ${title}\n${text}`);
+  }
+}
+
+function openTechDocFromStorage() {
+  if (!gameState.docs || (Number(gameState.docs.techDoc) || 0) <= 0) return;
+  gameState.docs.techDoc = Number(gameState.docs.techDoc) - 1;
+
+  const failChance = getTechDocFailChance();
+  if (Math.random() < failChance) {
+    addXp(300);
+    addResource('credits', 100);
+    saveGame();
+    renderStorage();
+    showStorageModal(
+      '📕',
+      'Тех. документация',
+      'Вы не смогли усвоить информацию, но получили бесценный опыт.\n+300 опыта и +100 кредитов.'
+    );
+    return;
+  }
+
+  const unlearnedBlueprints = Array.of();
+  if (typeof BLUEPRINTS_DB !== 'undefined') {
+    Object.values(BLUEPRINTS_DB).forEach(bp => {
+      if (!gameState.unlockedBlueprints.includes(bp.id)) {
+        unlearnedBlueprints.push({
+          type: 'blueprint',
+          id: bp.id,
+          title: `Чертеж: ${bp.title}`,
+          weight: 3
+        });
+      }
+    });
+  }
+
+  if (unlearnedBlueprints.length === 0) {
+    addXp(1000);
+    addResource('credits', 500);
+    saveGame();
+    renderStorage();
+    showStorageModal(
+      '📕',
+      'Тех. документация',
+      'Вы с легкостью разобрались с документами, но поняли, что это дубликат.\n+1000 опыта и +500 кредитов.'
+    );
+    return;
+  }
+
+  const weightedPool = unlearnedBlueprints.slice();
+  if (typeof DRAWINGS_DB !== 'undefined') {
+    Object.entries(DRAWINGS_DB).forEach(([id, pic]) => {
+      if (!gameState.unlockedPictures.includes(id)) {
+        weightedPool.push({
+          type: 'picture',
+          id: id,
+          title: `Раскраска: ${pic.title}`,
+          weight: 1
+        });
+      }
+    });
+  }
+  if (typeof CARDS_DB !== 'undefined') {
+    CARDS_DB.forEach(card => {
+      if (!gameState.collection.includes(card.id)) {
+        weightedPool.push({
+          type: 'card',
+          id: card.id,
+          title: `Карточка: ${card.title}`,
+          weight: 1
+        });
+      }
+    });
+  }
+
+  const totalWeight = weightedPool.reduce((sum, item) => sum + item.weight, 0);
+  let roll = Math.random() * totalWeight;
+  let prize = weightedPool[0];
+  for (let i = 0; i < weightedPool.length; i++) {
+    roll -= weightedPool[i].weight;
+    if (roll <= 0) {
+      prize = weightedPool[i];
+      break;
+    }
+  }
+
+  if (prize.type === 'blueprint') gameState.unlockedBlueprints.push(prize.id);
+  if (prize.type === 'picture') gameState.unlockedPictures.push(prize.id);
+  if (prize.type === 'card') gameState.collection.push(prize.id);
+
+  saveGame();
+  renderStorage();
+  if (typeof renderCollection === 'function') renderCollection();
+  if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
+  if (typeof renderShop === 'function') renderShop();
+
+  showStorageModal('📕', 'Тех. документация изучена', `Получена награда:\n${prize.title}`);
+}
+
+function openLeninVolumeFromStorage() {
+  if (!gameState.docs || (Number(gameState.docs.leninVol) || 0) <= 0) return;
+  gameState.docs.leninVol = Number(gameState.docs.leninVol) - 1;
+
+  if (!gameState.skills) {
+    gameState.skills = { intelligence: 1, charisma: 1, luck: 1 };
+  }
+
+  const skillPool = Array.of(
+    { key: 'intelligence', label: 'Интеллект' },
+    { key: 'charisma', label: 'Харизма' },
+    { key: 'luck', label: 'Удача' }
+  );
+  const picked = skillPool[Math.floor(Math.random() * skillPool.length)];
+  gameState.skills[picked.key] = (Number(gameState.skills[picked.key]) || 0) + 1;
+
+  const quote = LENIN_QUOTES[Math.floor(Math.random() * LENIN_QUOTES.length)];
+  saveGame();
+  renderStorage();
+
+  showStorageModal(
+    '📚',
+    'Том трудов Ленина',
+    `«${quote}»\n\n${picked.label} +1.`
+  );
+}
+
 
 function getItemTitleById(itemId) {
   const found = ITEMS_DB.find(item => item.id === itemId);
@@ -112,6 +258,42 @@ function renderStorage() {
 
     grid.appendChild(card);
   }
+    const docs = gameState.docs || {};
+  const specialDocCards = Array.of(
+    {
+      key: 'techDoc',
+      icon: '📕',
+      title: 'Тех. документация',
+      desc: `Шанс провала: ${Math.round(getTechDocFailChance() * 100)}%. Место не занимает.`,
+      onOpen: openTechDocFromStorage
+    },
+    {
+      key: 'leninVol',
+      icon: '📚',
+      title: 'Том трудов Ленина',
+      desc: 'Повышает Инт, Хар или Удачу на +1. Место не занимает.',
+      onOpen: openLeninVolumeFromStorage
+    }
+  );
+
+  specialDocCards.forEach(docItem => {
+    const qty = Number(docs[docItem.key]) || 0;
+    if (qty <= 0) return;
+
+    const card = document.createElement('div');
+    card.className = 'shop-item';
+    card.innerHTML = `
+      <div>
+        <div class="shop-item-icon">${docItem.icon}</div>
+        <div class="shop-item-title">${docItem.title}: ${qty} шт.</div>
+        <div class="shop-item-type">${docItem.desc}</div>
+      </div>
+      <button type="button" class="btn-small">Открыть</button>
+    `;
+    card.querySelector('button').addEventListener('click', docItem.onOpen);
+    grid.appendChild(card);
+  });
+
 
   ITEMS_DB.forEach(item => {
     const qty = (gameState.items && gameState.items[item.id]) ? gameState.items[item.id] : 0;
