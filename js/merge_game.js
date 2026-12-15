@@ -1,5 +1,46 @@
 const MERGE_COLS = 8;  // 8 столбцов по горизонтали
 const MERGE_ROWS = 12; // 12 рядов по вертикали
+const MINIGAME_SPRITE_FRAMES = 20;
+
+const EXTRA_SPRITE_FRAMES = {
+  lenin: 15,
+  potato: 16,
+  letter: 17,
+  trash: 18,
+  weight: 19
+};
+
+function getSpritePosX(frameIdx) {
+  return `${(frameIdx * 100) / (MINIGAME_SPRITE_FRAMES - 1)}%`;
+}
+
+function getCellSpriteMeta(lvl) {
+  const crateTier = getCrateTierByCode(lvl);
+  if (crateTier > 0) {
+    const def = CRATE_DEFS[crateTier];
+    return {
+      frameIdx: 9 + crateTier, // 1 ур. -> 10, ..., 5 ур. -> 14
+      title: `${def.name} (нажмите, чтобы забрать на склад)`,
+      extraClass: 'loot-crate'
+    };
+  }
+
+  if (lvl === LENIN_VOL_CODE) {
+    return {
+      frameIdx: EXTRA_SPRITE_FRAMES.lenin, // 15
+      title: 'Том трудов Ленина (нажмите, чтобы забрать на склад)',
+      extraClass: 'max-level lenin-vol'
+    };
+  }
+
+  const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
+  const clampedLvl = Math.min(10, Math.max(1, Number(lvl) || 1));
+  return {
+    frameIdx: clampedLvl - 1, // 1 ур. -> 0, ..., 10 ур. -> 9
+    title: `${doc.name} (Ур. ${clampedLvl})`,
+    extraClass: clampedLvl === 10 ? 'max-level' : ''
+  };
+}
 
 // 10 уровней документов от листика до Тех. документации
 const DOC_LEVELS = {
@@ -227,75 +268,47 @@ function renderMergeBoard() {
   for (let r = 0; r < MERGE_ROWS; r++) {
     for (let c = 0; c < MERGE_COLS; c++) {
       const lvl = getCell(r, c) || 1;
-      const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
-
       const cellEl = document.createElement('div');
       cellEl.className = 'merge-cell';
       cellEl.dataset.idx = r * MERGE_COLS + c;
-      if (lvl === 10) cellEl.classList.add('max-level');
       if (lastMergedCell && lastMergedCell.r === r && lastMergedCell.c === c) {
         cellEl.classList.add('anim-pop');
       } else if (fallingCellsSet.has(`${r}-${c}`)) {
         cellEl.classList.add('anim-fall');
       }
-
       if (selectedMergeCell && selectedMergeCell.r === r && selectedMergeCell.c === c) {
         cellEl.classList.add('selected');
       }
-      // В renderMergeBoard():
-      const crateTier = getCrateTierByCode(lvl);
-      if (crateTier > 0) {
-      const def = CRATE_DEFS[crateTier];
-      const bgPos = `${def.frameIdx * 25}% 0`;
-      cellEl.classList.add('loot-crate');
-      cellEl.title = `${def.name} (нажмите, чтобы забрать на склад)`;
-      cellEl.innerHTML = `
-      <div class="merge-sprite crate-sprite" style="background-image: url('img/ui_box_icon.png'); background-size: 500% 100%; background-position: ${bgPos};"></div>
-      `;
-      grid.appendChild(cellEl);
-      continue;
+      const meta = getCellSpriteMeta(lvl);
+      if (meta.extraClass) {
+        cellEl.classList.add(...meta.extraClass.split(' '));
       }
-      if (lvl === LENIN_VOL_CODE) {
-        cellEl.classList.add('max-level', 'lenin-vol');
-        cellEl.title = 'Том трудов Ленина (нажмите, чтобы забрать на склад)';
-        cellEl.innerHTML = `
-            <div class="merge-sprite" style="background-position: 90% 0; filter: hue-rotate(-12deg) saturate(1.25);"></div>
-        `;
-        grid.appendChild(cellEl);
-        continue;
-      }
-      // Документы 1-10 уровня (чистый вывод без классов редкости)
-      const posPercent = (lvl - 1) * 10;
-
-      cellEl.title = `${doc.name} (Ур. ${lvl})`;
+      cellEl.title = meta.title;
       cellEl.innerHTML = `
-        <div class="merge-sprite" style="background-position: ${posPercent}% 0;"></div>
+        <div class="merge-sprite" style="background-position: ${getSpritePosX(meta.frameIdx)} 0;"></div>
       `;
       grid.appendChild(cellEl);
     }
   }
   lastMergedCell = null; fallingCellsSet.clear();
 }
+
 function updateChangedCells() {
   const grid = document.getElementById('mergeGrid');
   if (!grid || grid.children.length !== MERGE_COLS * MERGE_ROWS) {
     renderMergeBoard();
     return;
   }
-
   for (let r = 0; r < MERGE_ROWS; r++) {
     for (let c = 0; c < MERGE_COLS; c++) {
       const idx = r * MERGE_COLS + c;
       const cellEl = grid.children[idx];
       const lvl = getCell(r, c) || 1;
-
       // Сбрасываем временные стили полета и анимаций
       cellEl.style.transform = '';
       cellEl.style.transition = '';
       cellEl.style.zIndex = '';
       cellEl.className = 'merge-cell';
-
-      if (lvl === 10) cellEl.classList.add('max-level');
       if (lastMergedCell && lastMergedCell.r === r && lastMergedCell.c === c) {
         // Принудительный перезапуск CSS-анимации pop
         void cellEl.offsetWidth;
@@ -304,52 +317,15 @@ function updateChangedCells() {
         void cellEl.offsetWidth;
         cellEl.classList.add('anim-fall');
       }
-
-        const sprite = cellEl.querySelector('.merge-sprite');
-        const crateTier = getCrateTierByCode(lvl);
-        if (crateTier > 0) {
-        const def = CRATE_DEFS[crateTier];
-        cellEl.classList.add('loot-crate');
-        cellEl.title = `${def.name} (нажмите, чтобы забрать на склад)`;
-        if (sprite) {
-            sprite.classList.add('crate-sprite');
-            sprite.style.backgroundImage = "url('img/ui_box_icon.png')";
-            sprite.style.backgroundSize = '500% 100%';
-            sprite.style.backgroundPosition = `${def.frameIdx * 25}% 0`;
-        }
-        } else {
-            const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
-            const posPercent = (lvl - 1) * 10;
-            cellEl.title = `${doc.name} (Ур. ${lvl})`;
-            if (sprite) {
-                sprite.classList.remove('crate-sprite');
-                sprite.style.backgroundImage = '';
-                sprite.style.backgroundSize = '';
-                sprite.style.backgroundPosition = `${posPercent}% 0`;
-            }
-        }
-        if (lvl === LENIN_VOL_CODE) {
-            cellEl.classList.add('max-level', 'lenin-vol');
-            cellEl.title = 'Том трудов Ленина (нажмите, чтобы забрать на склад)';
-            if (sprite) {
-                sprite.classList.remove('crate-sprite');
-                sprite.style.backgroundImage = '';
-                sprite.style.backgroundSize = '';
-                sprite.style.backgroundPosition = '90% 0';
-                sprite.style.filter = 'hue-rotate(-12deg) saturate(1.25)';
-            }
-        } else {
-            const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
-            const posPercent = (lvl - 1) * 10;
-            cellEl.title = `${doc.name} (Ур. ${lvl})`;
-            if (sprite) {
-                sprite.classList.remove('crate-sprite');
-                sprite.style.backgroundImage = '';
-                sprite.style.backgroundSize = '';
-                sprite.style.backgroundPosition = `${posPercent}% 0`;
-                sprite.style.filter = '';
-            }
-        }
+      const meta = getCellSpriteMeta(lvl);
+      if (meta.extraClass) {
+        cellEl.classList.add(...meta.extraClass.split(' '));
+      }
+      cellEl.title = meta.title;
+      const sprite = cellEl.querySelector('.merge-sprite');
+      if (sprite) {
+        sprite.style.backgroundPosition = `${getSpritePosX(meta.frameIdx)} 0`;
+      }
     }
   }
   lastMergedCell = null;

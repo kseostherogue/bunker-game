@@ -799,14 +799,13 @@ html, body {
   font-weight: bold;
   margin-bottom: 2px;
 }
-/* Векторный спрайт-лист без тяжелых CSS-фильтров */
 .merge-sprite {
+  display: block;
   width: 100%;
   height: 100%;
   background-image: url('../img/minigame_icons.png');
-  background-size: 1100% 100%;
+  background-size: 2000% 100%;
   background-repeat: no-repeat;
-  transform: translateZ(0);
 }
 
 .merge-cell.max-level {

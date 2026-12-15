@@ -231,21 +231,19 @@ function renderStorage() {
   if (countEl) {
     countEl.textContent = `${getStorageUsed()}/${getStorageCapacity()}`;
   }
-
   grid.innerHTML = '';
-
-  const crates = gameState.crates || {};
+    const crates = gameState.crates || {};
   for (let tier = 1; tier <= 5; tier++) {
     const qty = Number(crates[tier]) || 0;
     if (qty <= 0) continue;
 
     const card = document.createElement('div');
     card.className = 'shop-item';
-    const bgPos = `${(tier - 1) * 25}% 0`;
+    const bgPos = `${((9 + tier) * 100) / 19}% 0`;
 
     card.innerHTML = `
       <div>
-        <div class="shop-item-icon" style="width: 48px; height: 48px; background-image: url('img/ui_box_icon.png'); background-size: 500% 100%; background-position: ${bgPos}; background-repeat: no-repeat;"></div>
+        <div class="crate-storage-icon" style="width: 48px; height: 48px; margin: 0 auto 6px; background-image: url('img/minigame_icons.png'); background-size: 2000% 100%; background-position: ${bgPos}; background-repeat: no-repeat;"></div>
         <div class="shop-item-title">Ящик ${tier} ур.: ${qty} шт.</div>
         <div class="shop-item-type">Не занимает место на складе.</div>
       </div>
@@ -258,18 +256,19 @@ function renderStorage() {
 
     grid.appendChild(card);
   }
-    const docs = gameState.docs || {};
+
+  const docs = gameState.docs || {};
   const specialDocCards = Array.of(
     {
       key: 'techDoc',
-      icon: '📕',
+      frameIdx: 9,
       title: 'Тех. документация',
       desc: `Шанс провала: ${Math.round(getTechDocFailChance() * 100)}%. Место не занимает.`,
       onOpen: openTechDocFromStorage
     },
     {
       key: 'leninVol',
-      icon: '📚',
+      frameIdx: 15,
       title: 'Том трудов Ленина',
       desc: 'Повышает Инт, Хар или Удачу на +1. Место не занимает.',
       onOpen: openLeninVolumeFromStorage
@@ -280,11 +279,12 @@ function renderStorage() {
     const qty = Number(docs[docItem.key]) || 0;
     if (qty <= 0) return;
 
+    const bgPos = `${(docItem.frameIdx * 100) / 19}% 0`;
     const card = document.createElement('div');
     card.className = 'shop-item';
     card.innerHTML = `
       <div>
-        <div class="shop-item-icon">${docItem.icon}</div>
+        <div class="crate-storage-icon" style="width: 48px; height: 48px; margin: 0 auto 6px; background-image: url('img/minigame_icons.png'); background-size: 2000% 100%; background-position: ${bgPos}; background-repeat: no-repeat;"></div>
         <div class="shop-item-title">${docItem.title}: ${qty} шт.</div>
         <div class="shop-item-type">${docItem.desc}</div>
       </div>
@@ -293,7 +293,6 @@ function renderStorage() {
     card.querySelector('button').addEventListener('click', docItem.onOpen);
     grid.appendChild(card);
   });
-
 
   ITEMS_DB.forEach(item => {
     const qty = (gameState.items && gameState.items[item.id]) ? gameState.items[item.id] : 0;
