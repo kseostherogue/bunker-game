@@ -2,7 +2,6 @@
 function showGameAlert(icon, title, htmlText, btnText = 'Понятно') {
   const modal = document.getElementById('gameAlertModal');
   if (!modal) return;
-
   const iconEl = document.getElementById('gameModalIcon');
   const titleEl = document.getElementById('gameModalTitle');
   const textEl = document.getElementById('gameModalText');
@@ -25,7 +24,6 @@ function showGameAlert(icon, title, htmlText, btnText = 'Понятно') {
     };
   });
 }
-
 // Универсальное окно подтверждения (с кнопками "Да" и "Отмена")
 function showGameConfirm(icon, title, htmlText, confirmText = 'Подтвердить') {
   const modal = document.getElementById('gameAlertModal');
@@ -57,7 +55,6 @@ function showGameConfirm(icon, title, htmlText, confirmText = 'Подтверд�
     };
   });
 }
-
 // Перехватываем стандартный window.alert, чтобы все старые сообщения сразу стали красивыми
 window.alert = function(message) {
   const msgStr = String(message || '');
@@ -81,6 +78,5 @@ window.alert = function(message) {
     icon = '⚠️';
     title = 'Ограничение';
   }
-
   showGameAlert(icon, title, msgStr);
 };

@@ -40,16 +40,68 @@ function loadMergeBoardLocal() {
   }
 }
 
-const CRATE_CODE = 99; // Код ящика с ресурсами на поле
-const CRATE_LOOT_POOL = ['ferrous', 'nonferrous', 'pol', 'ecb', 'zip'];
+//Пять ящиков, веса из 3% и подбор на склад
+const CRATE_CODES = Array.of(101, 102, 103, 104, 105);
+
+const CRATE_DEFS = {
+  1: { tier: 1, code: 101, name: 'Ящик I ур.', weight: 68, frameIdx: 0 },
+  2: { tier: 2, code: 102, name: 'Ящик II ур.', weight: 23, frameIdx: 1 },
+  3: { tier: 3, code: 103, name: 'Ящик III ур.', weight: 6.5, frameIdx: 2 },
+  4: { tier: 4, code: 104, name: 'Ящик IV ур.', weight: 2, frameIdx: 3 },
+  5: { tier: 5, code: 105, name: 'Ящик V ур.', weight: 0.5, frameIdx: 4 }
+};
+
+function getCrateTierByCode(code) {
+  const idx = CRATE_CODES.indexOf(code);
+  return idx === -1 ? 0 : idx + 1;
+}
+
+function rollCrateCode() {
+  const totalWeight = Object.values(CRATE_DEFS).reduce((sum, d) => sum + d.weight, 0);
+  let r = Math.random() * totalWeight;
+  for (let tier = 1; tier <= 5; tier++) {
+    r -= CRATE_DEFS[tier].weight;
+    if (r <= 0) return CRATE_DEFS[tier].code;
+  }
+  return CRATE_DEFS[1].code;
+}
 
 function randomStartDoc(allowCrate = true) {
-  // 3% шанс выпадения ящика при обновлении верхних ячеек
   if (allowCrate && Math.random() < 0.03) {
-    return CRATE_CODE;
+    return rollCrateCode();
   }
-  return Math.floor(Math.random() * 3) + 1; // Случайный лист 1-3 уровня
+  return Math.floor(Math.random() * 3) + 1;
 }
+
+function collectLootCrate(r, c, tier) {
+  if (!gameState.crates) {
+    gameState.crates = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  }
+  gameState.crates[tier] = (Number(gameState.crates[tier]) || 0) + 1;
+
+  setCell(r, c, 0);
+  selectedMergeCell = null;
+  applyGravityAndRefill();
+  saveMergeBoardLocal();
+  updateChangedCells();
+  saveGame();
+
+  if (typeof renderStorage === 'function') {
+    renderStorage();
+  }
+
+  const def = CRATE_DEFS[tier];
+  const crateName = def ? def.name : `Ящик ${tier} ур.`;
+  const msg = `${crateName} получен и добавлен на склад!`;
+
+  if (typeof showGameAlert === 'function') {
+    showGameAlert('📦', 'Ящик получен', msg);
+  } else {
+    alert(`📦 ${msg}`);
+  }
+
+}
+
 
 function initMergeGame() {
   const totalCells = MERGE_COLS * MERGE_ROWS;
@@ -160,15 +212,18 @@ function renderMergeBoard() {
       if (selectedMergeCell && selectedMergeCell.r === r && selectedMergeCell.c === c) {
         cellEl.classList.add('selected');
       }
-      // Ящик снабжения (11-й кадр спрайта -> сдвиг 100%)
-      if (lvl === CRATE_CODE) {
-        cellEl.classList.add('loot-crate');
-        cellEl.title = 'Ящик снабжения (нажмите, чтобы открыть)';
-        cellEl.innerHTML = `
-          <div class="merge-sprite" style="background-position: 100% 0;"></div>
-        `;
-        grid.appendChild(cellEl);
-        continue;
+      // В renderMergeBoard():
+      const crateTier = getCrateTierByCode(lvl);
+      if (crateTier > 0) {
+      const def = CRATE_DEFS[crateTier];
+      const bgPos = `${def.frameIdx * 25}% 0`;
+      cellEl.classList.add('loot-crate');
+      cellEl.title = `${def.name} (нажмите, чтобы забрать на склад)`;
+      cellEl.innerHTML = `
+      <div class="merge-sprite crate-sprite" style="background-image: url('img/ui_box_icon.png'); background-size: 500% 100%; background-position: ${bgPos};"></div>
+      `;
+      grid.appendChild(cellEl);
+      continue;
       }
 
       // Документы 1-10 уровня (чистый вывод без классов редкости)
@@ -223,6 +278,28 @@ function updateChangedCells() {
         cellEl.title = `${doc.name} (Ур. ${lvl})`;
         if (sprite) sprite.style.backgroundPosition = `${posPercent}% 0`;
       }
+    }
+    const crateTier = getCrateTierByCode(lvl);
+    if (crateTier > 0) {
+    const def = CRATE_DEFS[crateTier];
+    cellEl.classList.add('loot-crate');
+    cellEl.title = `${def.name} (нажмите, чтобы забрать на склад)`;
+    if (sprite) {
+        sprite.classList.add('crate-sprite');
+        sprite.style.backgroundImage = "url('img/ui_box_icon.png')";
+        sprite.style.backgroundSize = '500% 100%';
+        sprite.style.backgroundPosition = `${def.frameIdx * 25}% 0`;
+    }
+    } else {
+    const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
+    const posPercent = (lvl - 1) * 10;
+    cellEl.title = `${doc.name} (Ур. ${lvl})`;
+    if (sprite) {
+        sprite.classList.remove('crate-sprite');
+        sprite.style.backgroundImage = '';
+        sprite.style.backgroundSize = '';
+        sprite.style.backgroundPosition = `${posPercent}% 0`;
+    }
     }
   }
 
@@ -339,7 +416,11 @@ function handleMergeClick(r, c) {
     selectedMergeCell = { r, c };
     updateSelectionVisuals();
   }
-
+  const crateTier = getCrateTierByCode(lvl);
+  if (crateTier > 0) {
+    collectLootCrate(r, c, crateTier);
+    return;
+  }
 }
 
 // Падение верхних объектов в пустые ячейки и генерация новых 1-3 ур. сверху
@@ -504,16 +585,6 @@ function burnMergeBoard() {
   addResource('fuel', -BURN_FUEL_COST);
 }
 
-
-function openLootCrate(r, c) {
-  // Проверяем, есть ли свободное место на складе
-  if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
-    if (getStorageUsed() >= getStorageCapacity()) {
-      alert('Склад переполнен! Освободите место на вкладке «Склад» или постройте новый отсек «Склад» в бункере, прежде чем открывать ящик.');
-      return;
-    }
-  }
-
   // Выбираем случайный базовый ресурс и количество от 1 до 3
   const resKey = CRATE_LOOT_POOL[Math.floor(Math.random() * CRATE_LOOT_POOL.length)];
   const amount = Math.floor(Math.random() * 3) + 1;
@@ -533,7 +604,6 @@ function openLootCrate(r, c) {
   updateChangedCells();
 
   alert(`📦 Ящик вскрыт!\nПолучено на склад: ${resName} (+${amount} шт.)`);
-}
 // Мгновенно переключает рамку выделения без перерисовки всей сетки 8x12
 function updateSelectionVisuals() {
   const grid = document.getElementById('mergeGrid');

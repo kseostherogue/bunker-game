@@ -24,6 +24,15 @@ const defaultState = {
     polymers: 0,   // Полимеры
     rareEarth: 0   // Редкоземы
   },
+  // ящики
+  crates: {
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 0,
+    5: 0
+  },
+
   unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
@@ -90,6 +99,7 @@ function applyParsedSave(parsed) {
     resources: { ...defaultState.resources, ...(parsed.resources || {}) },
     skills: { ...defaultState.skills, ...(parsed.skills || {}) },
     items: { ...defaultState.items, ...(parsed.items || {}) },
+    crates: { ...defaultState.crates, ...(parsed.crates || {}) },
     unlockedPictures: Array.isArray(parsed.unlockedPictures)
       ? parsed.unlockedPictures
       : ['pic_c0001'],
