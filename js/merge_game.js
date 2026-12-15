@@ -87,6 +87,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (shuffleBtn) {
     shuffleBtn.addEventListener('click', shuffleMergeBoard);
   }
+  const burnBtn = document.getElementById('burnMergeBtn');
+  if (burnBtn) {
+    burnBtn.addEventListener('click', burnMergeBoard);
+  }
+  updateMergeActionButtons();
 
   const mergeGrid = document.getElementById('mergeGrid');
   if (mergeGrid) {
@@ -437,22 +442,86 @@ function activateTechDoc(r, c) {
   if (typeof renderShop === 'function') renderShop();
 }
 
+const SHUFFLE_BASE_COST = 100;
+const BURN_FUEL_COST = 10;
+
+function getShuffleCost() {
+  const count = Number(gameState.shuffleCount) || 0;
+  return SHUFFLE_BASE_COST * Math.pow(2, count);
+}
+
+function updateMergeActionButtons() {
+  const shuffleCost = getShuffleCost();
+  const credits = Number(gameState.resources?.credits) || 0;
+  const fuel = Number(gameState.resources?.fuel) || 0;
+
+  const shuffleBtn = document.getElementById('shuffleMergeBtn');
+  if (shuffleBtn) {
+    shuffleBtn.textContent = `🔀 ${shuffleCost} 💰`;
+    shuffleBtn.disabled = credits < shuffleCost;
+  }
+
+  const burnBtn = document.getElementById('burnMergeBtn');
+  if (burnBtn) {
+    burnBtn.textContent = `🔥 ${BURN_FUEL_COST} ⛽`;
+    burnBtn.disabled = fuel < BURN_FUEL_COST;
+  }
+}
+
+
 function shuffleMergeBoard() {
-  if (gameState.resources.credits < 20) {
-    alert('Для перетасовки архива нужно 20 💰!');
+  if (isMergingAnim) return;
+
+  const cost = getShuffleCost();
+  if ((gameState.resources?.credits || 0) < cost) {
+    alert(`Для перетасовки архива нужно ${cost} 💰!`);
     return;
   }
-  addResource('credits', -20);
+
+  addResource('credits', -cost);
+  gameState.shuffleCount = (Number(gameState.shuffleCount) || 0) + 1;
+
   // Перемешиваем существующие элементы на поле по алгоритму Фишера-Йейтса
   for (let i = gameState.mergeBoard.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [gameState.mergeBoard[i], gameState.mergeBoard[j]] = [gameState.mergeBoard[j], gameState.mergeBoard[i]];
+    [gameState.mergeBoard[i], gameState.mergeBoard[j]] = [
+      gameState.mergeBoard[j],
+      gameState.mergeBoard[i]
+    ];
   }
+
   selectedMergeCell = null;
   saveMergeBoardLocal();
   saveGame();
   updateChangedCells();
+  updateMergeActionButtons();
+  updateUI();
 }
+
+function burnMergeBoard() {
+  if (isMergingAnim) return;
+
+  if ((gameState.resources?.fuel || 0) < BURN_FUEL_COST) {
+    alert(`Чтобы сжечь доску, нужно ${BURN_FUEL_COST} топлива!`);
+    return;
+  }
+
+  addResource('fuel', -BURN_FUEL_COST);
+  gameState.shuffleCount = 0;
+
+  for (let i = 0; i < gameState.mergeBoard.length; i++) {
+    gameState.mergeBoard[i] = 0;
+  }
+
+  selectedMergeCell = null;
+  applyGravityAndRefill();
+  saveMergeBoardLocal();
+  saveGame();
+  updateChangedCells();
+  updateMergeActionButtons();
+  updateUI();
+}
+
 function openLootCrate(r, c) {
   // Проверяем, есть ли свободное место на складе
   if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
