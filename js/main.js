@@ -4,6 +4,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const startGameBtn = document.getElementById('startGameBtn');
   const resetProgressBtn = document.getElementById('resetProgressBtn');
   if (resetProgressBtn) {
+    clearTimeout(saveTimeout); saveTimeout = null; isSaveLoaded = false;
     resetProgressBtn.addEventListener('click', async () => {
       if (!confirm('Точно сбросить весь прогресс, покупки и постройки?')) return;
 
@@ -27,11 +28,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Переход с приветственного экрана в игру
-  startGameBtn.addEventListener('click', () => {
-    welcomeScreen.classList.add('hidden');
-    gameContainer.classList.remove('hidden');
-  });
+  // Переход с приветственного экрана в игру только после синхронизации
+  if (startGameBtn) {
+    startGameBtn.addEventListener('click', () => {
+      if (typeof isSaveLoaded === 'undefined' || !isSaveLoaded) {
+        if (typeof setEnterGateState === 'function') {
+          setEnterGateState('error', '⚠️ Дождитесь завершения синхронизации.');
+        }
+        return;
+      }
+      welcomeScreen.classList.remove('active');
+      welcomeScreen.classList.add('hidden');
+      gameContainer.classList.remove('hidden');
+    });
+  }
+
+  const retrySyncBtn = document.getElementById('retrySyncBtn');
+  if (retrySyncBtn) {
+    retrySyncBtn.addEventListener('click', () => {
+      if (typeof loadGame === 'function') {
+        loadGame();
+      }
+    });
+  }
 
   // Переключение вкладок внизу экрана (База / Раскраска / Коллекция)
   const navButtons = document.querySelectorAll('.nav-btn');

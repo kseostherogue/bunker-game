@@ -42,47 +42,148 @@ function getNextLevelXp(level) {
 }
 
 // Асинхронная загрузка сохранения (из VK Storage или localStorage)
-async function loadGame() {
-  const saved = await loadFromCloudOrLocal(STORAGE_KEY);
-  if (saved) {
-    if (typeof updateDebugSaveSize === 'function') {
-      updateDebugSaveSize(saved);
+let isSaveLoaded = false;
+
+function setEnterGateState(state, message) {
+  const startBtn = document.getElementById('startGameBtn');
+  const retryBtn = document.getElementById('retrySyncBtn');
+  const greetingEl = document.getElementById('playerGreeting');
+
+  if (greetingEl && message) {
+    greetingEl.textContent = message;
+  }
+
+  if (startBtn) {
+    if (state === 'ready') {
+      startBtn.disabled = false;
+      startBtn.textContent = 'Войти в бункер';
+    } else if (state === 'error') {
+      startBtn.disabled = true;
+      startBtn.textContent = 'Нет связи с облаком';
+    } else {
+      startBtn.disabled = true;
+      startBtn.textContent = 'Загрузка данных...';
     }
-    try {
-      const parsed = JSON.parse(saved);
-      gameState = {
-        ...defaultState,
-        ...parsed,
-        playerName:
-          typeof vkPlayerName !== 'undefined' && vkPlayerName !== 'Выживший'
-            ? vkPlayerName
-            : parsed.playerName || defaultState.playerName,
-        resources: { ...defaultState.resources, ...(parsed.resources || {}) },
-        skills: { ...defaultState.skills, ...(parsed.skills || {}) },
-        items: { ...defaultState.items, ...(parsed.items || {}) },
-        unlockedPictures: Array.isArray(parsed.unlockedPictures)
-          ? parsed.unlockedPictures
-          : ['pic_c0001'],
-        collection: Array.isArray(parsed.collection) ? parsed.collection : [],
-        unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
-          ? parsed.unlockedBlueprints
-          : ['bp_gun_vt43'],
-        craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : [],
-        bunker: Array.isArray(parsed.bunker) ? parsed.bunker : [],
-        shuffleCount: Math.max(0, Number(parsed.shuffleCount) || 0)
-      };
-    } catch (e) {
-      console.error('Ошибка чтения сохранения:', e);
-    }
-  } else if (typeof vkPlayerName !== 'undefined') {
+  }
+
+  if (retryBtn) {
+    retryBtn.classList.toggle('hidden', state !== 'error');
+  }
+}
+
+function resetGameStateToDefault() {
+  gameState = JSON.parse(JSON.stringify(defaultState));
+  gameState.lastSaveTime = 0;
+  if (typeof vkPlayerName !== 'undefined' && vkPlayerName) {
     gameState.playerName = vkPlayerName;
   }
-  updateUI();
 }
+
+function applyParsedSave(parsed) {
+  gameState = {
+    ...defaultState,
+    ...parsed,
+    playerName:
+      typeof vkPlayerName !== 'undefined' && vkPlayerName !== 'Выживший'
+        ? vkPlayerName
+        : parsed.playerName || defaultState.playerName,
+    resources: { ...defaultState.resources, ...(parsed.resources || {}) },
+    skills: { ...defaultState.skills, ...(parsed.skills || {}) },
+    items: { ...defaultState.items, ...(parsed.items || {}) },
+    unlockedPictures: Array.isArray(parsed.unlockedPictures)
+      ? parsed.unlockedPictures
+      : ['pic_c0001'],
+    collection: Array.isArray(parsed.collection) ? parsed.collection : [],
+    unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
+      ? parsed.unlockedBlueprints
+      : ['bp_gun_vt43'],
+    craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : [],
+    bunker: Array.isArray(parsed.bunker) ? parsed.bunker : [],
+    shuffleCount: Math.max(0, Number(parsed.shuffleCount) || 0)
+  };
+}
+
+async function saveToCloudOrLocal(key, jsonString) {
+  if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment) {
+    if (!isSaveLoaded) return false;
+    await vkBridge.send('VKWebAppStorageSet', {
+      key: key,
+      value: jsonString
+    });
+    localStorage.setItem(key, jsonString);
+    return true;
+  }
+
+  localStorage.setItem(key, jsonString);
+  return true;
+}
+
+async function loadGame() {
+  isSaveLoaded = false;
+  setEnterGateState('loading', '⏳ Синхронизация с облаком ВК...');
+
+  try {
+    if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment) {
+      const response = await vkBridge.send('VKWebAppStorageGet', {
+        keys: [STORAGE_KEY]
+      });
+
+      if (!response || !Array.isArray(response.keys)) {
+        throw new Error('Некорректный ответ VKWebAppStorageGet');
+      }
+
+      const entry = response.keys.find(item => item.key === STORAGE_KEY) || response.keys[0];
+      const cloudValue = entry && typeof entry.value === 'string' ? entry.value.trim() : '';
+
+      if (cloudValue !== '') {
+        applyParsedSave(JSON.parse(cloudValue));
+        localStorage.setItem(STORAGE_KEY, cloudValue);
+        if (typeof updateDebugSaveSize === 'function') {
+          updateDebugSaveSize(cloudValue);
+        }
+        isSaveLoaded = true;
+        setEnterGateState('ready', '☁️ Данные синхронизированы');
+      } else {
+        resetGameStateToDefault();
+        isSaveLoaded = true;
+        gameState.lastSaveTime = Date.now();
+        const { mergeBoard, ...cloudData } = gameState;
+        const initialJson = JSON.stringify(cloudData);
+        await saveToCloudOrLocal(STORAGE_KEY, initialJson);
+        if (typeof updateDebugSaveSize === 'function') {
+          updateDebugSaveSize(initialJson);
+        }
+        setEnterGateState('ready', '☁️ Облако пусто — создан новый бункер');
+      }
+    } else {
+      const localValue = localStorage.getItem(STORAGE_KEY);
+      if (localValue) {
+        applyParsedSave(JSON.parse(localValue));
+        if (typeof updateDebugSaveSize === 'function') {
+          updateDebugSaveSize(localValue);
+        }
+      } else {
+        resetGameStateToDefault();
+      }
+      isSaveLoaded = true;
+      setEnterGateState('ready', '📱 Локальный режим готов');
+    }
+
+    updateUI();
+    return true;
+  } catch (e) {
+    console.error('Ошибка синхронизации с облаком:', e);
+    isSaveLoaded = false;
+    setEnterGateState('error', '⚠️ Нет связи с облаком. Вход заблокирован.');
+    return false;
+  }
+}
+
 
 let saveTimeout = null;
 
 function flushSaveGame() {
+  if (!isSaveLoaded) return;
   clearTimeout(saveTimeout);
   saveTimeout = null;
 

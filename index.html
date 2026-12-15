@@ -15,9 +15,11 @@
       <h1>Бункер и Краски</h1>
       <p id="playerGreeting">Загрузка профиля...</p>
       <button id="startGameBtn" class="btn-primary" disabled>Загрузка данных...</button>
+      <button id="retrySyncBtn" type="button" class="btn-reset hidden">Повторить синхронизацию</button>
       <button id="resetProgressBtn" class="btn-reset">Сбросить прогресс</button>
     </div>
   </section>
+
 
   <!-- 2. ОСНОВНОЙ ИГРОВОЙ ЭКРАН -->
   <div id="gameContainer" class="hidden">
@@ -172,15 +174,15 @@
   </div>
 
   <script src="js/ui_modal.js"></script>
-  <script src="js/vk.js"></script>
-  <script src="js/state.js"></script>
+  <script src="js/vk.js?v=0.002"></script>
+  <script src="js/state.js?v=0.002"></script>
   <script src="js/blueprints_db.js"></script>
   <script src="js/shop_work.js"></script>
-  <script src="js/coloring.js?v=0.036"></script>
+  <script src="js/coloring.js?v=0.037"></script>
   <script src="js/base.js"></script>
   <script src="js/collection.js"></script>
   <script src="js/storage.js"></script>
-  <script src="js/merge_game.js?v=0.001"></script>
+  <script src="js/merge_game.js?v=0.002"></script>
   <script src="js/main.js"></script>
 
     <!-- Официальный SDK ВКонтакте -->
@@ -198,20 +200,9 @@
         if (typeof renderStorage === 'function') renderStorage();
         if (typeof initMergeGame === 'function') initMergeGame();
       }
-        const startBtn = document.getElementById('startGameBtn');
-        if (startBtn) {
-          startBtn.disabled = false;
-          startBtn.textContent = 'Войти в бункер';
-        }
-
     };
     s.onerror = async () => {
       await loadGame();
-      const startBtn = document.getElementById('startGameBtn');
-      if (startBtn) {
-        startBtn.disabled = false;
-        startBtn.textContent = 'Войти в бункер';
-      }
       if (typeof renderStorage === 'function') renderStorage();
     };
     document.head.appendChild(s);
