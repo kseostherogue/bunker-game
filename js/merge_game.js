@@ -544,35 +544,18 @@ function updateMergeActionButtons() {
   }
 }
 
-
-function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
-  const plainText = message.replace(/\n/g, '\n');
-
+async function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
   if (typeof showGameConfirm === 'function') {
-    showGameConfirm(icon, title, plainText, confirmLabel, onConfirm);
+    const confirmed = await showGameConfirm(icon, title, message, confirmLabel);
+    if (confirmed) {
+      onConfirm();
+    }
     return;
   }
-
-  if (window.confirm(`${title}\n\n${plainText}`)) {
+  if (window.confirm(`${title}\n\n${message}`)) {
     onConfirm();
   }
 }
-// async function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
-//   if (typeof showGameConfirm === 'function') {
-//     const confirmed = await showGameConfirm(icon, title, message, confirmLabel);
-//     if (confirmed) {
-//       onConfirm();
-//     }
-//     return;
-//   }
-
-//   if (window.confirm(`${title}\n\n${message}`)) {
-//     onConfirm();
-//   }
-// }
-
-
-
 
 function executeShuffleMergeBoard(cost) {
   if (isMergingAnim) return;
