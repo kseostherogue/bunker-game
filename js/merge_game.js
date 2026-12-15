@@ -224,19 +224,6 @@ function collectSpecialDocToStorage(r, c, docKey) {
   }
 }
 
-function initMergeGame() {
-  const totalCells = MERGE_COLS * MERGE_ROWS;
-  const localBoard = loadMergeBoardLocal();
-
-  if (localBoard && localBoard.length === totalCells) {
-    gameState.mergeBoard = localBoard;
-  } else {
-    gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc(false));
-    saveMergeBoardLocal();
-  }
-  renderMergeBoard();
-}
-
 document.addEventListener('DOMContentLoaded', () => {
   initMergeGame();
 
@@ -292,15 +279,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
-
-function initMergeGame() {
-  const totalCells = MERGE_COLS * MERGE_ROWS;
-  if (!Array.isArray(gameState.mergeBoard) || gameState.mergeBoard.length !== totalCells) {
-    gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc());
-    saveGame();
-  }
-  renderMergeBoard();
-}
 
 function getCell(r, c) {
   return gameState.mergeBoard[r * MERGE_COLS + c];
@@ -548,18 +526,34 @@ function updateMergeActionButtons() {
   }
 }
 
-function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
-  const plainText = message.replace(/\n/g, '\n');
+// function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
+//   const plainText = message.replace(/\n/g, '\n');
 
+//   if (typeof showGameConfirm === 'function') {
+//     showGameConfirm(icon, title, plainText, confirmLabel, onConfirm);
+//     return;
+//   }
+
+//   if (window.confirm(`${title}\n\n${plainText}`)) {
+//     onConfirm();
+//   }
+// }
+async function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
   if (typeof showGameConfirm === 'function') {
-    showGameConfirm(icon, title, plainText, confirmLabel, onConfirm);
+    const confirmed = await showGameConfirm(icon, title, message, confirmLabel);
+    if (confirmed) {
+      onConfirm();
+    }
     return;
   }
 
-  if (window.confirm(`${title}\n\n${plainText}`)) {
+  if (window.confirm(`${title}\n\n${message}`)) {
     onConfirm();
   }
 }
+
+
+
 
 function executeShuffleMergeBoard(cost) {
   if (isMergingAnim) return;
