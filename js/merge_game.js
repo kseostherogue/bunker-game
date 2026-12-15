@@ -5,8 +5,8 @@ const MINIGAME_SPRITE_FRAMES = 20;
 const EXTRA_SPRITE_FRAMES = {
   lenin: 15,
   potato: 16,
-  letter: 17,
-  trash: 18,
+  trash: 17,
+  letter: 18,
   weight: 19
 };
 
@@ -532,41 +532,44 @@ function updateMergeActionButtons() {
   const shuffleBtn = document.getElementById('shuffleMergeBtn');
   if (shuffleBtn) {
     shuffleBtn.textContent = `🔀 ${shuffleCost} 💰`;
-    shuffleBtn.disabled = credits < shuffleCost;
+    shuffleBtn.disabled = false;
+    shuffleBtn.classList.toggle('is-disabled', credits < shuffleCost);
   }
 
   const burnBtn = document.getElementById('burnMergeBtn');
   if (burnBtn) {
     burnBtn.textContent = `🔥 ${BURN_FUEL_COST} ⛽`;
-    burnBtn.disabled = fuel < BURN_FUEL_COST;
+    burnBtn.disabled = false;
+    burnBtn.classList.toggle('is-disabled', fuel < BURN_FUEL_COST);
   }
 }
 
-// function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
-//   const plainText = message.replace(/\n/g, '\n');
 
-//   if (typeof showGameConfirm === 'function') {
-//     showGameConfirm(icon, title, plainText, confirmLabel, onConfirm);
-//     return;
-//   }
+function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
+  const plainText = message.replace(/\n/g, '\n');
 
-//   if (window.confirm(`${title}\n\n${plainText}`)) {
-//     onConfirm();
-//   }
-// }
-async function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
   if (typeof showGameConfirm === 'function') {
-    const confirmed = await showGameConfirm(icon, title, message, confirmLabel);
-    if (confirmed) {
-      onConfirm();
-    }
+    showGameConfirm(icon, title, plainText, confirmLabel, onConfirm);
     return;
   }
 
-  if (window.confirm(`${title}\n\n${message}`)) {
+  if (window.confirm(`${title}\n\n${plainText}`)) {
     onConfirm();
   }
 }
+// async function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
+//   if (typeof showGameConfirm === 'function') {
+//     const confirmed = await showGameConfirm(icon, title, message, confirmLabel);
+//     if (confirmed) {
+//       onConfirm();
+//     }
+//     return;
+//   }
+
+//   if (window.confirm(`${title}\n\n${message}`)) {
+//     onConfirm();
+//   }
+// }
 
 
 

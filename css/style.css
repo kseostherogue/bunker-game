@@ -34,6 +34,7 @@ html, body {
   max-width: 400px;
   width: 100%;
   box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  margin: auto;
 }
 
 .welcome-box h1 {
@@ -86,11 +87,12 @@ html, body {
 
 .skills-bar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 20px;
+  gap: 6px 10px;
   background: #252730;
-  padding: 6px;
-  font-size: 12px;
+  padding: 6px 8px;
+  font-size: 11px;
   color: #bbb;
 }
 
@@ -128,29 +130,24 @@ html, body {
   border-top: 1px solid #333;
 }
 
-.nav-btn {
-  flex: 1;
-  padding: 14px 8px;
-  background: none;
-  border: none;
-  color: #888;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
 .nav-btn.active {
   color: #ffca3a;
   background: #252730;
 }
 /* Компактные кнопки навигации для 5 вкладок */
 .nav-btn {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   padding: 10px 4px;
+  background: none;
+  border: none;
+  color: #888;
   font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
 }
 
 .nav-btn span {
@@ -303,6 +300,8 @@ html, body {
   overflow: hidden;
   box-shadow: 0 4px 15px rgba(0,0,0,0.4);
   touch-action: none;
+  transform-origin: center center;
+  transition: transform 0.05s linear;
 }
 
 .canvas-wrapper canvas {
@@ -312,6 +311,7 @@ html, body {
   width: 100%;
   height: 100%;
 }
+
 
 #lineCanvas {
   pointer-events: none; /* Пропускаем нажатия сквозь слой контуров */
@@ -550,10 +550,6 @@ html, body {
   touch-action: none;
 }
 
-.canvas-wrapper {
-  transform-origin: center center;
-  transition: transform 0.05s linear;
-}
 .btn-demolish {
   position: absolute;
   top: 4px;
@@ -681,10 +677,8 @@ html, body {
   background: #15161a;
   padding: 5px;
   border-radius: 8px;
+  position: relative;
 }
-
-
-
 
 .merge-cell {
   background: #252730;
@@ -717,10 +711,6 @@ html, body {
   margin-top: 1px;
 }
 
-@keyframes pulseDoc {
-  0%, 100% { box-shadow: 0 0 4px rgba(138, 201, 38, 0.4); }
-  50% { box-shadow: 0 0 10px rgba(138, 201, 38, 0.9); }
-}
 .merge-cell.loot-crate {
   border-color: #ff924c;
   box-shadow: inset 0 0 0 1px #ff924c, 0 0 6px rgba(255, 146, 76, 0.4);
@@ -821,13 +811,6 @@ html, body {
 }
 /* Адаптация для широких экранов ПК */
 @media (min-width: 768px) {
-  .bunker-grid {
-    grid-template-columns: repeat(4, 1fr); /* 4 колонки в ряд вместо 3 */
-    max-width: 900px;
-    margin: 0 auto;
-    width: 100%;
-  }
-
   .cards-grid {
     grid-template-columns: repeat(4, 1fr); /* 4 карточки в ряд в Магазине и Складе */
     max-width: 1000px;
@@ -841,10 +824,6 @@ html, body {
     margin-right: auto;
     width: 100%;
   }
-}
-/* Убедитесь, что у .merge-grid задано position: relative для позиционирования вспышек */
-.merge-grid {
-  position: relative;
 }
 
 .merge-fx-overlay {
@@ -904,5 +883,38 @@ html, body {
 
 .modal-actions-row button {
   flex: 1;
-  max-width: 140px;
+  max-width: 155px;
+  min-height: 38px;
+  padding: 2px 6px;
+  background-color: transparent;
+  border-style: solid;
+  border-width: 12px;
+  border-image-slice: 12 fill;
+  border-image-repeat: round;
+  color: #f0f0f5;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Кнопка подтверждения ("Так точно!", "Перемешать (...)", "Сжечь (...)") */
+.modal-actions-row button:first-child {
+  border-image-source: url('../img/ui_btn_confirm_9slice.png');
+}
+
+/* Кнопка отмены ("Отмена") */
+.modal-actions-row button:nth-child(2) {
+  border-image-source: url('../img/ui_btn_cancel_9slice.png');
+}
+
+.modal-actions-row button:active {
+  transform: translateY(1px);
+  filter: brightness(0.9);
+}
+
+.btn-small.is-disabled {
+  opacity: 0.5;
+}
+.merge-cell.trash-cell {
+  cursor: default;
+  filter: saturate(0.75) brightness(0.9);
 }

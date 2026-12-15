@@ -146,7 +146,7 @@ function openLeninVolumeFromStorage() {
 
   const skillPool = Array.of(
     { key: 'intelligence', label: 'Интеллект' },
-    { key: 'charisma', label: 'Харизма' },
+    { key: 'charisma', label: 'Скорость' },
     { key: 'luck', label: 'Удача' }
   );
   const picked = skillPool[Math.floor(Math.random() * skillPool.length)];
@@ -269,7 +269,7 @@ function renderStorage() {
       key: 'leninVol',
       frameIdx: 15,
       title: 'Том трудов Ленина',
-      desc: 'Повышает Инт, Хар или Удачу на +1. Место не занимает.',
+      desc: 'Повышает Инт, Скор или Удачу на +1. Место не занимает.',
       onOpen: openLeninVolumeFromStorage
     }
   );
