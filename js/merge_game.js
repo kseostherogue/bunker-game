@@ -267,31 +267,32 @@ function updateChangedCells() {
         cellEl.classList.add('anim-fall');
       }
 
-      const sprite = cellEl.querySelector('.merge-sprite');
-    }
-    const crateTier = getCrateTierByCode(lvl);
-    if (crateTier > 0) {
-    const def = CRATE_DEFS[crateTier];
-    cellEl.classList.add('loot-crate');
-    cellEl.title = `${def.name} (нажмите, чтобы забрать на склад)`;
-    if (sprite) {
-        sprite.classList.add('crate-sprite');
-        sprite.style.backgroundImage = "url('img/ui_box_icon.png')";
-        sprite.style.backgroundSize = '500% 100%';
-        sprite.style.backgroundPosition = `${def.frameIdx * 25}% 0`;
-    }
-    } else {
-    const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
-    const posPercent = (lvl - 1) * 10;
-    cellEl.title = `${doc.name} (Ур. ${lvl})`;
-    if (sprite) {
-        sprite.classList.remove('crate-sprite');
-        sprite.style.backgroundImage = '';
-        sprite.style.backgroundSize = '';
-        sprite.style.backgroundPosition = `${posPercent}% 0`;
-    }
+        const sprite = cellEl.querySelector('.merge-sprite');
+        const crateTier = getCrateTierByCode(lvl);
+        if (crateTier > 0) {
+        const def = CRATE_DEFS[crateTier];
+        cellEl.classList.add('loot-crate');
+        cellEl.title = `${def.name} (нажмите, чтобы забрать на склад)`;
+        if (sprite) {
+            sprite.classList.add('crate-sprite');
+            sprite.style.backgroundImage = "url('img/ui_box_icon.png')";
+            sprite.style.backgroundSize = '500% 100%';
+            sprite.style.backgroundPosition = `${def.frameIdx * 25}% 0`;
+        }
+        } else {
+            const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
+            const posPercent = (lvl - 1) * 10;
+            cellEl.title = `${doc.name} (Ур. ${lvl})`;
+            if (sprite) {
+                sprite.classList.remove('crate-sprite');
+                sprite.style.backgroundImage = '';
+                sprite.style.backgroundSize = '';
+                sprite.style.backgroundPosition = `${posPercent}% 0`;
+            }
+        }
     }
   }
+
 
   lastMergedCell = null;
   fallingCellsSet.clear();
