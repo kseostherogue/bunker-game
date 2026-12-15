@@ -24,13 +24,13 @@ const defaultState = {
     polymers: 0,   // Полимеры
     rareEarth: 0   // Редкоземы
   },
-  mergeBoard: [],
   unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: [],
   unlockedPictures: ['pic_c0001'], // Изначально открыта 1 раскраска
   collection: [], // Купленные и заработанные карточки
   lastAdWatchTime: 0, // Метка времени последней рекламы
+  shuffleCount: 0,    // Число нажатий на перемешивание до сброса
   lastSaveTime: Date.now()
 };
 
@@ -59,7 +59,6 @@ async function loadGame() {
         items: { ...defaultState.items, ...(parsed.items || {}) },
         unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints) ? parsed.unlockedBlueprints : ['bp_gun_vt43'],
         craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : [],                   // Собранные орудия и модули на складе
-        mergeBoard: Array.isArray(parsed.mergeBoard) ? parsed.mergeBoard : [],
         bunker: Array.isArray(parsed.bunker) ? parsed.bunker : []
       };
     } catch (e) {
@@ -72,14 +71,23 @@ async function loadGame() {
 }
 
 
-// Сохранение прогресса в облако ВК и локально
+let saveTimeout = null;
+
 function saveGame() {
   gameState.lastSaveTime = Date.now();
-  const jsonString = JSON.stringify(gameState);
-  updateDebugSaveSize(jsonString);
-  saveToCloudOrLocal(STORAGE_KEY, jsonString);
   updateUI();
+
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => {
+    const { mergeBoard, ...cloudData } = gameState;
+    const jsonString = JSON.stringify(cloudData);
+    if (typeof updateDebugSaveSize === 'function') {
+      updateDebugSaveSize(jsonString);
+    }
+    saveToCloudOrLocal(STORAGE_KEY, jsonString);
+  }, 1500);
 }
+
 
 
 
@@ -200,6 +208,7 @@ function updateUI() {
   document.getElementById('uiInt').textContent = gameState.skills.intelligence;
   document.getElementById('uiCha').textContent = gameState.skills.charisma;
   document.getElementById('uiLuck').textContent = gameState.skills.luck;
+  updateMergeActionButtons();
 }
 // Подсчет и отображение точного размера сохранения в байтах
 function updateDebugSaveSize(jsonString) {
@@ -214,4 +223,74 @@ function updateDebugSaveSize(jsonString) {
   if (bytes > 3800) el.classList.add('danger');
   else if (bytes > 3000) el.classList.add('warning');
 }
+const SHUFFLE_BASE_COST = 100;
+const BURN_FUEL_COST = 10;
 
+function getShuffleCost() {
+  const count = Number(gameState.shuffleCount) || 0;
+  return SHUFFLE_BASE_COST * Math.pow(2, count);
+}
+
+function updateMergeActionButtons() {
+  const shuffleBtn = document.getElementById('shuffleMergeBtn');
+  if (shuffleBtn) {
+    shuffleBtn.textContent = `Перемешать (${getShuffleCost()})`;
+  }
+
+  const burnBtn = document.getElementById('burnMergeBtn');
+  if (burnBtn) {
+    burnBtn.textContent = `Сжечь (${BURN_FUEL_COST} топлива)`;
+  }
+}
+
+function shuffleMergeBoard() {
+  if (isMergingAnim) return;
+  if (!gameState.resources) return;
+
+  const cost = getShuffleCost();
+  if ((gameState.resources.credits || 0) < cost) {
+    return;
+  }
+
+  gameState.resources.credits -= cost;
+  gameState.shuffleCount = (Number(gameState.shuffleCount) || 0) + 1;
+
+  for (let i = gameState.mergeBoard.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [gameState.mergeBoard[i], gameState.mergeBoard[j]] = [
+      gameState.mergeBoard[j],
+      gameState.mergeBoard[i]
+    ];
+  }
+
+  selectedMergeCell = null;
+  saveMergeBoardLocal();
+  saveGame();
+  updateChangedCells();
+  updateMergeActionButtons();
+  updateUI();
+}
+
+function burnMergeBoard() {
+  if (isMergingAnim) return;
+  if (!gameState.resources) return;
+
+  if ((gameState.resources.fuel || 0) < BURN_FUEL_COST) {
+    return;
+  }
+
+  gameState.resources.fuel -= BURN_FUEL_COST;
+  gameState.shuffleCount = 0;
+
+  for (let i = 0; i < gameState.mergeBoard.length; i++) {
+    gameState.mergeBoard[i] = 0;
+  }
+
+  selectedMergeCell = null;
+  applyGravityAndRefill();
+  saveMergeBoardLocal();
+  saveGame();
+  updateChangedCells();
+  updateMergeActionButtons();
+  updateUI();
+}

@@ -885,7 +885,7 @@ html, body {
   border-width: 32px;
   border-image-source: url('../img/ui_frame_9slice.png');
   border-image-slice: 32 fill;
-  border-image-repeat: stretch;
+  border-image-repeat: round;
 
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.9);
   animation: modalPopIn 0.22s ease-out;

@@ -19,6 +19,39 @@ let selectedMergeCell = null;
 let lastMergedCell = null;
 let fallingCellsSet = new Set();
 
+const MERGE_LOCAL_KEY = 'bunker_merge_board_v1';
+
+function saveMergeBoardLocal() {
+  try {
+    localStorage.setItem(MERGE_LOCAL_KEY, JSON.stringify(gameState.mergeBoard));
+  } catch (e) {
+    console.error('Ошибка локального сохранения поля:', e);
+  }
+}
+
+function loadMergeBoardLocal() {
+  try {
+    const raw = localStorage.getItem(MERGE_LOCAL_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function initMergeGame() {
+  const totalCells = MERGE_COLS * MERGE_ROWS;
+  const localBoard = loadMergeBoardLocal();
+
+  if (localBoard && localBoard.length === totalCells) {
+    gameState.mergeBoard = localBoard;
+  } else {
+    gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc());
+    saveMergeBoardLocal();
+  }
+  renderMergeBoard();
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   initMergeGame();
@@ -255,6 +288,7 @@ function handleMergeClick(r, c) {
 
 
       applyGravityAndRefill(r, c);
+      saveMergeBoardLocal();
 
       // 2. Обновляем только изменившиеся ячейки без полного пересоздания всей сетки 8x12
       updateChangedCells();
@@ -295,7 +329,9 @@ function handleMergeClick(r, c) {
       srcCell.classList.add('anim-shake');
       setTimeout(() => srcCell.classList.remove('anim-shake'), 300);
     }
-
+    // Снимаем выделение с клетки сразу при неудачной попытке
+    selectedMergeCell = null;
+    updateSelectionVisuals();
     // Короткая двойная виброотдача ошибки в ВК
     if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
       vkBridge.send('VKWebAppTapticNotificationOccurred', { type: 'error' }).catch(() => {});
@@ -351,6 +387,7 @@ function activateTechDoc(r, c) {
   setCell(r, c, 0);
   selectedMergeCell = null;
   applyGravityAndRefill();
+  saveMergeBoardLocal();
 
   // Собираем пул всех еще не открытых наград (чертежи, раскраски, карточки)
   const rewardsPool = [];
@@ -412,6 +449,7 @@ function shuffleMergeBoard() {
     [gameState.mergeBoard[i], gameState.mergeBoard[j]] = [gameState.mergeBoard[j], gameState.mergeBoard[i]];
   }
   selectedMergeCell = null;
+  saveMergeBoardLocal();
   saveGame();
   updateChangedCells();
 }
@@ -438,6 +476,7 @@ function openLootCrate(r, c) {
   setCell(r, c, 0);
   selectedMergeCell = null;
   applyGravityAndRefill();
+  saveMergeBoardLocal();
   saveGame();
   updateChangedCells();
 
