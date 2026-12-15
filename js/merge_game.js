@@ -268,16 +268,6 @@ function updateChangedCells() {
       }
 
       const sprite = cellEl.querySelector('.merge-sprite');
-      if (lvl === CRATE_CODE) {
-        cellEl.classList.add('loot-crate');
-        cellEl.title = 'Ящик снабжения (нажмите, чтобы открыть)';
-        if (sprite) sprite.style.backgroundPosition = '100% 0';
-      } else {
-        const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
-        const posPercent = (lvl - 1) * 10;
-        cellEl.title = `${doc.name} (Ур. ${lvl})`;
-        if (sprite) sprite.style.backgroundPosition = `${posPercent}% 0`;
-      }
     }
     const crateTier = getCrateTierByCode(lvl);
     if (crateTier > 0) {
@@ -319,8 +309,9 @@ function handleMergeClick(r, c) {
     return;
   }
 
-  if (lvl === CRATE_CODE) {
-    openLootCrate(r, c);
+  const crateTier = getCrateTierByCode(lvl);
+  if (crateTier > 0) {
+    collectLootCrate(r, c, crateTier);
     return;
   }
 
@@ -415,11 +406,6 @@ function handleMergeClick(r, c) {
     // Если нажали на дальнюю ячейку (не соседнюю) — просто переносим выделение на неё
     selectedMergeCell = { r, c };
     updateSelectionVisuals();
-  }
-  const crateTier = getCrateTierByCode(lvl);
-  if (crateTier > 0) {
-    collectLootCrate(r, c, crateTier);
-    return;
   }
 }
 
@@ -584,26 +570,6 @@ function burnMergeBoard() {
   updateChangedCells();
   addResource('fuel', -BURN_FUEL_COST);
 }
-
-  // Выбираем случайный базовый ресурс и количество от 1 до 3
-  const resKey = CRATE_LOOT_POOL[Math.floor(Math.random() * CRATE_LOOT_POOL.length)];
-  const amount = Math.floor(Math.random() * 3) + 1;
-
-  if (typeof addItem === 'function') {
-    addItem(resKey, amount);
-  }
-
-  const resName = (typeof RESOURCE_NAMES !== 'undefined' && RESOURCE_NAMES[resKey]) ? RESOURCE_NAMES[resKey] : resKey;
-
-  // Убираем открытый ящик, запускаем гравитацию и сохраняем
-  setCell(r, c, 0);
-  selectedMergeCell = null;
-  applyGravityAndRefill();
-  saveMergeBoardLocal();
-  saveGame();
-  updateChangedCells();
-
-  alert(`📦 Ящик вскрыт!\nПолучено на склад: ${resName} (+${amount} шт.)`);
 // Мгновенно переключает рамку выделения без перерисовки всей сетки 8x12
 function updateSelectionVisuals() {
   const grid = document.getElementById('mergeGrid');
