@@ -280,9 +280,25 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-function getCell(r, c) {
-  return gameState.mergeBoard[r * MERGE_COLS + c];
+function ensureMergeBoard() {
+  const totalCells = MERGE_COLS * MERGE_ROWS;
+  if (!Array.isArray(gameState.mergeBoard) || gameState.mergeBoard.length !== totalCells) {
+    const localBoard = loadMergeBoardLocal();
+    if (localBoard && localBoard.length === totalCells) {
+      gameState.mergeBoard = localBoard;
+    } else {
+      gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc(false));
+      saveMergeBoardLocal();
+    }
+  }
+  return gameState.mergeBoard;
 }
+
+function getCell(r, c) {
+  const board = ensureMergeBoard();
+  return board[r * MERGE_COLS + c];
+}
+
 
 function setCell(r, c, val) {
   gameState.mergeBoard[r * MERGE_COLS + c] = val;
@@ -617,7 +633,7 @@ function executeBurnMergeBoard() {
   }
 
   gameState.shuffleCount = 0;
-
+  const board = ensureMergeBoard();
   for (let i = 0; i < gameState.mergeBoard.length; i++) {
     gameState.mergeBoard[i] = 0;
   }

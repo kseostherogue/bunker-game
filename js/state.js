@@ -85,7 +85,11 @@ function setEnterGateState(state, message) {
 }
 
 function resetGameStateToDefault() {
+  const prevBoard = Array.isArray(gameState?.mergeBoard) ? gameState.mergeBoard : null;
   gameState = JSON.parse(JSON.stringify(defaultState));
+  if (prevBoard) {
+    gameState.mergeBoard = prevBoard;
+  }
   gameState.lastSaveTime = 0;
   if (typeof vkPlayerName !== 'undefined' && vkPlayerName) {
     gameState.playerName = vkPlayerName;
@@ -93,6 +97,7 @@ function resetGameStateToDefault() {
 }
 
 function applyParsedSave(parsed) {
+  const prevBoard = Array.isArray(gameState?.mergeBoard) ? gameState.mergeBoard : null;
   gameState = {
     ...defaultState,
     ...parsed,
@@ -107,20 +112,23 @@ function applyParsedSave(parsed) {
     docs: { ...defaultState.docs, ...(parsed.docs || {}) },
     unlockedPictures: Array.isArray(parsed.unlockedPictures)
       ? parsed.unlockedPictures
-      : ['pic_c0001'],
-    collection: Array.isArray(parsed.collection) ? parsed.collection : [],
+      : Array.of('pic_c0001'),
+    collection: Array.isArray(parsed.collection) ? parsed.collection : Array.of(),
     unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
       ? parsed.unlockedBlueprints
-      : ['bp_gun_vt43'],
-    craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : [],
+      : Array.of('bp_gun_vt43'),
+    craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : Array.of(),
     bunker:
       Array.isArray(parsed.bunker) && parsed.bunker.length > 0
         ? parsed.bunker
         : JSON.parse(JSON.stringify(defaultState.bunker)),
-
     shuffleCount: Math.max(0, Number(parsed.shuffleCount) || 0)
   };
+  if (prevBoard) {
+    gameState.mergeBoard = prevBoard;
+  }
 }
+
 
 async function saveToCloudOrLocal(key, jsonString) {
   if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment) {
