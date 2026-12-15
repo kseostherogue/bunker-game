@@ -27,10 +27,10 @@ const defaultState = {
   unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: [],
-  unlockedPictures: ['pic_c0001'], // Изначально открыта 1 раскраска
-  collection: [], // Купленные и заработанные карточки
-  lastAdWatchTime: 0, // Метка времени последней рекламы
-  shuffleCount: 0,    // Число нажатий на перемешивание до сброса
+  unlockedPictures: ['pic_c0001'],     // Изначально открыта 1 раскраска
+  collection: [],                      // Купленные и заработанные карточки
+  lastAdWatchTime: 0,                  // Метка времени последней рекламы
+  shuffleCount: 0,                     // Число нажатий на перемешивание до сброса
   lastSaveTime: Date.now()
 };
 
@@ -45,21 +45,31 @@ function getNextLevelXp(level) {
 async function loadGame() {
   const saved = await loadFromCloudOrLocal(STORAGE_KEY);
   if (saved) {
-    updateDebugSaveSize(saved);
+    if (typeof updateDebugSaveSize === 'function') {
+      updateDebugSaveSize(saved);
+    }
     try {
       const parsed = JSON.parse(saved);
       gameState = {
         ...defaultState,
         ...parsed,
-        playerName: (typeof vkPlayerName !== 'undefined' && vkPlayerName !== 'Выживший') ? vkPlayerName : (parsed.playerName || defaultState.playerName),
+        playerName:
+          typeof vkPlayerName !== 'undefined' && vkPlayerName !== 'Выживший'
+            ? vkPlayerName
+            : parsed.playerName || defaultState.playerName,
         resources: { ...defaultState.resources, ...(parsed.resources || {}) },
         skills: { ...defaultState.skills, ...(parsed.skills || {}) },
-        unlockedPictures: Array.isArray(parsed.unlockedPictures) ? parsed.unlockedPictures : ['pic_c0001'],
-        collection: Array.isArray(parsed.collection) ? parsed.collection : [],
         items: { ...defaultState.items, ...(parsed.items || {}) },
-        unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints) ? parsed.unlockedBlueprints : ['bp_gun_vt43'],
-        craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : [],                   // Собранные орудия и модули на складе
-        bunker: Array.isArray(parsed.bunker) ? parsed.bunker : []
+        unlockedPictures: Array.isArray(parsed.unlockedPictures)
+          ? parsed.unlockedPictures
+          : ['pic_c0001'],
+        collection: Array.isArray(parsed.collection) ? parsed.collection : [],
+        unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
+          ? parsed.unlockedBlueprints
+          : ['bp_gun_vt43'],
+        craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : [],
+        bunker: Array.isArray(parsed.bunker) ? parsed.bunker : [],
+        shuffleCount: Math.max(0, Number(parsed.shuffleCount) || 0)
       };
     } catch (e) {
       console.error('Ошибка чтения сохранения:', e);
@@ -70,32 +80,39 @@ async function loadGame() {
   updateUI();
 }
 
-
 let saveTimeout = null;
+
+function flushSaveGame() {
+  clearTimeout(saveTimeout);
+  saveTimeout = null;
+
+  const { mergeBoard, ...cloudData } = gameState;
+  const jsonString = JSON.stringify(cloudData);
+  if (typeof updateDebugSaveSize === 'function') {
+    updateDebugSaveSize(jsonString);
+  }
+  saveToCloudOrLocal(STORAGE_KEY, jsonString);
+}
 
 function saveGame() {
   gameState.lastSaveTime = Date.now();
   updateUI();
 
   clearTimeout(saveTimeout);
-  saveTimeout = setTimeout(() => {
-    const { mergeBoard, ...cloudData } = gameState;
-    const jsonString = JSON.stringify(cloudData);
-    if (typeof updateDebugSaveSize === 'function') {
-      updateDebugSaveSize(jsonString);
-    }
-    saveToCloudOrLocal(STORAGE_KEY, jsonString);
-  }, 1500);
+  saveTimeout = setTimeout(flushSaveGame, 1500);
 }
 
-
-
+window.addEventListener('pagehide', () => {
+  if (saveTimeout !== null) {
+    flushSaveGame();
+  }
+});
 
 // Начисление опыта и проверка повышения уровня
 function addXp(amount) {
   gameState.xp += amount;
   let nextXp = getNextLevelXp(gameState.level);
-  
+
   while (gameState.xp >= nextXp) {
     gameState.xp -= nextXp;
     gameState.level += 1;
@@ -112,6 +129,7 @@ function addResource(type, amount) {
     saveGame();
   }
 }
+
 // Считает общее количество всех предметов на складе
 function getStorageUsed() {
   if (!gameState.items) return 0;
@@ -134,8 +152,6 @@ function addItem(itemKey, amount = 1) {
   if (typeof renderStorage === 'function') renderStorage();
   return true;
 }
-
-
 
 // Максимальная вместимость склада (база 10 + 10 * 1.75^(ур-1) за каждый Склад)
 function getStorageCapacity() {
@@ -178,16 +194,16 @@ function getPowerCapacity() {
   return maxPower;
 }
 
-
 // Обновление цифр на экране
 function updateUI() {
   document.getElementById('playerGreeting').textContent = `Добро пожаловать, ${gameState.playerName}! (Уровень ${gameState.level})`;
   document.getElementById('uiLevel').textContent = gameState.level;
   document.getElementById('uiXp').textContent = gameState.xp;
   document.getElementById('uiNextXp').textContent = getNextLevelXp(gameState.level);
-  
+
   document.getElementById('uiCredits').textContent = gameState.resources.credits;
   document.getElementById('uiFuel').textContent = gameState.resources.fuel;
+
   const usedEl = document.getElementById('uiStorageUsed');
   const maxEl = document.getElementById('uiStorageMax');
   if (usedEl && maxEl) {
@@ -204,12 +220,15 @@ function updateUI() {
     powerMaxEl.textContent = maxPower;
   }
 
-
   document.getElementById('uiInt').textContent = gameState.skills.intelligence;
   document.getElementById('uiCha').textContent = gameState.skills.charisma;
   document.getElementById('uiLuck').textContent = gameState.skills.luck;
-  updateMergeActionButtons();
+
+  if (typeof updateMergeActionButtons === 'function') {
+    updateMergeActionButtons();
+  }
 }
+
 // Подсчет и отображение точного размера сохранения в байтах
 function updateDebugSaveSize(jsonString) {
   const el = document.getElementById('debugSaveSize');
@@ -222,75 +241,4 @@ function updateDebugSaveSize(jsonString) {
   el.classList.remove('warning', 'danger');
   if (bytes > 3800) el.classList.add('danger');
   else if (bytes > 3000) el.classList.add('warning');
-}
-const SHUFFLE_BASE_COST = 100;
-const BURN_FUEL_COST = 10;
-
-function getShuffleCost() {
-  const count = Number(gameState.shuffleCount) || 0;
-  return SHUFFLE_BASE_COST * Math.pow(2, count);
-}
-
-function updateMergeActionButtons() {
-  const shuffleBtn = document.getElementById('shuffleMergeBtn');
-  if (shuffleBtn) {
-    shuffleBtn.textContent = `Перемешать (${getShuffleCost()})`;
-  }
-
-  const burnBtn = document.getElementById('burnMergeBtn');
-  if (burnBtn) {
-    burnBtn.textContent = `Сжечь (${BURN_FUEL_COST} топлива)`;
-  }
-}
-
-function shuffleMergeBoard() {
-  if (isMergingAnim) return;
-  if (!gameState.resources) return;
-
-  const cost = getShuffleCost();
-  if ((gameState.resources.credits || 0) < cost) {
-    return;
-  }
-
-  gameState.resources.credits -= cost;
-  gameState.shuffleCount = (Number(gameState.shuffleCount) || 0) + 1;
-
-  for (let i = gameState.mergeBoard.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [gameState.mergeBoard[i], gameState.mergeBoard[j]] = [
-      gameState.mergeBoard[j],
-      gameState.mergeBoard[i]
-    ];
-  }
-
-  selectedMergeCell = null;
-  saveMergeBoardLocal();
-  saveGame();
-  updateChangedCells();
-  updateMergeActionButtons();
-  updateUI();
-}
-
-function burnMergeBoard() {
-  if (isMergingAnim) return;
-  if (!gameState.resources) return;
-
-  if ((gameState.resources.fuel || 0) < BURN_FUEL_COST) {
-    return;
-  }
-
-  gameState.resources.fuel -= BURN_FUEL_COST;
-  gameState.shuffleCount = 0;
-
-  for (let i = 0; i < gameState.mergeBoard.length; i++) {
-    gameState.mergeBoard[i] = 0;
-  }
-
-  selectedMergeCell = null;
-  applyGravityAndRefill();
-  saveMergeBoardLocal();
-  saveGame();
-  updateChangedCells();
-  updateMergeActionButtons();
-  updateUI();
 }

@@ -109,19 +109,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-const CRATE_CODE = 99; // Код ящика с ресурсами на поле
-
-// Список базовых ресурсов для ящика (без микросхем, полимеров и редкоземов)
-const CRATE_LOOT_POOL = ['ferrous', 'nonferrous', 'pol', 'ecb', 'zip'];
-
-function randomStartDoc(allowCrate = true) {
-  // 10% шанс выпадения ящика при обновлении верхних ячеек
-  if (allowCrate && Math.random() < 0.03) {
-    return CRATE_CODE;
-  }
-  return Math.floor(Math.random() * 3) + 1; // Случайный лист 1-3 уровня
-}
-
 function initMergeGame() {
   const totalCells = MERGE_COLS * MERGE_ROWS;
   if (!Array.isArray(gameState.mergeBoard) || gameState.mergeBoard.length !== totalCells) {
@@ -299,11 +286,8 @@ function handleMergeClick(r, c) {
       updateChangedCells();
 
       addXp(2);
-      saveGame();
       isMergingAnim = false;
     };
-
-
 
     // Если обе ячейки найдены на экране — запускаем плавное скольжение
     if (srcCell && dstCell) {
@@ -322,8 +306,6 @@ function handleMergeClick(r, c) {
     } else {
       finishMerge();
     }
-
-
   } else if (isAdjacent && sourceLvl !== lvl) {
     // Если нажали на соседнюю ячейку ДРУГОГО уровня — трясем выбранный листик
     const grid = document.getElementById('mergeGrid');
@@ -348,8 +330,6 @@ function handleMergeClick(r, c) {
   }
 
 }
-
-
 
 // Падение верхних объектов в пустые ячейки и генерация новых 1-3 ур. сверху
 function applyGravityAndRefill(mergedR = -1, mergedC = -1) {
@@ -383,8 +363,6 @@ function applyGravityAndRefill(mergedR = -1, mergedC = -1) {
     }
   }
 }
-
-
 
 // Активация собранной "Тех. документации" (10 ур.)
 function activateTechDoc(r, c) {
@@ -468,7 +446,6 @@ function updateMergeActionButtons() {
   }
 }
 
-
 function shuffleMergeBoard() {
   if (isMergingAnim) return;
 
@@ -478,7 +455,6 @@ function shuffleMergeBoard() {
     return;
   }
 
-  addResource('credits', -cost);
   gameState.shuffleCount = (Number(gameState.shuffleCount) || 0) + 1;
 
   // Перемешиваем существующие элементы на поле по алгоритму Фишера-Йейтса
@@ -492,10 +468,8 @@ function shuffleMergeBoard() {
 
   selectedMergeCell = null;
   saveMergeBoardLocal();
-  saveGame();
   updateChangedCells();
-  updateMergeActionButtons();
-  updateUI();
+  addResource('credits', -cost);
 }
 
 function burnMergeBoard() {
@@ -506,7 +480,6 @@ function burnMergeBoard() {
     return;
   }
 
-  addResource('fuel', -BURN_FUEL_COST);
   gameState.shuffleCount = 0;
 
   for (let i = 0; i < gameState.mergeBoard.length; i++) {
@@ -516,11 +489,10 @@ function burnMergeBoard() {
   selectedMergeCell = null;
   applyGravityAndRefill();
   saveMergeBoardLocal();
-  saveGame();
   updateChangedCells();
-  updateMergeActionButtons();
-  updateUI();
+  addResource('fuel', -BURN_FUEL_COST);
 }
+
 
 function openLootCrate(r, c) {
   // Проверяем, есть ли свободное место на складе
@@ -584,7 +556,6 @@ Object.entries(MERGE_FX_FILES).forEach(([key, src]) => {
   };
   img.src = src;
 });
-
 
 // Создаем один постоянный элемент для эффектов, чтобы телефон не тратил время на создание DOM-узлов
 let sharedFxEl = null;
@@ -656,4 +627,3 @@ function playMergeEffect(r, c, newLevel) {
 
   fxAnimId = requestAnimationFrame(step);
 }
-
