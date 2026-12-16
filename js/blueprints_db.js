@@ -1,4 +1,4 @@
-const CHASSIS_BLUEPRINTS_DB = {
+const BLUEPRINTS_DB = {
   bp_chassis_scrap: {
     id: 'bp_chassis_scrap',
     moduleId: 'mod_chassis_scrap',

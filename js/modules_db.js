@@ -25,6 +25,12 @@ const MODULE_STAT_META = {
   capacityMm:   { label: 'Вместимость',         unit: 'мм' },
   freeSlots:    { label: 'Свободные слоты',     unit: 'шт.' }
 };
+const MODULE_CATEGORY_SCHEMA = {
+  chassis: {
+    title: 'Ходовая',
+    statKeys: Array.of('mass', 'loadCapacity', 'speed', 'reliability', 'maxRaids')
+  }
+};
 
 const TANK_MODULES_DB = {
   mod_chassis_scrap: {
