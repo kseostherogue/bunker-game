@@ -929,33 +929,6 @@ html, body {
   filter: saturate(0.75) brightness(0.9);
 }
 /* КОМНАТЫ */
-.bunker-cell.has-art {
-  position: relative;
-  overflow: hidden;
-  padding: 24px 6px 6px;
-  border: none;
-  border-radius: 0;
-  min-height: 0;
-  height: 100%;
-  background: #141519;
-}
-
-.bunker-cell.has-art > .btn-upgrade {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 7;
-}
-
-.bunker-cell.has-art > .btn-demolish {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 7;
-}
-
-
-
 .room-scene {
   position: absolute;
   inset: 0;
@@ -1051,12 +1024,6 @@ html, body {
   object-fit: fill;
 }
 
-
-.bunker-cell.has-art > :not(.room-scene) {
-  position: relative;
-  z-index: 6;
-}
-
 @keyframes ventSpin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -1065,4 +1032,54 @@ html, body {
 @keyframes dieselRumble {
   0% { transform: translate(0, 0); }
   50% { transform: translate(0.7px, -0.7px); }
+}
+.bunker-cell.unified-room:not(.has-art) {
+  padding-top: 26px;
+}
+.room-art-level {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 7;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(20, 21, 25, 0.78);
+  border: 1px solid rgba(255, 202, 58, 0.45);
+  color: #ffca3a;
+  font-size: 10px;
+  font-weight: bold;
+  pointer-events: none;
+}
+
+.btn-room-settings {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 7;
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 5px;
+  background: rgba(20, 21, 25, 0.78);
+  color: #f0f0f5;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.btn-room-settings:hover,
+.btn-room-settings:active {
+  background: #ffca3a;
+  color: #15161a;
+  border-color: #ffca3a;
+}
+
+.bunker-cell.has-art > .btn-collect,
+.bunker-cell.has-art > .cell-status {
+  position: relative;
+  z-index: 6;
+  margin-top: auto;
 }

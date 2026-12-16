@@ -114,8 +114,6 @@ function getRoomSceneHtml(roomKey) {
   `;
 }
 
-
-
 function getBunkerSignature(now) {
   return gameState.bunker
     .map(slot => {
@@ -173,13 +171,18 @@ function renderBunker() {
 
   TOP_BUNKER_ROOMS.forEach(room => {
     const cell = document.createElement('div');
-    cell.className = 'bunker-cell built';
+    cell.className = 'bunker-cell built unified-room';
     cell.innerHTML = `
-      <div class="cell-icon">${room.displayIcon || room.icon}</div>
+      <div class="room-art-level">Ур. 1</div>
+      <button type="button" class="btn-room-settings" title="Информация об отсеке">⚙</button>
+      <div class="cell-icon">${room.icon}</div>
       <div class="cell-title">${room.title}</div>
-      <div class="cell-level-badge">Ур. 1</div>
       <button type="button" class="btn-collect" disabled>${room.btnText}</button>
     `;
+    cell.querySelector('.btn-room-settings').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openTopRoomManageModal(room);
+    });
     grid.appendChild(cell);
   });
 
@@ -199,10 +202,9 @@ function renderBunker() {
       const isReady = elapsed >= PRODUCTION_CYCLE_MS;
       const sceneHtml = getRoomSceneHtml(slot.type);
       const lvl = slot.level || 1;
-      const upgCost = room.cost * Math.pow(2, lvl);
 
       cell.className =
-        'bunker-cell built' +
+        'bunker-cell built unified-room' +
         (isReady ? ' ready' : '') +
         (sceneHtml ? ' has-art' : '');
 
@@ -212,13 +214,17 @@ function renderBunker() {
 
       cell.innerHTML = `
         ${sceneHtml}
-        <button class="btn-upgrade" title="Улучшить до ${lvl + 1} ур. (${upgCost} 💰)">⬆ ${upgCost}</button>
-        <button class="btn-demolish" title="Снести отсек">✕</button>
+        <div class="room-art-level">Ур. ${lvl}</div>
+        <button type="button" class="btn-room-settings" title="Управление отсеком">⚙</button>
         ${sceneHtml ? '' : `<div class="cell-icon">${room.icon}</div>`}
-        <div class="cell-title">${room.title}</div>
-        <div class="cell-level-badge">Ур. ${lvl}</div>
+        ${sceneHtml ? '' : `<div class="cell-title">${room.title}</div>`}
         ${footerHtml}
       `;
+
+      cell.querySelector('.btn-room-settings').addEventListener('click', (e) => {
+        e.stopPropagation();
+        openRoomManageModal(index);
+      });
 
       if (isReady) {
         cell.querySelector('.btn-collect').addEventListener('click', (e) => {
@@ -226,25 +232,18 @@ function renderBunker() {
           collectRoom(index);
         });
       }
-
-      cell.querySelector('.btn-upgrade').addEventListener('click', (e) => {
-        e.stopPropagation();
-        upgradeRoom(index);
-      });
-
-      cell.querySelector('.btn-demolish').addEventListener('click', (e) => {
-        e.stopPropagation();
-        demolishRoom(index);
-      });
     }
     grid.appendChild(cell);
   });
 }
 
-
 function openBuildModal(slotIndex) {
   selectedSlotIndex = slotIndex;
   const list = document.getElementById('buildOptionsList');
+    const headerTitle = document.querySelector('#buildModal .modal-header h3, #buildModal .modal-header h4');
+  if (headerTitle) {
+    headerTitle.textContent = 'Постройка отсека';
+  }
   if (!list) return;
   list.innerHTML = '';
 
@@ -427,4 +426,110 @@ async function upgradeRoom(index) {
   saveGame();
   renderBunker();
   if (typeof renderStorage === 'function') renderStorage();
+}
+function openTopRoomManageModal(topRoom) {
+  const modal = document.getElementById('buildModal');
+  const list = document.getElementById('buildOptionsList');
+  if (!modal || !list) return;
+
+  const headerTitle = modal.querySelector('.modal-header h3, .modal-header h4');
+  if (headerTitle) {
+    headerTitle.textContent = `${topRoom.icon} ${topRoom.title}`;
+  }
+
+  const descriptions = {
+    gate: 'Выход на поверхность и отправка отряда в экспедиции. Боевые вылазки появятся в следующих обновлениях.',
+    top_hangar: 'Технический ангар для обслуживания и подготовки техники. Улучшение временно недоступно.',
+    cpu: 'Центральный процессорный узел управления системами бункера. Улучшение временно недоступно.'
+  };
+
+  const actionBtnHtml =
+    topRoom.id === 'gate'
+      ? `<button type="button" class="btn-buy" style="width: 100%;" disabled>⚔️ В бой! (скоро)</button>`
+      : `<button type="button" class="btn-buy" style="width: 100%;" disabled>⬆ Улучшить (100 💰)</button>`;
+
+  list.innerHTML = `
+    <div class="build-option" style="flex-direction: column; align-items: stretch; gap: 10px;">
+      <div class="build-info">
+        <h4>${topRoom.icon} ${topRoom.title} — Уровень 1</h4>
+        <p style="margin-top: 6px; line-height: 1.5;">${descriptions[topRoom.id] || 'Служебный отсек бункера.'}</p>
+      </div>
+      ${actionBtnHtml}
+    </div>
+  `;
+
+  modal.classList.remove('hidden');
+}
+function openRoomManageModal(index) {
+  const slot = gameState.bunker[index];
+  if (!slot) return;
+
+  const room = ROOM_TYPES[slot.type];
+  if (!room) return;
+
+  const modal = document.getElementById('buildModal');
+  const list = document.getElementById('buildOptionsList');
+  if (!modal || !list) return;
+
+  const headerTitle = modal.querySelector('.modal-header h3, .modal-header h4');
+  if (headerTitle) {
+    headerTitle.textContent = `${room.icon} ${room.title}`;
+  }
+
+  const lvl = slot.level || 1;
+  const mult = Math.pow(1.75, lvl - 1);
+  const upgCost = room.cost * Math.pow(2, lvl);
+  const canUpgrade = gameState.resources.credits >= upgCost;
+
+  const totalSpent = room.cost * (Math.pow(2, lvl) - 1);
+  const refund = Math.floor(totalSpent * 0.5);
+
+  const statsLines = Array.of();
+  if (room.powerGen) {
+    statsLines.push(`⚡ Выработка энергии: +${Math.floor(room.powerGen * mult)}`);
+  }
+  if (room.powerCost) {
+    statsLines.push(`⚡ Потребление энергии: ${room.powerCost}`);
+  }
+  if (room.reward?.credits) {
+    statsLines.push(`💰 Доход за цикл: +${Math.floor(room.reward.credits * mult)}`);
+  }
+  if (room.reward?.fuel) {
+    statsLines.push(`⛽ Топливо за цикл: +${Math.floor(room.reward.fuel * mult)}`);
+  }
+  if (room.reward?.xp) {
+    statsLines.push(`🎖 Опыт за цикл: +${Math.floor(room.reward.xp * mult)}`);
+  }
+  if (slot.type === 'storage') {
+    statsLines.push(`📦 Вместимость склада: +${Math.floor(10 * mult)}`);
+  }
+
+  list.innerHTML = `
+    <div class="build-option" style="flex-direction: column; align-items: stretch; gap: 10px;">
+      <div class="build-info">
+        <h4>${room.icon} ${room.title} — Уровень ${lvl}</h4>
+        <p style="margin-top: 6px; line-height: 1.5;">${statsLines.join('<br>')}</p>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" id="modalRoomUpgradeBtn" class="btn-buy" style="flex: 1;" ${canUpgrade ? '' : 'disabled'}>
+          ⬆ Улучшить (${upgCost} 💰)
+        </button>
+        <button type="button" id="modalRoomDemolishBtn" class="btn-small" style="background: rgba(255, 89, 94, 0.2); color: #ff595e; border: 1px solid #ff595e;">
+          🧨 Снести (+${refund} 💰)
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('modalRoomUpgradeBtn').addEventListener('click', async () => {
+    modal.classList.add('hidden');
+    await upgradeRoom(index);
+  });
+
+  document.getElementById('modalRoomDemolishBtn').addEventListener('click', async () => {
+    modal.classList.add('hidden');
+    await demolishRoom(index);
+  });
+
+  modal.classList.remove('hidden');
 }
