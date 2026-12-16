@@ -429,21 +429,48 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const data = JSON.parse(raw);
-      const bytes = new Blob([raw]).size;
-      const summary = [
-        `Размер: ${bytes} / 4096 Б`,
-        `Игрок: ${data.playerName} (Ур. ${data.level})`,
-        `Ресурсы: 💰 ${data.resources?.credits || 0} | ⛽ ${data.resources?.fuel || 0} | ☢️ ${data.resources?.isotope || 0}`,
-        `Навыки: Инт ${data.skills?.intelligence || 1} / Скор ${data.skills?.charisma || 1} / Уда ${data.skills?.luck || 1}`,
-        `Комнат построено: ${Array.isArray(data.bunker) ? data.bunker.filter(Boolean).length : 0}`,
-        `Счётчик перемешиваний: ${data.shuffleCount || 0}`,
-        `Сохранено: ${data.lastSaveTime ? new Date(data.lastSaveTime).toLocaleString() : 'нет'}`
+      const totalBytes = new Blob([raw]).size;
+      const freeBytes = Math.max(0, 4096 - totalBytes);
+      const pct = ((totalBytes / 4096) * 100).toFixed(1);
+
+      let keysOverhead = 0;
+      const breakdown = Object.entries(data).map(([key, val]) => {
+        const fullEntry = JSON.stringify({ [key]: val });
+        const entryBytes = new Blob([fullEntry]).size - 2; // минус внешние { и }
+        const valBytes = new Blob([JSON.stringify(val)]).size;
+        keysOverhead += entryBytes - valBytes;
+
+        let countInfo = '';
+        if (Array.isArray(val)) {
+          const nonEmpty = val.filter(v => v !== null && v !== undefined).length;
+          countInfo = ` [${nonEmpty}/${val.length} эл.]`;
+        } else if (val && typeof val === 'object') {
+          countInfo = ` {${Object.keys(val).length} кл.}`;
+        }
+
+        return { key, entryBytes, valBytes, countInfo };
+      });
+
+      breakdown.sort((a, b) => b.entryBytes - a.entryBytes);
+
+      const rows = breakdown.map(
+        item => `• <b>${item.key}</b>${item.countInfo}: ${item.entryBytes} Б (данные: ${item.valBytes} Б)`
+      );
+
+      const report = [
+        `<b>Занято:</b> ${totalBytes} / 4096 Б (${pct}%), свободно ${freeBytes} Б`,
+        `<b>Имена ключей и кавычки:</b> ~${keysOverhead} Б`,
+        ``,
+        `<b>По полям (от тяжёлых к лёгким):</b>`,
+        ...rows
       ].join('\n');
 
-      console.log('Полный сейв:', data);
-      showGameAlert('💾', 'Содержимое сейва', summary);
+      console.table(breakdown);
+      console.log('Полный объект сейва:', data);
+      showGameAlert('💾', 'Технический разбор сейва', report);
     } catch (e) {
-      showGameAlert('⚠️', 'Ошибка чтения', String(e.message || e));
+      const details = e?.error_data ? JSON.stringify(e.error_data) : String(e.message || e);
+      showGameAlert('⚠️', 'Ошибка чтения сейва', details);
     }
   });
 });

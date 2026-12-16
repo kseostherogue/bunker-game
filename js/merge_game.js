@@ -268,18 +268,73 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const mergeGrid = document.getElementById('mergeGrid');
   if (mergeGrid) {
+    let swipeStart = null;
+    const SWIPE_THRESHOLD = 18; // Порог срабатывания свайпа в пикселях
+
     mergeGrid.addEventListener('pointerdown', (e) => {
       const cell = e.target.closest('.merge-cell');
       if (!cell) return;
       e.preventDefault();
+
       const idx = parseInt(cell.dataset.idx, 10);
-      if (!isNaN(idx)) {
-        const r = Math.floor(idx / MERGE_COLS);
-        const c = idx % MERGE_COLS;
-        handleMergeClick(r, c);
+      if (isNaN(idx)) return;
+
+      const r = Math.floor(idx / MERGE_COLS);
+      const c = idx % MERGE_COLS;
+
+      swipeStart = {
+        pointerId: e.pointerId,
+        r,
+        c,
+        x: e.clientX,
+        y: e.clientY,
+        triggered: false
+      };
+
+      handleMergeClick(r, c);
+    });
+
+    mergeGrid.addEventListener('pointermove', (e) => {
+      if (!swipeStart || swipeStart.triggered || e.pointerId !== swipeStart.pointerId) return;
+
+      const dx = e.clientX - swipeStart.x;
+      const dy = e.clientY - swipeStart.y;
+      if (Math.hypot(dx, dy) < SWIPE_THRESHOLD) return;
+
+      swipeStart.triggered = true;
+
+      let targetR = swipeStart.r;
+      let targetC = swipeStart.c;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        targetC += dx > 0 ? 1 : -1;
+      } else {
+        targetR += dy > 0 ? 1 : -1;
+      }
+
+      if (
+        targetR >= 0 &&
+        targetR < MERGE_ROWS &&
+        targetC >= 0 &&
+        targetC < MERGE_COLS &&
+        selectedMergeCell &&
+        selectedMergeCell.r === swipeStart.r &&
+        selectedMergeCell.c === swipeStart.c
+      ) {
+        handleMergeClick(targetR, targetC);
       }
     });
+
+    const clearSwipe = (e) => {
+      if (swipeStart && e.pointerId === swipeStart.pointerId) {
+        swipeStart = null;
+      }
+    };
+
+    mergeGrid.addEventListener('pointerup', clearSwipe);
+    mergeGrid.addEventListener('pointercancel', clearSwipe);
   }
+
 });
 
 function ensureMergeBoard() {

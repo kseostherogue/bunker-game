@@ -678,7 +678,6 @@ html, body {
   grid-template-columns: repeat(8, 1fr);
   gap: 3px;
   margin: auto;
-  /* Подстраиваем размер сетки под свободную высоту экрана (минус шапка и нижнее меню) */
   height: calc(100vh - 140px);
   max-height: 760px;
   aspect-ratio: 8 / 12;
@@ -687,7 +686,10 @@ html, body {
   padding: 5px;
   border-radius: 8px;
   position: relative;
+  touch-action: none;
+  user-select: none;
 }
+
 
 .merge-cell {
   background: #252730;
