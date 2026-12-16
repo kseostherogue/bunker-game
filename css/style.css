@@ -411,6 +411,11 @@ html, body {
   font-weight: bold;
   cursor: pointer;
 }
+.btn-collect:disabled {
+  background: #444;
+  color: #888;
+  cursor: default;
+}
 
 /* Модальное окно стройки */
 .modal {
@@ -917,4 +922,79 @@ html, body {
 .merge-cell.trash-cell {
   cursor: default;
   filter: saturate(0.75) brightness(0.9);
+}
+/* КОМНАТЫ */
+.bunker-cell.has-art {
+  position: relative;
+  overflow: hidden;
+  padding: 6px;
+  border: none;
+  border-radius: 0;
+  aspect-ratio: 320 / 220;
+  min-height: 0;
+  background: #141519;
+}
+
+.room-scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.room-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+}
+
+.room-layer-bg { z-index: 1; }
+.room-layer-diesel {
+  z-index: 3;
+  animation: dieselRumble 0.14s steps(2, end) infinite;
+}
+.room-layer-front { z-index: 4; }
+.room-layer-frame { z-index: 5; }
+
+/* Если base_vent.png обрезан по квадрату вокруг оси крыльчатки;
+   при необходимости подправьте left / top / width под точное место в окне вентилятора */
+.room-layer-vent {
+  position: absolute;
+  z-index: 2;
+  left: 7%;
+  top: 10%;
+  width: 16%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  transform-origin: 50% 50%;
+  animation: ventSpin 0.9s linear infinite;
+}
+
+.bunker-cell.has-art > :not(.room-scene) {
+  position: relative;
+  z-index: 6;
+}
+
+.bunker-cell.has-art > .btn-upgrade {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.bunker-cell.has-art > .btn-demolish {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+@keyframes ventSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dieselRumble {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(0.7px, -0.7px); }
 }

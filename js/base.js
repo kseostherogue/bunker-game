@@ -61,11 +61,34 @@ const ROOM_TYPES = {
     icon: '🚀',
     cost: 350,
     reqLevel: 4,
-    powerCost: 6, // Потребляет 3 энергии
-    desc: '+70 💰, +20 ⛽ и шанс +1 🗣 Хар',
+    powerCost: 6,
+    desc: '+70 💰, +20 ⛽ и шанс +1 ⚡ Скор',
     reward: { credits: 70, fuel: 20, skill: 'charisma' }
   }
 };
+
+const TOP_BUNKER_ROOMS = Array.of(
+  {
+    id: 'gate',
+    title: 'Ворота',
+    icon: '🚪',
+    btnText: 'В бой!'
+  },
+  {
+    id: 'top_hangar',
+    title: 'Ангар',
+    icon: '🛠',
+    btnText: '⬆ 100'
+  },
+  {
+    id: 'cpu',
+    title: 'ЦПУ',
+    icon: '🖥️',
+    btnText: '⬆ 100'
+  }
+);
+
+
 
 let selectedSlotIndex = null;
 
@@ -73,8 +96,52 @@ document.addEventListener('DOMContentLoaded', () => {
   initBunkerModule();
 });
 
+let lastBunkerSignature = '';
+
+function getRoomSceneHtml(roomKey) {
+  if (roomKey !== 'power_plant') return '';
+  return `
+    <div class="room-scene" aria-hidden="true">
+      <img class="room-layer room-layer-bg" src="img/rooms/base_power_bg.png" alt="">
+      <img class="room-layer room-layer-vent" src="img/rooms/base_vent.png" alt="">
+      <img class="room-layer room-layer-diesel" src="img/rooms/base_diesel.png" alt="">
+      <img class="room-layer room-layer-front" src="img/rooms/base_front.png" alt="">
+      <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
+    </div>
+  `;
+}
+
+function getBunkerSignature(now) {
+  return gameState.bunker
+    .map(slot => {
+      if (!slot) return 'empty';
+      const isReady = now - slot.lastCollect >= PRODUCTION_CYCLE_MS ? 1 : 0;
+      return `${slot.type}:${slot.level || 1}:${isReady}`;
+    })
+    .join('|');
+}
+
+function updateBunkerTimersOnly() {
+  const grid = document.getElementById('bunkerGrid');
+  if (!grid) return;
+
+  const now = Date.now();
+  if (getBunkerSignature(now) !== lastBunkerSignature) {
+    renderBunker();
+    return;
+  }
+
+  gameState.bunker.forEach((slot, index) => {
+    if (!slot) return;
+    const statusEl = grid.querySelector(`[data-slot-timer="${index}"]`);
+    if (!statusEl) return;
+    const elapsed = now - slot.lastCollect;
+    const secLeft = Math.max(0, Math.ceil((PRODUCTION_CYCLE_MS - elapsed) / 1000));
+    statusEl.textContent = `⏳ ${secLeft} сек.`;
+  });
+}
+
 function initBunkerModule() {
-  // Инициализируем пустые ячейки, если бункер еще не создан
   if (!Array.isArray(gameState.bunker) || gameState.bunker.length !== BUNKER_SLOTS) {
     gameState.bunker = Array(BUNKER_SLOTS).fill(null);
     saveGame();
@@ -88,15 +155,28 @@ function initBunkerModule() {
 
   renderBunker();
   if (typeof updateUI === 'function') updateUI();
-  setInterval(renderBunker, 1000);
-
+  setInterval(updateBunkerTimersOnly, 1000);
 }
+
 function renderBunker() {
   const grid = document.getElementById('bunkerGrid');
   if (!grid) return;
   grid.innerHTML = '';
 
   const now = Date.now();
+  lastBunkerSignature = getBunkerSignature(now);
+
+  TOP_BUNKER_ROOMS.forEach(room => {
+    const cell = document.createElement('div');
+    cell.className = 'bunker-cell built';
+    cell.innerHTML = `
+      <div class="cell-icon">${room.displayIcon || room.icon}</div>
+      <div class="cell-title">${room.title}</div>
+      <div class="cell-level-badge">Ур. 1</div>
+      <button type="button" class="btn-collect" disabled>${room.btnText}</button>
+    `;
+    grid.appendChild(cell);
+  });
 
   gameState.bunker.forEach((slot, index) => {
     const cell = document.createElement('div');
@@ -112,33 +192,36 @@ function renderBunker() {
       const room = ROOM_TYPES[slot.type];
       const elapsed = now - slot.lastCollect;
       const isReady = elapsed >= PRODUCTION_CYCLE_MS;
-      cell.className = 'bunker-cell built' + (isReady ? ' ready' : '');
-            const lvl = slot.level || 1;
-      const upgCost = room.cost * Math.pow(2, lvl); // Цена следующего уровня (в 2 раза дороже)
+      const sceneHtml = getRoomSceneHtml(slot.type);
+      const lvl = slot.level || 1;
+      const upgCost = room.cost * Math.pow(2, lvl);
+
+      cell.className =
+        'bunker-cell built' +
+        (isReady ? ' ready' : '') +
+        (sceneHtml ? ' has-art' : '');
+
+      const footerHtml = isReady
+        ? `<button class="btn-collect">Собрать!</button>`
+        : `<div class="cell-status" data-slot-timer="${index}">⏳ ${Math.ceil((PRODUCTION_CYCLE_MS - elapsed) / 1000)} сек.</div>`;
+
+      cell.innerHTML = `
+        ${sceneHtml}
+        <button class="btn-upgrade" title="Улучшить до ${lvl + 1} ур. (${upgCost} 💰)">⬆ ${upgCost}</button>
+        <button class="btn-demolish" title="Снести отсек">✕</button>
+        ${sceneHtml ? '' : `<div class="cell-icon">${room.icon}</div>`}
+        <div class="cell-title">${room.title}</div>
+        <div class="cell-level-badge">Ур. ${lvl}</div>
+        ${footerHtml}
+      `;
+
       if (isReady) {
-        cell.innerHTML = `
-          <button class="btn-upgrade" title="Улучшить до ${lvl + 1} ур. (${upgCost} 💰)">⬆ ${upgCost}</button>
-          <button class="btn-demolish" title="Снести отсек">✕</button>
-          <div class="cell-icon">${room.icon}</div>
-          <div class="cell-title">${room.title}</div>
-          <div class="cell-level-badge">Ур. ${lvl}</div>
-          <button class="btn-collect">Собрать!</button>
-        `;
         cell.querySelector('.btn-collect').addEventListener('click', (e) => {
           e.stopPropagation();
           collectRoom(index);
         });
-      } else {
-        const secLeft = Math.ceil((PRODUCTION_CYCLE_MS - elapsed) / 1000);
-        cell.innerHTML = `
-          <button class="btn-upgrade" title="Улучшить до ${lvl + 1} ур. (${upgCost} 💰)">⬆ ${upgCost}</button>
-          <button class="btn-demolish" title="Снести отсек">✕</button>
-          <div class="cell-icon">${room.icon}</div>
-          <div class="cell-title">${room.title}</div>
-          <div class="cell-level-badge">Ур. ${lvl}</div>
-          <div class="cell-status">⏳ ${secLeft} сек.</div>
-        `;
       }
+
       cell.querySelector('.btn-upgrade').addEventListener('click', (e) => {
         e.stopPropagation();
         upgradeRoom(index);
@@ -152,6 +235,7 @@ function renderBunker() {
     grid.appendChild(cell);
   });
 }
+
 
 function openBuildModal(slotIndex) {
   selectedSlotIndex = slotIndex;
