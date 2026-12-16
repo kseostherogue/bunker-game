@@ -7,7 +7,8 @@ const defaultState = {
   xp: 0,
   resources: {
     credits: 150,
-    fuel: 50
+    fuel: 50,
+    isotope: 0
   },
   skills: {
     intelligence: 1,
@@ -364,6 +365,11 @@ function updateUI() {
 
   document.getElementById('uiCredits').textContent = gameState.resources.credits;
   document.getElementById('uiFuel').textContent = gameState.resources.fuel;
+    const isotopeEl = document.getElementById('uiIsotope');
+  if (isotopeEl) {
+    isotopeEl.textContent = gameState.resources.isotope || 0;
+  }
+
 
   const usedEl = document.getElementById('uiStorageUsed');
   const maxEl = document.getElementById('uiStorageMax');
@@ -403,3 +409,41 @@ function updateDebugSaveSize(jsonString) {
   if (bytes > 3800) el.classList.add('danger');
   else if (bytes > 3000) el.classList.add('warning');
 }
+document.addEventListener('DOMContentLoaded', () => {
+  const badge = document.getElementById('debugSaveSize');
+  if (!badge) return;
+
+  badge.addEventListener('click', async () => {
+    try {
+      let raw = '';
+      if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment) {
+        const res = await vkBridge.send('VKWebAppStorageGet', { keys: [STORAGE_KEY] });
+        raw = res.keys?.[0]?.value || '';
+      } else {
+        raw = localStorage.getItem(STORAGE_KEY) || '';
+      }
+
+      if (!raw) {
+        showGameAlert('💾', 'Облачный сейв', 'В хранилище пока пусто.');
+        return;
+      }
+
+      const data = JSON.parse(raw);
+      const bytes = new Blob([raw]).size;
+      const summary = [
+        `Размер: ${bytes} / 4096 Б`,
+        `Игрок: ${data.playerName} (Ур. ${data.level})`,
+        `Ресурсы: 💰 ${data.resources?.credits || 0} | ⛽ ${data.resources?.fuel || 0} | ☢️ ${data.resources?.isotope || 0}`,
+        `Навыки: Инт ${data.skills?.intelligence || 1} / Скор ${data.skills?.charisma || 1} / Уда ${data.skills?.luck || 1}`,
+        `Комнат построено: ${Array.isArray(data.bunker) ? data.bunker.filter(Boolean).length : 0}`,
+        `Счётчик перемешиваний: ${data.shuffleCount || 0}`,
+        `Сохранено: ${data.lastSaveTime ? new Date(data.lastSaveTime).toLocaleString() : 'нет'}`
+      ].join('\n');
+
+      console.log('Полный сейв:', data);
+      showGameAlert('💾', 'Содержимое сейва', summary);
+    } catch (e) {
+      showGameAlert('⚠️', 'Ошибка чтения', String(e.message || e));
+    }
+  });
+});

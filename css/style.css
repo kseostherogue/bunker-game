@@ -738,7 +738,8 @@ html, body {
   border-radius: 4px;
   border: 1px solid #333;
   z-index: 9999;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 
@@ -986,6 +987,33 @@ html, body {
   aspect-ratio: 1 / 1;
   transform-origin: 50% 50%;
   animation: ventSpin 0.9s linear infinite;
+}
+.room-layer-sparks {
+  z-index: 2;
+  left: 20%;
+  bottom: 30%;
+  top: auto;
+  right: auto;
+  width: 34%;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  overflow: hidden;
+}
+
+.room-layer-sparks::before {
+  content: '';
+  display: block;
+  width: 600%; /* N * 100%, где N = число кадров в fx_sparks.png */
+  height: 100%;
+  background-image: url('../img/fx_sparks.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  animation: roomSparksPlay 0.65s steps(6) infinite;
+}
+
+@keyframes roomSparksPlay {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
 }
 
 .room-layer-diesel {

@@ -207,6 +207,9 @@ function openStorageCrate(tier) {
     const key = pool[Math.floor(Math.random() * pool.length)];
     addItem(key, 1);
     lines.push(`${getItemTitleById(key)}: +1 шт.`);
+  } else if (tier === 5) {
+    addResource('isotope', 1);
+    lines.push('☢️ Y-изотоп: +1');
   } else {
     lines.push('Ящик пока пуст.');
   }
