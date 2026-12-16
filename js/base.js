@@ -102,14 +102,17 @@ function getRoomSceneHtml(roomKey) {
   if (roomKey !== 'power_plant') return '';
   return `
     <div class="room-scene" aria-hidden="true">
-      <img class="room-layer room-layer-bg" src="img/rooms/base_power_bg.png" alt="">
-      <img class="room-layer room-layer-vent" src="img/rooms/base_vent.png" alt="">
-      <img class="room-layer room-layer-diesel" src="img/rooms/base_diesel.png" alt="">
-      <img class="room-layer room-layer-front" src="img/rooms/base_front.png" alt="">
+      <div class="room-stage">
+        <img class="room-layer room-layer-bg" src="img/base_power_bg.png" alt="">
+        <img class="room-layer room-layer-vent" src="img/base_vent.png" alt="">
+        <img class="room-layer room-layer-diesel" src="img/base_diesel.png" alt="">
+        <img class="room-layer room-layer-front" src="img/base_front.png" alt="">
+      </div>
       <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
     </div>
   `;
 }
+
 
 function getBunkerSignature(now) {
   return gameState.bunker
