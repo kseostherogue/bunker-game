@@ -57,6 +57,34 @@ function getNextLevelXp(level) {
 // Асинхронная загрузка сохранения (из VK Storage или localStorage)
 let isSaveLoaded = false;
 
+//демо режим
+let isDemoMode = false;
+
+function enterDemoState() {
+  isDemoMode = true;
+  isSaveLoaded = false;
+  clearTimeout(saveTimeout);
+  saveTimeout = null;
+
+  gameState = JSON.parse(JSON.stringify(defaultState));
+  gameState.playerName = 'Демо-тест';
+  gameState.level = 5;
+  gameState.resources = { credits: 5000, fuel: 500 };
+  gameState.skills = { intelligence: 20, charisma: 20, luck: 20 };
+  gameState.bunker = Array(12).fill(null);
+  gameState.bunker[0] = { type: 'power_plant', level: 1, lastCollect: Date.now() };
+  gameState.bunker[1] = { type: 'oil_rig', level: 1, lastCollect: Date.now() };
+  gameState.bunker[2] = { type: 'storage', level: 1, lastCollect: Date.now() };
+
+  const badge = document.getElementById('debugSaveSize');
+  if (badge) {
+    badge.textContent = '🛠 ДЕМО | БД отключена';
+  }
+  updateUI();
+}
+
+
+
 function setEnterGateState(state, message) {
   const startBtn = document.getElementById('startGameBtn');
   const retryBtn = document.getElementById('retrySyncBtn');
@@ -210,9 +238,9 @@ async function loadGame() {
 let saveTimeout = null;
 
 function flushSaveGame() {
-  if (!isSaveLoaded) return;
   clearTimeout(saveTimeout);
   saveTimeout = null;
+  if (isDemoMode || !isSaveLoaded) return;
 
   const { mergeBoard, ...cloudData } = gameState;
   const jsonString = JSON.stringify(cloudData);
@@ -223,12 +251,17 @@ function flushSaveGame() {
 }
 
 function saveGame() {
+  if (isDemoMode) {
+    updateUI();
+    return;
+  }
   gameState.lastSaveTime = Date.now();
   updateUI();
 
   clearTimeout(saveTimeout);
   saveTimeout = setTimeout(flushSaveGame, 1500);
 }
+
 
 window.addEventListener('pagehide', () => {
   if (saveTimeout !== null) {

@@ -70,12 +70,14 @@ let fallingCellsSet = new Set();
 const MERGE_LOCAL_KEY = 'bunker_merge_board_v1';
 
 function saveMergeBoardLocal() {
+  if (typeof isDemoMode !== 'undefined' && isDemoMode) return;
   try {
     localStorage.setItem(MERGE_LOCAL_KEY, JSON.stringify(gameState.mergeBoard));
   } catch (e) {
     console.error('Ошибка локального сохранения поля:', e);
   }
 }
+
 
 function loadMergeBoardLocal() {
   try {

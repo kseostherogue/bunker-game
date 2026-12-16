@@ -52,6 +52,25 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+    const demoModeBtn = document.getElementById('demoModeBtn');
+  if (demoModeBtn) {
+    demoModeBtn.addEventListener('click', () => {
+      if (typeof enterDemoState === 'function') {
+        enterDemoState();
+      }
+      welcomeScreen.classList.remove('active');
+      welcomeScreen.classList.add('hidden');
+      gameContainer.classList.remove('hidden');
+
+      if (typeof renderBunker === 'function') renderBunker();
+      if (typeof renderStorage === 'function') renderStorage();
+      if (typeof renderShop === 'function') renderShop();
+      if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
+      if (typeof renderCollection === 'function') renderCollection();
+    });
+  }
+
+
   // Переключение вкладок внизу экрана (База / Раскраска / Коллекция)
   const navButtons = document.querySelectorAll('.nav-btn');
   const tabContents = document.querySelectorAll('.tab-content');
