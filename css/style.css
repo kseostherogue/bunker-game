@@ -728,7 +728,7 @@ html, body {
 
 .debug-badge {
   position: fixed;
-  top: 4px;
+  top: 38px;
   right: 6px;
   background: rgba(0, 0, 0, 0.65);
   color: #8ac926;
@@ -740,6 +740,7 @@ html, body {
   z-index: 9999;
   pointer-events: none;
 }
+
 
 .debug-badge.warning {
   color: #ffca3a;
@@ -931,13 +932,28 @@ html, body {
 .bunker-cell.has-art {
   position: relative;
   overflow: hidden;
-  padding: 6px;
+  padding: 24px 6px 6px;
   border: none;
   border-radius: 0;
   min-height: 0;
   height: 100%;
   background: #141519;
 }
+
+.bunker-cell.has-art > .btn-upgrade {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 7;
+}
+
+.bunker-cell.has-art > .btn-demolish {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 7;
+}
+
 
 
 .room-scene {
@@ -950,37 +966,49 @@ html, body {
   position: absolute;
   display: block;
 }
-
-/* Фон масштабируется по высоте комнаты, прижат к лево-низ, лишнее обрезается */
+/* Фон заполняет всю ширину и высоту ячейки без чёрных полос на ПК */
 .room-layer-bg {
   z-index: 1;
   left: 0;
   bottom: 0;
   top: auto;
   right: auto;
+  width: 100%;
   height: 100%;
-  width: auto;
-  max-width: none;
-  max-height: none;
+  object-fit: cover;
+  object-position: left bottom;
 }
 
-/* Фиксированная пропорция 320/220 по высоте ячейки, прижата к левому нижнему углу */
+/* Сцена прижата к левому нижнему углу; на узких ячейках не шире самой ячейки */
 .room-stage {
   position: absolute;
   left: 0;
   bottom: 0;
   height: 100%;
-  width: auto;
-  aspect-ratio: 320 / 220;
+  width: 100%;
+  max-width: 240px;
+}
+
+.room-layer-back {
+  z-index: 1;
+  left: 0;
+  bottom: 0;
+  top: auto;
+  right: auto;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left bottom;
 }
 
 .room-layer-vent {
   z-index: 2;
-  left: 7%;
-  top: 10%;
+  left: 8%;
+  top: auto;
   right: auto;
-  bottom: auto;
-  width: 16%;
+  bottom: 60%;
+  width: 22%;
+  max-width: 44px;
   height: auto;
   aspect-ratio: 1 / 1;
   transform-origin: 50% 50%;
@@ -989,13 +1017,15 @@ html, body {
 
 .room-layer-diesel {
   z-index: 3;
-  left: 44%;
-  bottom: 6%;
+  left: 0;
+  bottom: 0;
   top: auto;
   right: auto;
-  width: 44%;
-  height: auto;
-  animation: dieselRumble 0.24s steps(3, end) infinite;
+  width: 100%;
+  height: 100%;
+  animation: dieselRumble 0.14s steps(2, end) infinite;
+  object-fit: contain;
+  object-position: left bottom;
 }
 
 .room-layer-front {
@@ -1011,6 +1041,7 @@ html, body {
 }
 
 
+
 /* Рамка поверх всей ячейки независимо от её ширины и высоты */
 .room-layer-frame {
   z-index: 5;
@@ -1024,18 +1055,6 @@ html, body {
 .bunker-cell.has-art > :not(.room-scene) {
   position: relative;
   z-index: 6;
-}
-
-.bunker-cell.has-art > .btn-upgrade {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-}
-
-.bunker-cell.has-art > .btn-demolish {
-  position: absolute;
-  top: 8px;
-  right: 8px;
 }
 
 @keyframes ventSpin {

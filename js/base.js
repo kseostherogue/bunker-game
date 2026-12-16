@@ -104,6 +104,7 @@ function getRoomSceneHtml(roomKey) {
     <div class="room-scene" aria-hidden="true">
       <img class="room-layer room-layer-bg" src="img/rooms/base_power_bg.png" alt="">
       <div class="room-stage">
+        <img class="room-layer room-layer-back" src="img/rooms/base_back.png" alt="">
         <img class="room-layer room-layer-vent" src="img/rooms/base_vent.png" alt="">
         <img class="room-layer room-layer-diesel" src="img/rooms/base_diesel.png" alt="">
         <img class="room-layer room-layer-front" src="img/rooms/base_front.png" alt="">
