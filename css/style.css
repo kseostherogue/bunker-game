@@ -953,13 +953,19 @@ html, body {
 .room-layer-bg { z-index: 1; }
 .room-layer-diesel {
   z-index: 3;
+  left: 34%;
+  top: 38%;
+  right: auto;
+  bottom: auto;
+  width: 44%;
+  height: auto;
   animation: dieselRumble 0.14s steps(2, end) infinite;
 }
 .room-layer-front { z-index: 4; }
 .room-layer-frame { z-index: 5; }
 
 /* Если base_vent.png обрезан по квадрату вокруг оси крыльчатки;
-   при необходимости подправьте left / top / width под точное место в окне вентилятора */
+ left / top / width под точное место в окне вентилятора */
 .room-layer-vent {
   position: absolute;
   z-index: 2;
