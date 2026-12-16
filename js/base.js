@@ -174,6 +174,9 @@ function renderBunker() {
     const cell = document.createElement('div');
     cell.className = 'bunker-cell built unified-room';
     cell.innerHTML = `
+      <div class="room-scene" aria-hidden="true">
+        <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
+      </div>
       <div class="room-art-level">Ур. 1</div>
       <button type="button" class="btn-room-settings" title="Информация об отсеке">⚙</button>
       <div class="cell-icon">${room.icon}</div>
@@ -190,8 +193,11 @@ function renderBunker() {
   gameState.bunker.forEach((slot, index) => {
     const cell = document.createElement('div');
     if (!slot) {
-      cell.className = 'bunker-cell';
+      cell.className = 'bunker-cell empty-slot';
       cell.innerHTML = `
+        <div class="room-scene" aria-hidden="true">
+          <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
+        </div>
         <div class="cell-icon">➕</div>
         <div class="cell-title">Пустой блок</div>
         <div class="cell-status">Этаж ${Math.floor(index / 3) + 1}</div>
@@ -202,6 +208,9 @@ function renderBunker() {
       const elapsed = now - slot.lastCollect;
       const isReady = elapsed >= PRODUCTION_CYCLE_MS;
       const sceneHtml = getRoomSceneHtml(slot.type);
+      const fallbackFrameHtml = sceneHtml
+        ? ''
+        : `<div class="room-scene" aria-hidden="true"><img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt=""></div>`;
       const lvl = slot.level || 1;
 
       cell.className =
@@ -214,7 +223,7 @@ function renderBunker() {
         : `<div class="cell-status" data-slot-timer="${index}">⏳ ${Math.ceil((PRODUCTION_CYCLE_MS - elapsed) / 1000)} сек.</div>`;
 
       cell.innerHTML = `
-        ${sceneHtml}
+        ${sceneHtml || fallbackFrameHtml}
         <div class="room-art-level">Ур. ${lvl}</div>
         <button type="button" class="btn-room-settings" title="Управление отсеком">⚙</button>
         ${sceneHtml ? '' : `<div class="cell-icon">${room.icon}</div>`}

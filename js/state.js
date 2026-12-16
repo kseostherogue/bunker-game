@@ -38,7 +38,7 @@ const defaultState = {
     techDoc: 0,
     leninVol: 0
   },
-  unlockedBlueprints: ['bp_gun_vt43'], // Изученные чертежи (45 мм ВТ-43 открыт со старта для теста)
+  unlockedBlueprints: Array.of('bp_chassis_scrap'),
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
   unlockedPictures: ['pic_c0001'],     // Изначально открыта 1 раскраска
@@ -145,7 +145,7 @@ function applyParsedSave(parsed) {
     collection: Array.isArray(parsed.collection) ? parsed.collection : Array.of(),
     unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
       ? parsed.unlockedBlueprints
-      : Array.of('bp_gun_vt43'),
+      : Array.of('bp_chassis_scrap'),
     craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : Array.of(),
     bunker:
       Array.isArray(parsed.bunker) && parsed.bunker.length > 0
@@ -296,6 +296,30 @@ function addResource(type, amount) {
 function getStorageUsed() {
   if (!gameState.items) return 0;
   return Object.values(gameState.items).reduce((sum, val) => sum + (val || 0), 0);
+}
+function getModuleStorageSize(moduleId) {
+  if (typeof TANK_MODULES_DB === 'undefined' || !TANK_MODULES_DB[moduleId]) {
+    return 1;
+  }
+  const mass = Number(TANK_MODULES_DB[moduleId].stats?.mass) || 0;
+  return Math.max(1, Math.round(mass));
+}
+
+function getStorageUsed() {
+  const itemsUsed = Object.values(gameState.items || {}).reduce(
+    (sum, qty) => sum + (Number(qty) || 0),
+    0
+  );
+
+  const modulesUsed = (Array.isArray(gameState.craftedItems) ? gameState.craftedItems : []).reduce(
+    (sum, item) => {
+      const modId = typeof item === 'object' && item !== null ? item.id : item;
+      return sum + getModuleStorageSize(modId);
+    },
+    0
+  );
+
+  return itemsUsed + modulesUsed;
 }
 
 // Добавляет или списывает ресурс со склада с учетом вместимости

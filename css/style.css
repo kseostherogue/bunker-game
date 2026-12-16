@@ -363,12 +363,12 @@ html, body {
 }
 
 .bunker-cell {
-  background: #22242c;
-  border: 2px dashed #444;
-  border-radius: 8px;
+  background: #141519;
+  border: none;
+  border-radius: 0;
   min-height: 0;
   height: 100%;
-  padding: 6px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -376,13 +376,24 @@ html, body {
   text-align: center;
   cursor: pointer;
   position: relative;
+  overflow: hidden;
 }
 
 .bunker-cell.built {
-  border: 2px solid #55596e;
-  background: linear-gradient(180deg, #2d303e 0%, #1f212b 100%);
+  border: none;
+  background: #181a20;
   cursor: default;
 }
+
+.bunker-cell.ready {
+  box-shadow: inset 0 0 14px rgba(138, 201, 38, 0.45);
+}
+
+.bunker-cell > :not(.room-scene) {
+  position: relative;
+  z-index: 6;
+}
+
 
 .bunker-cell.ready {
   border-color: #8ac926;
@@ -1112,4 +1123,27 @@ html, body {
   position: relative;
   z-index: 6;
   margin-top: auto;
+}
+.bunker-cell.empty-slot .room-layer-frame {
+  filter: brightness(0.45) saturate(0.6);
+}
+
+.bunker-cell.empty-slot .cell-icon,
+.bunker-cell.empty-slot .cell-title,
+.bunker-cell.empty-slot .cell-status {
+  opacity: 0.55;
+}
+
+.bunker-cell > .room-art-level {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 7;
+}
+
+.bunker-cell > .btn-room-settings {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 7;
 }

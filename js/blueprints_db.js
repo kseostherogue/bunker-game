@@ -1,57 +1,17 @@
-// Справочник всех чертежей в игре
-const BLUEPRINTS_DB = {
-  bp_gun_vt43: {
-    id: 'bp_gun_vt43',
-    category: 'gun', // Категория: орудие
-    title: 'Орудие «45 мм ВТ-43»',
-    icon: '🔫',
-    desc: 'Танковая пушка образца 1943 года с удлиненным стволом и повышенной начальной скоростью снаряда.',
-    stats: {
-      caliber: '45 мм',
-      accuracy: 78,      // Точность (в % или условных единицах)
-      reliability: 92    // Надежность (в %)
-    },
-    ammoTypes: ['ББ', 'ФУГ', 'ПОДК'], // Доступные типы снарядов
-    maintenanceCost: 35, // Цена ремонта/пополнения боекомплекта (в кредитах)
-    craftCost: {         // Цена изготовления (ключи совпадают со складом items)
-      ferrous: 2,        // 2 чермета
-      nonferrous: 1,     // 1 цветмет
-      pol: 1,            // 1 гсм
-      zip: 1             // 1 зип
-    }
+const CHASSIS_BLUEPRINTS_DB = {
+  bp_chassis_scrap: {
+    id: 'bp_chassis_scrap',
+    moduleId: 'mod_chassis_scrap',
+    price: 100
   },
-
-  // Пример второго чертежа для шаблона (можно изменить или удалить)
-  bp_gun_zis5: {
-    id: 'bp_gun_zis5',
-    category: 'gun',
-    title: 'Орудие «76 мм ЗИС-5»',
-    icon: '💥',
-    desc: 'Надежное универсальное танковое орудие с мощным фугасным действием.',
-    stats: {
-      caliber: '76 мм',
-      accuracy: 70,
-      reliability: 95
-    },
-    ammoTypes: ['ББ', 'ФУГ', 'ШРАП'],
-    maintenanceCost: 60,
-    craftCost: {
-      ferrous: 4,
-      nonferrous: 2,
-      pol: 1,
-      zip: 2
-    }
+  bp_chassis_t60m: {
+    id: 'bp_chassis_t60m',
+    moduleId: 'mod_chassis_t60m',
+    price: 220
+  },
+  bp_chassis_kv1: {
+    id: 'bp_chassis_kv1',
+    moduleId: 'mod_chassis_kv1',
+    price: 480
   }
-};
-
-// Вспомогательная функция: переводит ключи ресурсов в читаемые названия для интерфейса
-const RESOURCE_NAMES = {
-  ferrous: 'Чермет',
-  nonferrous: 'Цветмет',
-  pol: 'ГСМ',
-  ecb: 'ЭКБ',
-  zip: 'ЗИП',
-  microchip: 'Микросхемы',
-  polymers: 'Полимеры',
-  rareEarth: 'Редкоземы'
 };

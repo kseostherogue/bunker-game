@@ -59,19 +59,25 @@ function openTechDocFromStorage() {
     return;
   }
 
-  const unlearnedBlueprints = Array.of();
-  if (typeof BLUEPRINTS_DB !== 'undefined') {
-    Object.values(BLUEPRINTS_DB).forEach(bp => {
-      if (!gameState.unlockedBlueprints.includes(bp.id)) {
-        unlearnedBlueprints.push({
-          type: 'blueprint',
-          id: bp.id,
-          title: `Чертеж: ${bp.title}`,
-          weight: 3
-        });
-      }
+    const unlearnedBlueprints = Array.of();
+    if (typeof BLUEPRINTS_DB !== 'undefined') {
+        Object.values(BLUEPRINTS_DB).forEach(bp => {
+        if (!gameState.unlockedBlueprints.includes(bp.id)) {
+          const modTitle = (typeof TANK_MODULES_DB !== 'undefined' && TANK_MODULES_DB[bp.moduleId])
+            ? TANK_MODULES_DB[bp.moduleId].title
+            : bp.id;
+          unlearnedBlueprints.push({
+            type: 'blueprint',
+            id: bp.id,
+            title: `Чертеж: ${modTitle}`,
+            weight: 3
+          });
+        }
     });
   }
+
+
+
 
   if (unlearnedBlueprints.length === 0) {
     addXp(1000);
@@ -295,6 +301,49 @@ function renderStorage() {
     card.querySelector('button').addEventListener('click', docItem.onOpen);
     grid.appendChild(card);
   });
+    const craftedModules = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [];
+  craftedModules.forEach((entry, idx) => {
+    const modId = typeof entry === 'object' && entry !== null ? entry.id : entry;
+    const mod = typeof TANK_MODULES_DB !== 'undefined' ? TANK_MODULES_DB[modId] : null;
+    if (!mod) return;
+
+    const rarityInfo = (typeof MODULE_RARITIES !== 'undefined' && MODULE_RARITIES[mod.rarity])
+      ? MODULE_RARITIES[mod.rarity]
+      : { title: 'Обычный', color: '#e0e0e0' };
+
+    const maxRaids = mod.stats?.maxRaids || 10;
+    const currentRaids = (typeof entry === 'object' && entry !== null && entry.raids !== undefined)
+      ? entry.raids
+      : maxRaids;
+    const spaceUsed = typeof getModuleStorageSize === 'function' ? getModuleStorageSize(mod.id) : 1;
+    const scrapCredits = Math.floor((Number(mod.price) || 0) * 0.5);
+
+    const card = document.createElement('div');
+    card.className = 'shop-item';
+    card.innerHTML = `
+      <div>
+        <div class="shop-item-icon">⚙️</div>
+        <div class="shop-item-title" style="color: ${rarityInfo.color};">${mod.title}</div>
+        <div class="shop-item-type">
+          ${rarityInfo.title} • Место: <b>${spaceUsed}</b><br>
+          Состояние: <b>${currentRaids}/${maxRaids}</b> рейд.
+        </div>
+      </div>
+      <button type="button" class="btn-small">Утилизировать (+${scrapCredits} 💰)</button>
+    `;
+
+    card.querySelector('button').addEventListener('click', () => {
+      gameState.craftedItems.splice(idx, 1);
+      if (scrapCredits > 0) {
+        addResource('credits', scrapCredits);
+      }
+      saveGame();
+      renderStorage();
+      if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
+    });
+
+        grid.appendChild(card);
+  });
 
   ITEMS_DB.forEach(item => {
     const qty = (gameState.items && gameState.items[item.id]) ? gameState.items[item.id] : 0;
@@ -307,7 +356,7 @@ function renderStorage() {
         <div class="shop-item-title">${item.title}: ${qty} шт.</div>
         <div class="shop-item-type">${item.desc}</div>
       </div>
-      <button class="btn-small" ${qty === 0 ? 'disabled' : ''}>Утилизировать (1 шт.)</button>
+      <button type="button" class="btn-small" ${qty === 0 ? 'disabled' : ''}>Утилизировать (1 шт.)</button>
     `;
 
     card.querySelector('button').addEventListener('click', () => {
@@ -319,3 +368,4 @@ function renderStorage() {
     grid.appendChild(card);
   });
 }
+

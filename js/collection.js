@@ -101,17 +101,44 @@ function renderAchievements() {
     list.appendChild(el);
   });
 }
+function getModuleResourceTitle(resKey) {
+  if (resKey === 'isotope') return '☢️ Y-изотоп';
+  if (resKey === 'credits') return '💰 Кредиты';
+  if (resKey === 'fuel') return '⛽ Топливо';
+  if (typeof ITEMS_DB !== 'undefined') {
+    const found = ITEMS_DB.find(item => item.id === resKey);
+    if (found) return found.title;
+  }
+  if (typeof RESOURCE_NAMES !== 'undefined' && RESOURCE_NAMES[resKey]) {
+    return RESOURCE_NAMES[resKey];
+  }
+  return resKey;
+}
+
+function getModuleResourceAmount(resKey) {
+  if (gameState.resources && resKey in gameState.resources) {
+    return Number(gameState.resources[resKey]) || 0;
+  }
+  return (gameState.items && gameState.items[resKey]) ? Number(gameState.items[resKey]) : 0;
+}
+
 function renderBlueprintsArchive() {
   const list = document.getElementById('blueprintsArchiveList');
-  if (!list || typeof BLUEPRINTS_DB === 'undefined') return;
+  if (!list || typeof BLUEPRINTS_DB === 'undefined' || typeof TANK_MODULES_DB === 'undefined') return;
   list.innerHTML = '';
 
   const unlockedList = Array.isArray(gameState.unlockedBlueprints) ? gameState.unlockedBlueprints : [];
   const craftedList = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [];
 
   Object.values(BLUEPRINTS_DB).forEach(bp => {
+    const mod = TANK_MODULES_DB[bp.moduleId];
+    if (!mod) return;
+
     const isUnlocked = unlockedList.includes(bp.id);
-    const craftedCount = craftedList.filter(id => id === bp.id).length;
+    // Считаем экземпляры этого модуля (поддержка и нового формата объектов, и старого массива строк)
+    const craftedCount = craftedList.filter(item =>
+      (typeof item === 'object' && item !== null ? item.id === mod.id : item === bp.id)
+    ).length;
 
     const card = document.createElement('div');
     card.className = 'bp-card' + (isUnlocked ? '' : ' locked');
@@ -121,38 +148,53 @@ function renderBlueprintsArchive() {
         <div class="bp-header">
           <span class="bp-title">🔒 Неизвестный чертеж</span>
         </div>
-        <div class="bp-desc">Найдите или купите этот чертеж, чтобы изучить характеристики.</div>
+        <div class="bp-desc">Найдите или купите этот чертеж, чтобы изучить характеристики модуля.</div>
       `;
       list.appendChild(card);
       return;
     }
 
-    // Формируем список требуемых ресурсов для сборки
-    const costEntries = Object.entries(bp.craftCost || {});
+    const rarityInfo = (typeof MODULE_RARITIES !== 'undefined' && MODULE_RARITIES[mod.rarity])
+      ? MODULE_RARITIES[mod.rarity]
+      : { title: 'Обычный', color: '#e0e0e0' };
+
+    const catInfo = (typeof MODULE_CATEGORY_SCHEMA !== 'undefined' && MODULE_CATEGORY_SCHEMA[mod.category])
+      ? MODULE_CATEGORY_SCHEMA[mod.category]
+      : { title: 'Модуль', statKeys: Object.keys(mod.stats || {}) };
+
+    // Формируем сетку только из актуальных параметров категории
+    const statsHtml = catInfo.statKeys.map(key => {
+      const val = mod.stats?.[key];
+      if (val === undefined) return '';
+      const meta = (typeof MODULE_STAT_META !== 'undefined' && MODULE_STAT_META[key])
+        ? MODULE_STAT_META[key]
+        : { label: key, unit: '' };
+      return `<div>${meta.label}: <b>${val} ${meta.unit}</b></div>`;
+    }).join('');
+
+    // Проверяем ресурсы для изготовления
+    const costEntries = Object.entries(mod.craftCost || {});
     let canCraft = true;
     const costStrings = costEntries.map(([resKey, reqAmount]) => {
-      const currentAmount = (gameState.items && gameState.items[resKey]) ? gameState.items[resKey] : 0;
+      const currentAmount = getModuleResourceAmount(resKey);
       if (currentAmount < reqAmount) canCraft = false;
-      const resName = (typeof RESOURCE_NAMES !== 'undefined' && RESOURCE_NAMES[resKey]) ? RESOURCE_NAMES[resKey] : resKey;
-      return `${resName}: ${currentAmount}/${reqAmount}`;
+      const resName = getModuleResourceTitle(resKey);
+      const colorStyle = currentAmount < reqAmount ? 'style="color: #ff595e;"' : '';
+      return `<span ${colorStyle}>${resName}: ${currentAmount}/${reqAmount}</span>`;
     });
 
     card.innerHTML = `
       <div class="bp-header">
-        <span class="bp-title">${bp.icon} ${bp.title}</span>
+        <span class="bp-title" style="color: ${rarityInfo.color};">${mod.title}</span>
         <span class="bp-crafted-badge">Собрано: ${craftedCount} шт.</span>
       </div>
-      <div class="bp-desc">${bp.desc}</div>
+      <div class="bp-meta" style="margin-bottom: 6px;">
+        Категория: <b>${catInfo.title}</b> • Редкость: <b style="color: ${rarityInfo.color};">${rarityInfo.title}</b> • Ценность: <b>${mod.price} 💰</b>
+      </div>
+      <div class="bp-desc">${mod.desc || ''}</div>
       
       <div class="bp-stats-grid">
-        <div>🎯 Калибр: <b>${bp.stats.caliber}</b></div>
-        <div>📐 Точность: <b>${bp.stats.accuracy}%</b></div>
-        <div>🛡 Надежн.: <b>${bp.stats.reliability}%</b></div>
-      </div>
-
-      <div class="bp-meta">
-        <div>💣 Снаряды: <b>${bp.ammoTypes.join(', ')}</b></div>
-        <div>🔧 Обслуживание: <b>${bp.maintenanceCost} 💰</b></div>
+        ${statsHtml}
       </div>
 
       <div class="bp-footer">
@@ -170,25 +212,63 @@ function craftBlueprint(bpId) {
   const bp = BLUEPRINTS_DB[bpId];
   if (!bp) return;
 
-  // Проверяем наличие всех ресурсов на складе
-  for (const [resKey, reqAmount] of Object.entries(bp.craftCost || {})) {
-    const currentAmount = (gameState.items && gameState.items[resKey]) ? gameState.items[resKey] : 0;
-    if (currentAmount < reqAmount) {
-      alert('Недостаточно ресурсов на складе для сборки!');
+  const mod = TANK_MODULES_DB[bp.moduleId];
+  if (!mod) return;
+
+  // 1. Проверяем наличие всех ресурсов (и на складе, и в верхних ресурсах)
+  for (const [resKey, reqAmount] of Object.entries(mod.craftCost || {})) {
+    if (getModuleResourceAmount(resKey) < reqAmount) {
+      const msg = 'Недостаточно ресурсов для сборки этого модуля!';
+      if (typeof showGameAlert === 'function') showGameAlert('⚠️', 'Нехватка ресурсов', msg);
+      else alert(msg);
+      return;
+    }
+  }
+    // Проверяем, хватит ли места на складе после списания материалов
+  if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
+    let freedSpace = 0;
+    for (const [resKey, reqAmount] of Object.entries(mod.craftCost || {})) {
+      if (gameState.items && resKey in gameState.items) {
+        freedSpace += Number(reqAmount) || 0;
+      }
+    }
+    const moduleSpace = typeof getModuleStorageSize === 'function' ? getModuleStorageSize(mod.id) : 1;
+    const projectedUsed = getStorageUsed() - freedSpace + moduleSpace;
+
+    if (projectedUsed > getStorageCapacity()) {
+      const msg = `Недостаточно места на складе! Модуль займёт ${moduleSpace} ед. пространства.`;
+      if (typeof showGameAlert === 'function') showGameAlert('📦', 'Склад переполнен', msg);
+      else alert(msg);
       return;
     }
   }
 
-  // Списываем ресурсы со склада
-  for (const [resKey, reqAmount] of Object.entries(bp.craftCost || {})) {
-    addItem(resKey, -reqAmount);
+  // 2. Списываем ресурсы
+  for (const [resKey, reqAmount] of Object.entries(mod.craftCost || {})) {
+    if (gameState.resources && resKey in gameState.resources) {
+      addResource(resKey, -reqAmount);
+    } else if (typeof addItem === 'function') {
+      addItem(resKey, -reqAmount);
+    }
   }
 
-  // Добавляем собранное изделие в список
+  // 3. Сохраняем собранный экземпляр с уникальным ID и ресурсом прочности (рейды)
   if (!Array.isArray(gameState.craftedItems)) gameState.craftedItems = [];
-  gameState.craftedItems.push(bp.id);
+  const uid = 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  gameState.craftedItems.push({
+    uid: uid,
+    id: mod.id,
+    raids: mod.stats?.maxRaids || 10
+  });
 
   saveGame();
   renderBlueprintsArchive();
-  alert(`Успешно собрано: ${bp.title}!`);
+  if (typeof renderStorage === 'function') renderStorage();
+
+  const successMsg = `Модуль «${mod.title}» успешно изготовлен!`;
+  if (typeof showGameAlert === 'function') {
+    showGameAlert('🔧', 'Сборка завершена', successMsg);
+  } else {
+    alert(successMsg);
+  }
 }
