@@ -4,12 +4,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const startGameBtn = document.getElementById('startGameBtn');
   const resetProgressBtn = document.getElementById('resetProgressBtn');
   if (resetProgressBtn) {
-    clearTimeout(saveTimeout); saveTimeout = null; isSaveLoaded = false;
     resetProgressBtn.addEventListener('click', async () => {
       if (!confirm('Точно сбросить весь прогресс, покупки и постройки?')) return;
 
-      // 1. Очищаем локальную память
+      clearTimeout(saveTimeout);
+      saveTimeout = null;
+      isSaveLoaded = false;
+
+      // 1. Очищаем локальную память (и основной сейв, и поле мини-игры)
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(
+        typeof MERGE_LOCAL_KEY !== 'undefined' ? MERGE_LOCAL_KEY : 'bunker_merge_board_v1'
+      );
 
       // 2. Очищаем облако ВК (если запущено в ВК)
       if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
@@ -27,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
       location.reload();
     });
   }
+
 
   // Переход с приветственного экрана в игру только после синхронизации
   if (startGameBtn) {

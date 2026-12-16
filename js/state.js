@@ -43,8 +43,7 @@ const defaultState = {
   bunker: Array(9).fill(null),
   unlockedPictures: ['pic_c0001'],     // Изначально открыта 1 раскраска
   collection: [],                      // Купленные и заработанные карточки
-  lastAdWatchTime: 0,                  // Метка времени последней рекламы
-  shuffleCount: 0,                     // Число нажатий на перемешивание до сброса
+  lastAdWatchTime: 0,                  // Метка времени последней рекламы                     // Число нажатий на перемешивание до сброса
   lastSaveTime: 0
 };
 
@@ -70,12 +69,12 @@ function enterDemoState() {
   gameState = JSON.parse(JSON.stringify(defaultState));
   gameState.playerName = 'Демо-тест';
   gameState.level = 5;
-  gameState.resources = { credits: 5000, fuel: 500 };
   gameState.skills = { intelligence: 20, charisma: 20, luck: 20 };
   gameState.bunker = Array(12).fill(null);
   gameState.bunker[0] = { type: 'power_plant', level: 1, lastCollect: Date.now() };
   gameState.bunker[1] = { type: 'oil_rig', level: 1, lastCollect: Date.now() };
   gameState.bunker[2] = { type: 'storage', level: 1, lastCollect: Date.now() };
+  gameState.resources = { credits: 5000, fuel: 500, isotope: 10 };
 
   const badge = document.getElementById('debugSaveSize');
   if (badge) {
@@ -150,9 +149,9 @@ function applyParsedSave(parsed) {
     bunker:
       Array.isArray(parsed.bunker) && parsed.bunker.length > 0
         ? parsed.bunker
-        : JSON.parse(JSON.stringify(defaultState.bunker)),
-    shuffleCount: Math.max(0, Number(parsed.shuffleCount) || 0)
+        : JSON.parse(JSON.stringify(defaultState.bunker))
   };
+
   if (prevBoard) {
     gameState.mergeBoard = prevBoard;
   }
@@ -203,7 +202,7 @@ async function loadGame() {
         resetGameStateToDefault();
         isSaveLoaded = true;
         gameState.lastSaveTime = Date.now();
-        const { mergeBoard, ...cloudData } = gameState;
+        const { mergeBoard, shuffleCount, mergeMoves, ...cloudData } = gameState;
         const initialJson = JSON.stringify(cloudData);
         await saveToCloudOrLocal(STORAGE_KEY, initialJson);
         if (typeof updateDebugSaveSize === 'function') {
@@ -243,7 +242,7 @@ function flushSaveGame() {
   saveTimeout = null;
   if (isDemoMode || !isSaveLoaded) return;
 
-  const { mergeBoard, ...cloudData } = gameState;
+  const { mergeBoard, shuffleCount, mergeMoves, ...cloudData } = gameState;
   const jsonString = JSON.stringify(cloudData);
   if (typeof updateDebugSaveSize === 'function') {
     updateDebugSaveSize(jsonString);
@@ -293,10 +292,6 @@ function addResource(type, amount) {
 }
 
 // Считает общее количество всех предметов на складе
-function getStorageUsed() {
-  if (!gameState.items) return 0;
-  return Object.values(gameState.items).reduce((sum, val) => sum + (val || 0), 0);
-}
 function getModuleStorageSize(moduleId) {
   if (typeof TANK_MODULES_DB === 'undefined' || !TANK_MODULES_DB[moduleId]) {
     return 1;

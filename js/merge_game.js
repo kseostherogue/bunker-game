@@ -162,6 +162,7 @@ function initMergeGame() {
     saveMergeBoardLocal();
   }
   renderMergeBoard();
+  updateMergeMovesUI();
 }
 
 
@@ -229,21 +230,15 @@ function collectSpecialDocToStorage(r, c, docKey) {
 document.addEventListener('DOMContentLoaded', () => {
   initMergeGame();
 
-  const openBtn = document.getElementById('openMergeGameBtn');
-  const backBtn = document.getElementById('backFromMergeBtn');
+    const openBtn = document.getElementById('openMergeGameBtn');
   const menuView = document.getElementById('workMenuView');
   const mergeView = document.getElementById('workMergeView');
 
-  if (openBtn && backBtn && menuView && mergeView) {
+  if (openBtn && menuView && mergeView) {
     openBtn.addEventListener('click', () => {
       menuView.classList.add('hidden');
       mergeView.classList.remove('hidden');
       renderMergeBoard();
-    });
-
-    backBtn.addEventListener('click', () => {
-      mergeView.classList.add('hidden');
-      menuView.classList.remove('hidden');
     });
 
     // При нажатии на нижнюю кнопку "Работа" всегда показываем главное меню заданий
@@ -255,6 +250,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   }
+
 
   const shuffleBtn = document.getElementById('shuffleMergeBtn');
   if (shuffleBtn) {
@@ -391,6 +387,7 @@ function renderMergeBoard() {
     }
   }
   lastMergedCell = null; fallingCellsSet.clear();
+  updateMergeMovesUI();
 }
 
 function updateChangedCells() {
@@ -494,6 +491,8 @@ function handleMergeClick(r, c) {
       setCell(srcR, srcC, 0);
       selectedMergeCell = null;
       applyGravityAndRefill(r, c);
+      gameState.mergeMoves = (Number(gameState.mergeMoves) || 0) + 1;
+      updateMergeMovesUI();
       saveMergeBoardLocal();
       // 2. Обновляем только изменившиеся ячейки без полного пересоздания всей сетки 8x12
       updateChangedCells();
@@ -600,6 +599,12 @@ function updateMergeActionButtons() {
     burnBtn.classList.toggle('is-disabled', fuel < BURN_FUEL_COST);
   }
 }
+function updateMergeMovesUI() {
+  const el = document.getElementById('mergeMovesCount');
+  if (el) {
+    el.textContent = Number(gameState.mergeMoves) || 0;
+  }
+}
 
 async function askMergeConfirm(icon, title, message, confirmLabel, onConfirm) {
   if (typeof showGameConfirm === 'function') {
@@ -676,6 +681,8 @@ function executeBurnMergeBoard() {
   }
 
   gameState.shuffleCount = 0;
+  gameState.mergeMoves = 0;
+  updateMergeMovesUI();
   const board = ensureMergeBoard();
   for (let i = 0; i < gameState.mergeBoard.length; i++) {
     gameState.mergeBoard[i] = 0;

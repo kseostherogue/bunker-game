@@ -141,14 +141,15 @@
 
         <!-- Экран 2: Полноэкранное окно мини-игры -->
         <div id="workMergeView" class="hidden" style="display: flex; flex-direction: column; height: 100%;">
-          <div class="editor-top">
-            <button id="backFromMergeBtn" class="btn-small">← Назад</button>
-            <span style="font-weight: bold; font-size: 14px; color: #ffca3a;">📂 Разбор архива</span>
-            <div style="display: flex; gap: 6px;">
-              <button id="shuffleMergeBtn" class="btn-small">🔀 100 💰</button>
-              <button id="burnMergeBtn" class="btn-small">🔥 10 ⛽</button>
+            <div class="base-header" style="margin-bottom: 8px; gap: 6px;">
+              <span style="font-size: 13px; font-weight: bold; color: #ffca3a;">
+                🔄 Ходов: <span id="mergeMovesCount">0</span>
+              </span>
+              <div style="display: flex; gap: 6px;">
+                <button id="shuffleMergeBtn" type="button" class="btn-small">🔀 100 💰</button>
+                <button id="burnMergeBtn" type="button" class="btn-small">🔥 10 ⛽</button>
+              </div>
             </div>
-          </div>
           <div id="mergeGrid" class="merge-grid"></div>
         </div>
       </section>
@@ -180,7 +181,7 @@
 
   <script src="js/ui_modal.js"></script>
   <script src="js/vk.js?v=0.002"></script>
-  <script src="js/state.js?v=0.03"></script>
+  <script src="js/state.js?v=0.04"></script>
   <script src="js/modules_db.js?v=0.002"></script>
   <script src="js/blueprints_db.js?v=0.002""></script>
   <script src="js/shop_work.js"></script>
@@ -188,8 +189,8 @@
   <script src="js/base.js?v=0.006"></script>
   <script src="js/collection.js"></script>
   <script src="js/storage.js?v=0.01"></script>
-  <script src="js/merge_game.js?v=0.017"></script>
-  <script src="js/main.js"></script>
+  <script src="js/merge_game.js?v=0.018"></script>
+  <script src="js/main.js?v=0.02Ы"></script>
 
     <!-- Официальный SDK ВКонтакте -->
   <script>
