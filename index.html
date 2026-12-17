@@ -46,29 +46,32 @@
     </div>
 
         <!-- Рабочая область для вкладок -->
-    <main class="content-area">
-      <!-- Вкладка: БАЗА -->
+  <main class="content-area">
+      <!-- 1. БАЗА -->
       <section id="tabBase" class="tab-content active">
         <div class="base-header">
           <h2>Бункер (Разрез)</h2>
           <button id="collectAllBtn" class="btn-small">Собрать всё</button>
         </div>
         <div id="bunkerGrid" class="bunker-shaft"></div>
+      </section>
 
+      <!-- 2. АНГАР -->
+      <section id="tabHangar" class="tab-content">
+        <div class="base-header">
+          <h2>🚜 Танковый ангар</h2>
+          <span id="hangarWeightStatus" style="font-size: 12px; font-weight: bold; color: #8ac926;">Масса: 0 / 0 т</span>
+        </div>
 
-
-        <!-- Окно предпросмотра танка на холсте -->
         <div style="background: #141519; border: 2px solid #3a3d4d; border-radius: 12px; padding: 10px; margin-bottom: 12px; text-align: center;">
           <canvas id="tankPreviewCanvas" width="320" height="140" style="width: 100%; max-width: 320px; height: auto; display: block; margin: 0 auto;"></canvas>
         </div>
 
-        <!-- Сводка характеристик собранной машины -->
         <div id="hangarStatsSummary" class="bp-stats-grid" style="margin-bottom: 12px;"></div>
-
-        <!-- Слоты установки модулей -->
         <div id="hangarSlotsGrid" class="cards-grid" style="margin-top: 0;"></div>
       </section>
 
+      <!-- 3. ЦПУ -->
       <section id="tabCpu" class="tab-content">
         <div class="base-header">
           <h2>🖥️ Центральный пункт управления (ЦПУ)</h2>
@@ -107,117 +110,107 @@
         </div>
       </section>
 
-      <!-- Вкладка: КОЛЛЕКЦИЯ -->
-      <section id="tabCollection" class="tab-content">
-        <h2>Архив и чертежи</h2>
-        
-        <h3 class="section-subtitle">Чертежи вооружения и узлов</h3>
-        <div id="blueprintsArchiveList" class="blueprints-list"></div>
-
-        <h3 class="section-subtitle">Мои карточки</h3>
-        <div id="cardsArchiveGrid" class="cards-grid"></div>
-
-        <h3 class="section-subtitle">Достижения бункера</h3>
-        <div id="achievementsList" class="achievements-list"></div>
-      </section>
-
-
-      <!-- Вкладка: МАГАЗИН -->
-      <section id="tabShop" class="tab-content">
-        <h2>Магазин бункера</h2>
-        <div id="shopContainer" class="cards-grid"></div>
-      </section>
-
-      <!-- Вкладка: РАБОТА -->
-  <section id="tabWork" class="tab-content">
-    <!-- 1. Главное меню заданий -->
-    <div id="workMenuView">
-      <div class="base-header">
-        <h2>💼 Подработка на поверхности</h2>
-      </div>
-
-      <div class="work-card">
-        <h3>📺 Просмотр сводки (Реклама ВК)</h3>
-        <p>Посмотрите короткий ролик, чтобы получить награду. Доступно раз в час.</p>
-        <div class="reward-badge">Награда: +100 💰 и +30 🎖 опыта</div>
-        <button id="watchAdBtn" class="btn-primary">Выполнить задание</button>
-        <p id="adTimerText" class="timer-text"></p>
-      </div>
-
-      <div class="work-card">
-        <h3>🗂 Разбор архива (8×12)</h3>
-        <p>Соединяйте одинаковые документы до «Тех. документации», чтобы расшифровать редкие чертежи и найти ящики снабжения.</p>
-        <button id="openMergeGameBtn" type="button" class="btn-primary">Открыть архив</button>
-      </div>
-
-      <div class="work-card">
-        <h3>🎨 Мастерская раскрасок</h3>
-        <p>Раскрашивайте чертежи техники и получайте награду за готовую работу.</p>
-        <button id="openColoringGameBtn" type="button" class="btn-primary">Открыть мастерскую</button>
-      </div>
-    </div>
-
-    <!-- 2. Мини-игра слияния документов -->
-    <div id="workMergeView" class="hidden">
-      <div class="base-header" style="margin-bottom: 8px; gap: 6px;">
-        <span style="font-size: 13px; font-weight: bold; color: #ffca3a;">
-          🔄 Ходов: <span id="mergeMovesCount">0</span>
-        </span>
-        <div style="display: flex; gap: 6px;">
-          <button id="eraserMergeBtn" type="button" class="btn-small" title="Выжигатель">🔦 0</button>
-          <button id="shuffleMergeBtn" type="button" class="btn-small">🔀 100 💰</button>
-          <button id="burnMergeBtn" type="button" class="btn-small">🔥 10 ⛽</button>
-        </div>
-      </div>
-      <div id="mergeGrid" class="merge-grid"></div>
-    </div>
-
-    <!-- 3. Мастерская раскрасок -->
-    <div id="workColoringView" class="hidden">
-      <div id="coloringGalleryView">
-        <div class="base-header">
-          <button id="backFromColoringBtn" type="button" class="btn-small">← Назад</button>
-          <h2>🎨 Мастерская раскрасок</h2>
-        </div>
-        <div id="unlockedPicsGrid" class="shop-grid"></div>
-      </div>
-
-      <div id="coloringEditorView" class="hidden">
-        <div class="editor-top">
-          <button id="backToPicsBtn" type="button" class="btn-small">← Чертежи</button>
-          <div class="tools-group">
-            <button id="toolBrushBtn" type="button" class="btn-tool active">🖌 Кисть</button>
-            <button id="toolFillBtn" type="button" class="btn-tool">🪣 Заливка</button>
-            <button id="clearCanvasBtn" type="button" class="btn-tool">🗑</button>
+      <!-- 4. РАБОТА (Меню заданий + Мини-игра + Раскраски) -->
+      <section id="tabWork" class="tab-content">
+        <!-- Подэкран 1: Меню заданий -->
+        <div id="workMenuView">
+          <div class="base-header">
+            <h2>💼 Подработка на поверхности</h2>
           </div>
-          <button id="finishColoringBtn" type="button" class="btn-finish">Сдать ✓</button>
+
+          <div class="work-card">
+            <h3>📺 Просмотр сводки (Реклама ВК)</h3>
+            <p>Посмотрите короткий ролик, чтобы получить награду. Доступно раз в час.</p>
+            <div class="reward-badge">Награда: +100 💰 и +30 🎖 опыта</div>
+            <button id="watchAdBtn" class="btn-primary">Выполнить задание</button>
+            <p id="adTimerText" class="timer-text"></p>
+          </div>
+
+          <div class="work-card">
+            <h3>🗂 Разбор архива (8×12)</h3>
+            <p>Соединяйте одинаковые документы до «Тех. документации», чтобы расшифровать редкие чертежи и найти ящики снабжения.</p>
+            <button id="openMergeGameBtn" type="button" class="btn-primary">Открыть архив</button>
+          </div>
+
+          <div class="work-card">
+            <h3>🎨 Мастерская раскрасок</h3>
+            <p>Раскрашивайте чертежи техники и получайте награду за готовую работу.</p>
+            <button id="openColoringGameBtn" type="button" class="btn-primary">Открыть мастерскую</button>
+          </div>
         </div>
 
-        <div class="canvas-wrapper">
-          <canvas id="paintCanvas" width="600" height="600"></canvas>
-          <canvas id="lineCanvas" width="600" height="600"></canvas>
+        <!-- Подэкран 2: Мини-игра слияния документов -->
+        <div id="workMergeView" class="hidden">
+          <div class="base-header" style="margin-bottom: 8px; gap: 6px;">
+            <span style="font-size: 13px; font-weight: bold; color: #ffca3a;">
+              🔄 Ходов: <span id="mergeMovesCount">0</span>
+            </span>
+            <div style="display: flex; gap: 6px;">
+              <button id="eraserMergeBtn" type="button" class="btn-small" title="Выжигатель">🔦 0</button>
+              <button id="shuffleMergeBtn" type="button" class="btn-small">🔀 100 💰</button>
+              <button id="burnMergeBtn" type="button" class="btn-small">🔥 10 ⛽</button>
+            </div>
+          </div>
+          <div id="mergeGrid" class="merge-grid"></div>
         </div>
 
-        <div class="palette-row" id="coloringPalette"></div>
+        <!-- Подэкран 3: Мастерская раскрасок -->
+        <div id="workColoringView" class="hidden">
+          <div id="coloringGalleryView">
+            <div class="base-header">
+              <button id="backFromColoringBtn" type="button" class="btn-small">← Назад</button>
+              <h2>🎨 Мастерская раскрасок</h2>
+            </div>
+            <div id="unlockedPicsGrid" class="shop-grid"></div>
+          </div>
 
-      </div>
-    </div>
+          <div id="coloringEditorView" class="hidden">
+            <div class="editor-top">
+              <button id="backToPicsBtn" type="button" class="btn-small">← Чертежи</button>
+              <div class="tools-group">
+                <button id="toolBrushBtn" type="button" class="btn-tool active">🖌 Кисть</button>
+                <button id="toolFillBtn" type="button" class="btn-tool">🪣 Заливка</button>
+                <button id="clearCanvasBtn" type="button" class="btn-tool">🗑</button>
+              </div>
+              <button id="finishColoringBtn" type="button" class="btn-finish">Сдать ✓</button>
+            </div>
 
-  </section>
+            <div class="canvas-wrapper">
+              <canvas id="paintCanvas" width="600" height="600"></canvas>
+              <canvas id="lineCanvas" width="600" height="600"></canvas>
+            </div>
 
+            <div class="palette-row" id="coloringPalette"></div>
+          </div>
+        </div>
+      </section>
 
-
-
-      <!-- Вкладка: СКЛАД -->
+      <!-- 5. СКЛАД -->
       <section id="tabStorage" class="tab-content">
         <div class="base-header">
           <h2>Склад ресурсов</h2>
-          <span class="subtitle">Занято: <b id="storageTabCount">0/10</b></span>
+          <span class="subtitle">Занято: <b id="storageInfoText">0/10</b></span>
         </div>
         <div id="storageGrid" class="cards-grid"></div>
       </section>
 
+      <!-- 6. АРХИВ -->
+      <section id="tabArchive" class="tab-content">
+        <div class="base-header">
+          <h2>Архив и чертежи</h2>
+        </div>
+
+        <h3 class="section-subtitle">Чертежи вооружения и узлов</h3>
+        <div id="blueprintsArchiveList" class="blueprints-list"></div>
+
+        <h3 class="section-subtitle">Мои карточки</h3>
+        <div id="collectionGrid" class="cards-grid"></div>
+
+        <h3 class="section-subtitle">Достижения бункера</h3>
+        <div id="achievementsList" class="achievements-list"></div>
+      </section>
     </main>
+
 
     <!-- Нижняя навигация (6 вкладок) -->
     <nav class="bottom-nav">
@@ -296,10 +289,5 @@
           </div>
         </div>
       </section>
-      <section id="tabHangar" class="tab-content">
-        <div class="base-header">
-          <h2>🚜 Танковый ангар</h2>
-          <span id="hangarWeightStatus" style="font-size: 12px; font-weight: bold; color: #8ac926;">Масса: 0 / 0 т</span>
-        </div>
 </body>
 </html>

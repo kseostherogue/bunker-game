@@ -354,16 +354,17 @@ function renderStorage() {
 
   ITEMS_DB.forEach(item => {
     const qty = (gameState.items && gameState.items[item.id]) ? gameState.items[item.id] : 0;
+    if (qty <= 0) return;
 
     const card = document.createElement('div');
-    card.className = 'shop-item' + (qty === 0 ? ' locked' : '');
+    card.className = 'shop-item';
     card.innerHTML = `
       <div>
         <div class="shop-item-icon">${item.icon}</div>
         <div class="shop-item-title">${item.title}: ${qty} шт.</div>
         <div class="shop-item-type">${item.desc}</div>
       </div>
-      <button type="button" class="btn-small" ${qty === 0 ? 'disabled' : ''}>Утилизировать (1 шт.)</button>
+      <button type="button" class="btn-small">Утилизировать (1 шт.)</button>
     `;
 
     card.querySelector('button').addEventListener('click', () => {
@@ -374,5 +375,9 @@ function renderStorage() {
 
     grid.appendChild(card);
   });
+
+  if (grid.children.length === 0) {
+    grid.innerHTML = '<p style="color: #aaa; font-size: 13px; text-align: center; grid-column: 1 / -1; padding: 20px 0;">Склад пока пуст.</p>';
+  }
 }
 
