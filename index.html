@@ -105,28 +105,6 @@
         </div>
       </section>
 
-
-        <!-- Экран 2: Рабочий стол художника -->
-        <div id="coloringEditorView" class="hidden">
-          <div class="editor-top">
-            <button id="backToPicsBtn" class="btn-small">← Чертежи</button>
-            <div class="tools-group">
-              <button id="toolBrushBtn" class="btn-tool active">🖌 Кисть</button>
-              <button id="toolFillBtn" class="btn-tool">🪣 Заливка</button>
-              <button id="clearCanvasBtn" class="btn-tool">🗑</button>
-            </div>
-            <button id="finishColoringBtn" class="btn-finish">Сдать ✓</button>
-          </div>
-
-          <div class="canvas-wrapper">
-            <canvas id="paintCanvas" width="600" height="600"></canvas>
-            <canvas id="lineCanvas" width="600" height="600"></canvas>
-          </div>
-
-          <div id="coloringPalette" class="palette-row"></div>
-        </div>
-      </section>
-
       <!-- Вкладка: КОЛЛЕКЦИЯ -->
       <section id="tabCollection" class="tab-content">
         <h2>Архив и чертежи</h2>
@@ -149,47 +127,81 @@
       </section>
 
       <!-- Вкладка: РАБОТА -->
-      <section id="tabWork" class="tab-content">
-        <!-- Экран 1: Список заданий -->
-        <div id="workMenuView">
-          <h2>Подработка на поверхности</h2>
-          
-          <div class="work-card">
-            <h3>📺 Просмотр сводки (Реклама ВК)</h3>
-            <p>Посмотрите короткий ролик, чтобы получить награду. Доступно раз в час.</p>
-            <div class="reward-badge">Награда: +100 💰 и +30 🎖 опыта</div>
-            <button id="watchAdBtn" class="btn-primary">Выполнить задание</button>
-            <p id="workTimerText" class="timer-text"></p>
+  <section id="tabWork" class="tab-content">
+    <!-- 1. Главное меню заданий -->
+    <div id="workMenuView">
+      <div class="base-header">
+        <h2>💼 Подработка на поверхности</h2>
+      </div>
+
+      <div class="work-card">
+        <h3>📺 Просмотр сводки (Реклама ВК)</h3>
+        <p>Посмотрите короткий ролик, чтобы получить награду. Доступно раз в час.</p>
+        <div class="reward-badge">Награда: +100 💰 и +30 🎖 опыта</div>
+        <button id="watchAdBtn" class="btn-primary">Выполнить задание</button>
+        <p id="adTimerText" class="timer-text"></p>
+      </div>
+
+      <div class="work-card">
+        <h3>🗂 Разбор архива (8×12)</h3>
+        <p>Соединяйте одинаковые документы до «Тех. документации», чтобы расшифровать редкие чертежи и найти ящики снабжения.</p>
+        <button id="openMergeGameBtn" type="button" class="btn-primary">Открыть архив</button>
+      </div>
+
+      <div class="work-card">
+        <h3>🎨 Мастерская раскрасок</h3>
+        <p>Раскрашивайте чертежи техники и получайте награду за готовую работу.</p>
+        <button id="openColoringGameBtn" type="button" class="btn-primary">Открыть мастерскую</button>
+      </div>
+    </div>
+
+    <!-- 2. Мини-игра слияния документов -->
+    <div id="workMergeView" class="hidden">
+      <div class="base-header" style="margin-bottom: 8px; gap: 6px;">
+        <span style="font-size: 13px; font-weight: bold; color: #ffca3a;">
+          🔄 Ходов: <span id="mergeMovesCount">0</span>
+        </span>
+        <div style="display: flex; gap: 6px;">
+          <button id="eraserMergeBtn" type="button" class="btn-small" title="Выжигатель">🔦 0</button>
+          <button id="shuffleMergeBtn" type="button" class="btn-small">🔀 100 💰</button>
+          <button id="burnMergeBtn" type="button" class="btn-small">🔥 10 ⛽</button>
+        </div>
+      </div>
+      <div id="mergeGrid" class="merge-grid"></div>
+    </div>
+
+    <!-- 3. Мастерская раскрасок -->
+    <div id="workColoringView" class="hidden">
+      <div id="coloringGalleryView">
+        <div class="base-header">
+          <button id="backFromColoringBtn" type="button" class="btn-small">← Назад</button>
+          <h2>🎨 Мастерская раскрасок</h2>
+        </div>
+        <div id="unlockedPicsGrid" class="shop-grid"></div>
+      </div>
+
+      <div id="coloringEditorView" class="hidden">
+        <div class="editor-header">
+          <button id="backToPicsBtn" type="button" class="btn-small">← Чертежи</button>
+          <div class="tools-group">
+            <button id="toolBrushBtn" type="button" class="btn-tool active">🖌 Кисть</button>
+            <button id="toolFillBtn" type="button" class="btn-tool">🪣 Заливка</button>
+            <button id="clearCanvasBtn" type="button" class="btn-tool">🗑</button>
           </div>
-
-          <div class="work-card" style="margin-top: 12px;">
-            <h3>🗂 Разбор архива (8×12)</h3>
-            <p>Соединяйте одинаковые документы до «Тех. документации», чтобы расшифровать редкие чертежи и найти ящики снабжения.</p>
-            <button id="openMergeGameBtn" class="btn-primary">Открыть архив</button>
-          </div>
+          <button id="finishColoringBtn" type="button" class="btn-success">Сдать ✓</button>
         </div>
 
-        <div class="work-card">
-          <h3>🎨 Мастерская раскрасок</h3>
-          <p>Раскрашивайте чертежи техники и получайте награду за готовую работу.</p>
-          <button id="openColoringGameBtn" type="button" class="btn-primary">Открыть мастерскую</button>
+        <div class="canvas-wrapper">
+          <canvas id="paintCanvas" width="600" height="600"></canvas>
+          <canvas id="lineCanvas" width="600" height="600"></canvas>
         </div>
 
-        <!-- Экран 2: Полноэкранное окно мини-игры -->
-        <div id="workMergeView" class="hidden" style="display: flex; flex-direction: column; height: 100%;">
-            <div class="base-header" style="margin-bottom: 8px; gap: 6px;">
-              <span style="font-size: 13px; font-weight: bold; color: #ffca3a;">
-                🔄 Ходов: <span id="mergeMovesCount">0</span>
-              </span>
-                  <div style="display: flex; gap: 6px;">
-                  <button id="eraserMergeBtn" type="button" class="btn-small" title="Выжигатель: удаляет любой лист или мусор (1 заряд за 500 ходов)">🔦 0</button>
-                  <button id="shuffleMergeBtn" type="button" class="btn-small">🔀 100 💰</button>
-                  <button id="burnMergeBtn" type="button" class="btn-small">🔥 10 ⛽</button>
-                </div>
-            </div>
-          <div id="mergeGrid" class="merge-grid"></div>
-        </div>
-      </section>
+        <div class="palette" id="coloringPalette"></div>
+      </div>
+    </div>
+
+  </section>
+
 
 
 

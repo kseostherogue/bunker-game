@@ -101,7 +101,7 @@ function initColoringModule() {
     });
   }
 
-  const coloringTabBtn = document.querySelector('[data-target="tabColoring"]');
+  const coloringTabBtn = document.querySelector('[data-target="coloringGalleryView"]');
   if (coloringTabBtn) {
     coloringTabBtn.addEventListener('click', renderUnlockedGallery);
   }
@@ -334,7 +334,7 @@ function floodFill(pCtx, lCtx, startX, startY, fillHex) {
 
 function evaluateArtwork(pCtx) {
   const data = pCtx.getImageData(0, 0, 600, 600).data;
-  const totalPixels = 300 * 300;
+  const totalPixels = 600 * 600;
   let coloredPixels = 0;
   const usedHues = new Set();
 
