@@ -202,7 +202,7 @@ async function loadGame() {
         resetGameStateToDefault();
         isSaveLoaded = true;
         gameState.lastSaveTime = Date.now();
-        const { mergeBoard, shuffleCount, mergeMoves, ...cloudData } = gameState;
+        const { mergeBoard, shuffleCount, mergeMoves, eraserCharges, ...cloudData } = gameState;
         const initialJson = JSON.stringify(cloudData);
         await saveToCloudOrLocal(STORAGE_KEY, initialJson);
         if (typeof updateDebugSaveSize === 'function') {
@@ -242,7 +242,7 @@ function flushSaveGame() {
   saveTimeout = null;
   if (isDemoMode || !isSaveLoaded) return;
 
-  const { mergeBoard, shuffleCount, mergeMoves, ...cloudData } = gameState;
+  const { mergeBoard, shuffleCount, mergeMoves, eraserCharges, ...cloudData } = gameState;
   const jsonString = JSON.stringify(cloudData);
   if (typeof updateDebugSaveSize === 'function') {
     updateDebugSaveSize(jsonString);

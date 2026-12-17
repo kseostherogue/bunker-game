@@ -39,6 +39,13 @@ function getCellSpriteMeta(lvl) {
       extraClass: 'trash-cell'
     };
   }
+  if (lvl === WEIGHT_CODE) {
+    return {
+      frameIdx: EXTRA_SPRITE_FRAMES.weight, // 19 (20-й кадр в minigame_icons.png)
+      title: 'Гиря (нельзя сдвинуть или выжечь — убирается только сжиганием всей доски)',
+      extraClass: 'weight-cell'
+    };
+  }
 
   const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
   const clampedLvl = Math.min(10, Math.max(1, Number(lvl) || 1));
@@ -69,26 +76,70 @@ let fallingCellsSet = new Set();
 
 const MERGE_LOCAL_KEY = 'bunker_merge_board_v1';
 
+function getEraserCharges() {
+  return Math.max(0, Number(gameState.eraserCharges) || 0);
+}
+
 function saveMergeBoardLocal() {
   if (typeof isDemoMode !== 'undefined' && isDemoMode) return;
   try {
-    localStorage.setItem(MERGE_LOCAL_KEY, JSON.stringify(gameState.mergeBoard));
+    const payload = {
+      board: gameState.mergeBoard,
+      shuffles: Number(gameState.shuffleCount) || 0,
+      moves: Number(gameState.mergeMoves) || 0,
+      eraser: getEraserCharges()
+    };
+    localStorage.setItem(MERGE_LOCAL_KEY, JSON.stringify(payload));
   } catch (e) {
     console.error('Ошибка локального сохранения поля:', e);
   }
 }
-
 
 function loadMergeBoardLocal() {
   try {
     const raw = localStorage.getItem(MERGE_LOCAL_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : null;
+
+    // Обратная совместимость: если раньше был сохранён просто массив
+    if (Array.isArray(parsed)) {
+      return { board: parsed, shuffles: 0, moves: 0, eraser: 0 };
+    }
+    if (parsed && Array.isArray(parsed.board)) {
+      return {
+        board: parsed.board,
+        shuffles: Number(parsed.shuffles) || 0,
+        moves: Number(parsed.moves) || 0,
+        eraser: Number(parsed.eraser) || 0
+      };
+    }
+    return null;
   } catch (e) {
     return null;
   }
 }
+
+function initMergeGame() {
+  const totalCells = MERGE_COLS * MERGE_ROWS;
+  const localData = loadMergeBoardLocal();
+
+  if (localData && localData.board.length === totalCells) {
+    gameState.mergeBoard = localData.board;
+    gameState.shuffleCount = localData.shuffles;
+    gameState.mergeMoves = localData.moves;
+    gameState.eraserCharges = localData.eraser;
+  } else {
+    gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc(false));
+    gameState.shuffleCount = 0;
+    gameState.mergeMoves = 0;
+    gameState.eraserCharges = 0;
+    saveMergeBoardLocal();
+  }
+  renderMergeBoard();
+  updateMergeMovesUI();
+  updateMergeActionButtons();
+}
+
 
 //Пять ящиков, веса из 3% и подбор на склад
 const CRATE_CODES = Array.of(101, 102, 103, 104, 105);
@@ -100,18 +151,31 @@ const CRATE_DEFS = {
   4: { tier: 4, code: 104, name: 'Ящик IV ур.', weight: 2, frameIdx: 3 },
   5: { tier: 5, code: 105, name: 'Ящик V ур.', weight: 0.5, frameIdx: 4 }
 };
-// Константа, шанс и спавн
+// Константы мусора и гири
 const TRASH_CODE = 107;
 const TRASH_CHANCE_STEP = 0.01;
 const TRASH_CHANCE_MAX = 0.25;
+
+const WEIGHT_CODE = 108;
+const WEIGHT_MIN_SHUFFLES = 10;
+const WEIGHT_CHANCE = 0.01;
 
 function getTrashSpawnChance() {
   const count = Math.max(0, Number(gameState.shuffleCount) || 0);
   return Math.min(TRASH_CHANCE_MAX, count * TRASH_CHANCE_STEP);
 }
 
+function getWeightSpawnChance() {
+  const count = Math.max(0, Number(gameState.shuffleCount) || 0);
+  return count >= WEIGHT_MIN_SHUFFLES ? WEIGHT_CHANCE : 0;
+}
+
 function randomStartDoc(allowCrate = true) {
   if (allowCrate) {
+    const weightChance = getWeightSpawnChance();
+    if (weightChance > 0 && Math.random() < weightChance) {
+      return WEIGHT_CODE;
+    }
     const trashChance = getTrashSpawnChance();
     if (trashChance > 0 && Math.random() < trashChance) {
       return TRASH_CODE;
@@ -150,21 +214,6 @@ function rollCrateCode() {
   }
   return CRATE_DEFS[1].code;
 }
-
-function initMergeGame() {
-  const totalCells = MERGE_COLS * MERGE_ROWS;
-  const localBoard = loadMergeBoardLocal();
-
-  if (localBoard && localBoard.length === totalCells) {
-    gameState.mergeBoard = localBoard;
-  } else {
-    gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc(false));
-    saveMergeBoardLocal();
-  }
-  renderMergeBoard();
-  updateMergeMovesUI();
-}
-
 
 function collectLootCrate(r, c, tier) {
   if (!gameState.crates) {
@@ -230,9 +279,13 @@ function collectSpecialDocToStorage(r, c, docKey) {
 document.addEventListener('DOMContentLoaded', () => {
   initMergeGame();
 
-    const openBtn = document.getElementById('openMergeGameBtn');
+  const openBtn = document.getElementById('openMergeGameBtn');
   const menuView = document.getElementById('workMenuView');
   const mergeView = document.getElementById('workMergeView');
+  const eraserBtn = document.getElementById('eraserMergeBtn');
+  if (eraserBtn) {
+    eraserBtn.addEventListener('click', toggleEraserMode);
+  }
 
   if (openBtn && menuView && mergeView) {
     openBtn.addEventListener('click', () => {
@@ -336,16 +389,23 @@ document.addEventListener('DOMContentLoaded', () => {
 function ensureMergeBoard() {
   const totalCells = MERGE_COLS * MERGE_ROWS;
   if (!Array.isArray(gameState.mergeBoard) || gameState.mergeBoard.length !== totalCells) {
-    const localBoard = loadMergeBoardLocal();
-    if (localBoard && localBoard.length === totalCells) {
-      gameState.mergeBoard = localBoard;
+    const localData = loadMergeBoardLocal();
+    if (localData && localData.board.length === totalCells) {
+      gameState.mergeBoard = localData.board;
+      gameState.shuffleCount = localData.shuffles;
+      gameState.mergeMoves = localData.moves;
+      gameState.eraserCharges = localData.eraser;
     } else {
       gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc(false));
+      gameState.shuffleCount = 0;
+      gameState.mergeMoves = 0;
+      gameState.eraserCharges = 0;
       saveMergeBoardLocal();
     }
   }
   return gameState.mergeBoard;
 }
+
 
 function getCell(r, c) {
   const board = ensureMergeBoard();
@@ -429,11 +489,69 @@ function updateChangedCells() {
   fallingCellsSet.clear();
 }
 
-let isMergingAnim = false; // Блокируем случайные клики на время 140 мс скольжения
+let isMergingAnim = false;
+let isEraserMode = false;
+
+function setEraserMode(active) {
+  isEraserMode = active;
+  const grid = document.getElementById('mergeGrid');
+  const btn = document.getElementById('eraserMergeBtn');
+  if (grid) grid.classList.toggle('eraser-active', active);
+  if (btn) btn.classList.toggle('active-mode', active);
+}
+
+function toggleEraserMode() {
+  if (isMergingAnim) return;
+  if (isEraserMode) {
+    setEraserMode(false);
+    return;
+  }
+  if (getEraserCharges() <= 0) {
+    const movesLeft = 500 - ((Number(gameState.mergeMoves) || 0) % 500);
+    const msg = `Нет зарядов выжигателя!\nНовый заряд выдаётся каждые 500 ходов (осталось: ${movesLeft}).`;
+    if (typeof showGameAlert === 'function') showGameAlert('🔦', 'Выжигатель', msg);
+    else alert(msg);
+    return;
+  }
+  selectedMergeCell = null;
+  updateSelectionVisuals();
+  setEraserMode(true);
+}
 
 function handleMergeClick(r, c) {
-  if (isMergingAnim) return; // Ждем завершения текущего скольжения
+  if (isMergingAnim) return;
   const lvl = getCell(r, c);
+
+  if (isEraserMode) {
+    const isBurnableDoc = lvl >= 1 && lvl <= 10;
+    const isTrash = lvl === TRASH_CODE;
+
+    if (isBurnableDoc || isTrash) {
+      gameState.eraserCharges = Math.max(0, getEraserCharges() - 1);
+      setEraserMode(false);
+      playMergeEffect(r, c, 4);
+      setCell(r, c, 0);
+      selectedMergeCell = null;
+      applyGravityAndRefill();
+      saveMergeBoardLocal();
+      updateChangedCells();
+      updateMergeActionButtons();
+    } else {
+      const grid = document.getElementById('mergeGrid');
+      const targetCell = grid ? grid.children[r * MERGE_COLS + c] : null;
+      if (targetCell) {
+        targetCell.classList.remove('anim-shake');
+        void targetCell.offsetWidth;
+        targetCell.classList.add('anim-shake');
+        setTimeout(() => targetCell.classList.remove('anim-shake'), 300);
+      }
+      if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
+        vkBridge.send('VKWebAppTapticNotificationOccurred', { type: 'error' }).catch(() => {});
+      }
+    }
+    return;
+  }
+
   if (lvl === 10) {
     collectSpecialDocToStorage(r, c, 'techDoc');
     return;
@@ -447,9 +565,10 @@ function handleMergeClick(r, c) {
     collectLootCrate(r, c, crateTier);
     return;
   }
-  if (lvl === TRASH_CODE) {
+  if (lvl === TRASH_CODE || lvl === WEIGHT_CODE) {
     return;
   }
+
 
   // 1. Первый клик — выделяем ячейку
   if (!selectedMergeCell) {
@@ -492,6 +611,13 @@ function handleMergeClick(r, c) {
       selectedMergeCell = null;
       applyGravityAndRefill(r, c);
       gameState.mergeMoves = (Number(gameState.mergeMoves) || 0) + 1;
+      if (gameState.mergeMoves % 500 === 0) {
+        gameState.eraserCharges = getEraserCharges() + 1;
+        updateMergeActionButtons();
+        if (typeof showGameAlert === 'function') {
+          showGameAlert('🔦', 'Заряд выжигателя!', 'Вы сделали 500 ходов и получили +1 заряд выжигателя.');
+        }
+      }
       updateMergeMovesUI();
       saveMergeBoardLocal();
       // 2. Обновляем только изменившиеся ячейки без полного пересоздания всей сетки 8x12
@@ -577,13 +703,21 @@ const BURN_FUEL_COST = 10;
 
 function getShuffleCost() {
   const count = Number(gameState.shuffleCount) || 0;
-  return SHUFFLE_BASE_COST * Math.pow(2, count);
+  return Math.round(SHUFFLE_BASE_COST * Math.pow(1.5, count));
 }
 
 function updateMergeActionButtons() {
   const shuffleCost = getShuffleCost();
   const credits = Number(gameState.resources?.credits) || 0;
   const fuel = Number(gameState.resources?.fuel) || 0;
+  const charges = getEraserCharges();
+
+  const eraserBtn = document.getElementById('eraserMergeBtn');
+  if (eraserBtn) {
+    eraserBtn.textContent = `🔦 ${charges}`;
+    eraserBtn.classList.toggle('is-disabled', charges <= 0);
+    eraserBtn.classList.toggle('active-mode', isEraserMode);
+  }
 
   const shuffleBtn = document.getElementById('shuffleMergeBtn');
   if (shuffleBtn) {
@@ -599,6 +733,7 @@ function updateMergeActionButtons() {
     burnBtn.classList.toggle('is-disabled', fuel < BURN_FUEL_COST);
   }
 }
+
 function updateMergeMovesUI() {
   const el = document.getElementById('mergeMovesCount');
   if (el) {
@@ -659,7 +794,7 @@ function shuffleMergeBoard() {
     return;
   }
 
-  const nextCost = cost * 2;
+  const nextCost = Math.round(cost * 1.5);
   askMergeConfirm(
     '🔀',
     'Перемешать архив?',
@@ -682,7 +817,11 @@ function executeBurnMergeBoard() {
 
   gameState.shuffleCount = 0;
   gameState.mergeMoves = 0;
+  gameState.eraserCharges = 0;
+  setEraserMode(false);
   updateMergeMovesUI();
+  updateMergeActionButtons();
+
   const board = ensureMergeBoard();
   for (let i = 0; i < gameState.mergeBoard.length; i++) {
     gameState.mergeBoard[i] = 0;

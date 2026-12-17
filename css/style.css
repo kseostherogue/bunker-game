@@ -1147,3 +1147,12 @@ html, body {
   right: 6px;
   z-index: 7;
 }
+.merge-grid.eraser-active {
+  box-shadow: 0 0 0 2px #ff595e, 0 0 18px rgba(255, 89, 94, 0.65);
+}
+
+#eraserMergeBtn.active-mode {
+  background: #ff595e;
+  color: #ffffff;
+  border-color: #ff595e;
+}
