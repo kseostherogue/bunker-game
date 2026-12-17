@@ -6,7 +6,6 @@ const MODULE_RARITIES = {
   legendary: { id: 'legendary', title: 'Легендарный', color: '#ffca3a', mult: 1.6,  craftWeight: 0.5 },
   unique:    { id: 'unique',    title: 'Уникальный',  color: '#ff595e', mult: 2.0,  craftWeight: 0 }
 };
-
 function rollCraftedRarity() {
   const intel = Math.max(0, Number(gameState?.skills?.intelligence) || 0);
   // При intel = 100 множитель мусора равен 0.5 (вдвое реже), а для редких и выше — 1.5 (+50%)
@@ -44,10 +43,10 @@ function getInstanceModuleData(moduleId, rarityId) {
 
   const scaledStats = {};
   for (const [k, v] of Object.entries(baseMod.stats || {})) {
-    if (k === 'mass' || k === 'maxCaliber' || k === 'freeSlots') {
+    if (k === 'mass' || k === 'maxCaliber' || k === 'freeSlots' || k === 'caliber') {
       scaledStats[k] = v;
     } else if (k === 'reloadTime') {
-      scaledStats[k] = Number((v / mult).toFixed(2));
+      scaledStats[k] = v < 0 ? Number((v * mult).toFixed(2)) : Number((v / mult).toFixed(2));
     } else if (k === 'reliability') {
       scaledStats[k] = Math.min(99, Math.round(v * mult));
     } else if (k === 'maxRaids') {
@@ -66,7 +65,6 @@ function getInstanceModuleData(moduleId, rarityId) {
   };
 }
 
-
 const MODULE_STAT_META = {
   mass:         { label: 'Масса',               unit: 'т' },
   armor:        { label: 'Бронирование',        unit: 'мм' },
@@ -83,10 +81,62 @@ const MODULE_STAT_META = {
   maxRaids:     { label: 'Ресурс (рейды)',      unit: 'рейд.' },
   maxCaliber:   { label: 'Макс. калибр',        unit: 'мм' },
   capacityMm:   { label: 'Вместимость',         unit: 'мм' },
-  freeSlots:    { label: 'Свободные слоты',     unit: 'шт.' }
+  freeSlots:    { label: 'Свободные слоты',     unit: 'шт.' },
+  caliber:      { label: 'Калибр',              unit: 'мм' },
+  enginePower:  { label: 'Мощность двигателя',  unit: 'л.с.' },
+  energySupply: { label: 'Выработка энергии',   unit: 'кВт' },
+  energyDrain:  { label: 'Потребление энергии', unit: 'кВт' },
+  accuracy:     { label: 'Бонус точности',      unit: '%' }
 };
 
 const TANK_MODULES_DB = {
+    mod_turret_scrap: {
+    id: 'mod_turret_scrap',
+    category: 'turret',
+    title: 'Кустарная башня «Короб»',
+    desc: 'Сварная рубка из листов железа с верхним люком под капсулу наблюдения.',
+    price: 120,
+    craftCost: { ferrous: 4, zip: 1 },
+    art: {
+          base: 'img/tank_parts/mod_turret_scrap_base.png',
+          bottomPivot: { x: 24, y: 27 },
+          gunAnchor: { x: 42, y: 15 },   // Чуть глубже в правую стенку башни
+          brainAnchor: { x: 16, y: 2 }
+    },
+    stats: {
+      mass: 0.9,
+      armor: 25,
+      ricochet: 12,
+      maxCaliber: 45,
+      freeSlots: 1,
+      reliability: 82,
+      maxRaids: 10
+    }
+  },
+  mod_gun_scrap: {
+    id: 'mod_gun_scrap',
+    category: 'gun',
+    title: 'Самодельная пушка «Труба»',
+    desc: 'Гладкоствольное орудие с массивной наварной маской.',
+    price: 110,
+    craftCost: { ferrous: 3, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_scrap_base.png',
+      mountPivot: { x: 14, y: 8 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.35,
+      caliber: 45,
+      damage: 38,
+      penetration: 55,
+      reloadTime: 3.5,
+      range: 550,
+      critChance: 6,
+      critDamage: 130,
+      reliability: 80,
+      maxRaids: 10
+    }
+  },
   mod_chassis_scrap: {
     id: 'mod_chassis_scrap',
     category: 'chassis',
@@ -136,6 +186,10 @@ const TANK_MODULES_DB = {
     rarity: 'rare',
     price: 340,
     craftCost: { ferrous: 10, nonferrous: 4, zip: 2, pol: 2 },
+    art: {
+      base: 'img/tank_parts/mod_chassis_scrap_base.png',
+      hullAnchor: { x: 42, y: 6 }
+    },
     stats: {
       mass: 3.2,
       loadCapacity: 16.0,
@@ -169,6 +223,98 @@ const TANK_MODULES_DB = {
       reliability: 90,
       maxRaids: 15
     }
+  },
+    mod_turret_t60: {
+    id: 'mod_turret_t60',
+    category: 'turret',
+    title: 'Башня «Т-60»',
+    desc: 'Компактная коническая башня с погоном под малокалиберные пушки и люком под мозг.',
+    price: 190,
+    craftCost: { ferrous: 5, nonferrous: 2, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_turret_scrap_base.png',
+      bottomPivot: { x: 20, y: 16 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 34, y: 9 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 18, y: 2 }   // Крыша башни под танковый мозг
+    },
+    stats: {
+      mass: 1.1,
+      armor: 35,
+      ricochet: 20,
+      maxCaliber: 45,
+      freeSlots: 1,
+      reliability: 90,
+      maxRaids: 15
+    }
+  },
+  mod_gun_vt43: {
+    id: 'mod_gun_vt43',
+    category: 'gun',
+    title: '45-мм пушка ВТ-43',
+    desc: 'Нарезное танковое орудие с высокой начальной скоростью снаряда.',
+    price: 180,
+    craftCost: { ferrous: 4, nonferrous: 2, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_scrap_base.png',
+      mountPivot: { x: 6, y: 5 }     // Казённик, стыкуется с gunAnchor башни
+    },
+    stats: {
+      mass: 0.42,
+      caliber: 45,
+      damage: 45,
+      penetration: 68,
+      reloadTime: 3.2,
+      range: 650,
+      critChance: 8,
+      critDamage: 140,
+      reliability: 88,
+      maxRaids: 12
+    }
+  },
+  mod_engine_gaz202: {
+    id: 'mod_engine_gaz202',
+    category: 'engine',
+    title: 'Двигатель «ГАЗ-202»',
+    desc: 'Карбюраторный рядный двигатель. Даёт прибавку к скорости на пересечённой местности.',
+    price: 160,
+    craftCost: { ferrous: 4, nonferrous: 2, pol: 2, zip: 1 },
+    stats: {
+      mass: 0.35,
+      enginePower: 70,
+      speed: 3.5,
+      reliability: 86,
+      maxRaids: 14
+    }
+  },
+  mod_battery_lead: {
+    id: 'mod_battery_lead',
+    category: 'battery',
+    title: 'Батарея «Свинец-12»',
+    desc: 'Внутренний аккумулятор. Питает ёмкость мозга и ускоряет электроприводы башни.',
+    price: 140,
+    craftCost: { nonferrous: 3, ecb: 2, pol: 1 },
+    stats: {
+      mass: 0.25,
+      accuracy: 5,
+      reloadTime: -0.2, // Уменьшает время перезарядки орудия на 0.2 с
+      reliability: 88,
+      maxRaids: 16
+    }
+  },
+  mod_braincase_mk1: {
+    id: 'mod_braincase_mk1',
+    category: 'brainCase',
+    title: 'Биокапсула «Око-1»',
+    desc: 'Герметичная колба жизнеобеспечения для танкового мозга. Для работы требуется любой аккумулятор.',
+    price: 650,
+    craftCost: { ecb: 3, microchip: 2, polymers: 1, isotope: 1 },
+    stats: {
+      mass: 0.12,
+      accuracy: 18,
+      critChance: 10,
+      reliability: 92,
+      maxRaids: 20
+    }
   }
 
 };
@@ -180,8 +326,29 @@ const MODULE_CATEGORY_SCHEMA = {
   hull: {
     title: 'Корпус',
     statKeys: Array.of('mass', 'armor', 'ricochet', 'capacityMm', 'freeSlots', 'reliability', 'maxRaids')
+  },
+  turret: {
+    title: 'Башня',
+    statKeys: Array.of('mass', 'armor', 'ricochet', 'maxCaliber', 'freeSlots', 'reliability', 'maxRaids')
+  },
+  gun: {
+    title: 'Орудие',
+    statKeys: Array.of('mass', 'caliber', 'damage', 'penetration', 'reloadTime', 'range', 'critChance', 'critDamage', 'reliability', 'maxRaids')
+  },
+  engine: {
+    title: 'Двигатель',
+    statKeys: Array.of('mass', 'enginePower', 'speed', 'reliability', 'maxRaids')
+  },
+  battery: {
+    title: 'Аккумулятор',
+    statKeys: Array.of('mass', 'accuracy', 'reloadTime', 'reliability', 'maxRaids')
+  },
+  brainCase: {
+    title: 'Ёмкость для мозга',
+    statKeys: Array.of('mass', 'accuracy', 'critChance', 'reliability', 'maxRaids')
   }
 };
+
 
 function getModuleArtUrl(mod, rarityId) {
   if (!mod || !mod.art) return '';

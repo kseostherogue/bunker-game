@@ -7,10 +7,15 @@ const CPU_PROMO_CODES = {
       addResource('isotope', 10);
     }
   },
-  allmodules: {
+// В CPU_PROMO_CODES (js/cpu.js):
+  1: {
+    repeatable: true,
     desc: 'Выданы все существующие модули из базы данных (отладка)',
     apply: () => {
-      if (typeof TANK_MODULES_DB === 'undefined') return;
+      if (typeof TANK_MODULES_DB === 'undefined') {
+        alert('Ошибка: TANK_MODULES_DB не загружена (проверьте js/modules_db.js)');
+        return;
+      }
       if (!Array.isArray(gameState.craftedItems)) gameState.craftedItems = [];
 
       Object.values(TANK_MODULES_DB).forEach((mod, idx) => {
@@ -29,8 +34,6 @@ const CPU_PROMO_CODES = {
     }
   }
 };
-
-
 function renderCpuStats() {
   const box = document.getElementById('cpuStatsContainer');
   if (!box) return;

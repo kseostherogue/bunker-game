@@ -38,17 +38,18 @@ const defaultState = {
     techDoc: 0,
     leninVol: 0
   },
-    tank: {
+  tank: {
     chassis: null,
     hull: null,
     turret: null,
     gun: null,
     engine: null,
     battery: null,
-    brain: null,
+    brainCase: null,
     external: [],
     internal: []
   },
+
 
   unlockedBlueprints: Array.of('bp_chassis_scrap'),
   craftedItems: [],                    // Собранные орудия и модули на складе
@@ -336,7 +337,7 @@ function getStorageUsed() {
 function getEquippedModuleUids() {
   const t = gameState.tank || {};
   const uids = new Set();
-  ['chassis', 'hull', 'turret', 'gun', 'engine', 'battery', 'brain'].forEach(slot => {
+  ['chassis', 'hull', 'turret', 'gun', 'engine', 'battery', 'brainCase'].forEach(slot => {
     if (t[slot]) uids.add(t[slot]);
   });
   (t.external || []).forEach(uid => { if (uid) uids.add(uid); });
