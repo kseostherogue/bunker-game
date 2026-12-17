@@ -301,29 +301,29 @@ function renderStorage() {
     card.querySelector('button').addEventListener('click', docItem.onOpen);
     grid.appendChild(card);
   });
-    const craftedModules = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [];
+  const craftedModules = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [];
   craftedModules.forEach((entry, idx) => {
     const modId = typeof entry === 'object' && entry !== null ? entry.id : entry;
-    const mod = typeof TANK_MODULES_DB !== 'undefined' ? TANK_MODULES_DB[modId] : null;
-    if (!mod) return;
+    const entryRarity = typeof entry === 'object' && entry !== null ? entry.rarity : null;
+    const inst = typeof getInstanceModuleData === 'function'
+      ? getInstanceModuleData(modId, entryRarity)
+      : null;
+    if (!inst) return;
 
-    const rarityInfo = (typeof MODULE_RARITIES !== 'undefined' && MODULE_RARITIES[mod.rarity])
-      ? MODULE_RARITIES[mod.rarity]
-      : { title: 'Обычный', color: '#e0e0e0' };
-
-    const maxRaids = mod.stats?.maxRaids || 10;
+    const rarityInfo = inst.rarityInfo;
+    const maxRaids = inst.stats?.maxRaids || 10;
     const currentRaids = (typeof entry === 'object' && entry !== null && entry.raids !== undefined)
       ? entry.raids
       : maxRaids;
-    const spaceUsed = typeof getModuleStorageSize === 'function' ? getModuleStorageSize(mod.id) : 1;
-    const scrapCredits = Math.floor((Number(mod.price) || 0) * 0.5);
+    const spaceUsed = typeof getModuleStorageSize === 'function' ? getModuleStorageSize(inst.id) : 1;
+    const scrapCredits = Math.floor((Number(inst.price) || 0) * 0.5);
 
     const card = document.createElement('div');
     card.className = 'shop-item';
     card.innerHTML = `
       <div>
         <div class="shop-item-icon">⚙️</div>
-        <div class="shop-item-title" style="color: ${rarityInfo.color};">${mod.title}</div>
+        <div class="shop-item-title" style="color: ${rarityInfo.color};">${inst.title}</div>
         <div class="shop-item-type">
           ${rarityInfo.title} • Место: <b>${spaceUsed}</b><br>
           Состояние: <b>${currentRaids}/${maxRaids}</b> рейд.
@@ -342,8 +342,9 @@ function renderStorage() {
       if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
     });
 
-        grid.appendChild(card);
+    grid.appendChild(card);
   });
+
 
   ITEMS_DB.forEach(item => {
     const qty = (gameState.items && gameState.items[item.id]) ? gameState.items[item.id] : 0;

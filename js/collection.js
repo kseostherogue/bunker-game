@@ -189,7 +189,7 @@ function renderBlueprintsArchive() {
         <span class="bp-crafted-badge">Собрано: ${craftedCount} шт.</span>
       </div>
       <div class="bp-meta" style="margin-bottom: 6px;">
-        Категория: <b>${catInfo.title}</b> • Редкость: <b style="color: ${rarityInfo.color};">${rarityInfo.title}</b> • Ценность: <b>${mod.price} 💰</b>
+        Категория: <b>${catInfo.title}</b> • Базовая ценность: <b>${mod.price} 💰</b>
       </div>
       <div class="bp-desc">${mod.desc || ''}</div>
       
@@ -252,23 +252,30 @@ function craftBlueprint(bpId) {
     }
   }
 
-  // 3. Сохраняем собранный экземпляр с уникальным ID и ресурсом прочности (рейды)
+  // 3. Определяем качество изготовленного экземпляра и сохраняем его
+  const rolledRarityId = typeof rollCraftedRarity === 'function' ? rollCraftedRarity() : 'common';
+  const instanceData = typeof getInstanceModuleData === 'function'
+    ? getInstanceModuleData(mod.id, rolledRarityId)
+    : { title: mod.title, rarityInfo: { title: 'Обычный', color: '#e0e0e0' }, stats: mod.stats };
+
   if (!Array.isArray(gameState.craftedItems)) gameState.craftedItems = [];
   const uid = 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   gameState.craftedItems.push({
     uid: uid,
     id: mod.id,
-    raids: mod.stats?.maxRaids || 10
+    rarity: rolledRarityId,
+    raids: instanceData.stats?.maxRaids || 10
   });
 
   saveGame();
   renderBlueprintsArchive();
   if (typeof renderStorage === 'function') renderStorage();
 
-  const successMsg = `Модуль «${mod.title}» успешно изготовлен!`;
+  const rInfo = instanceData.rarityInfo;
+  const successMsg = `Изготовлен модуль: <b>${mod.title}</b>\nКачество: <b style="color: ${rInfo.color};">${rInfo.title}</b>!`;
   if (typeof showGameAlert === 'function') {
     showGameAlert('🔧', 'Сборка завершена', successMsg);
   } else {
-    alert(successMsg);
+    alert(`Изготовлен модуль: ${mod.title} (${rInfo.title})`);
   }
 }

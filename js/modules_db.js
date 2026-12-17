@@ -1,11 +1,71 @@
 const MODULE_RARITIES = {
-  trash:     { id: 'trash',     title: 'Мусорный',    color: '#888888', mult: 0.85 },
-  common:    { id: 'common',    title: 'Обычный',     color: '#e0e0e0', mult: 1.0  },
-  rare:      { id: 'rare',      title: 'Редкий',      color: '#4dabf7', mult: 1.15 },
-  epic:      { id: 'epic',      title: 'Эпический',   color: '#b197fc', mult: 1.35 },
-  legendary: { id: 'legendary', title: 'Легендарный', color: '#ffca3a', mult: 1.6  },
-  unique:    { id: 'unique',    title: 'Уникальный',  color: '#ff595e', mult: 2.0  }
+  trash:     { id: 'trash',     title: 'Мусорный',    color: '#888888', mult: 0.85, craftWeight: 40 },
+  common:    { id: 'common',    title: 'Обычный',     color: '#e0e0e0', mult: 1.0,  craftWeight: 45 },
+  rare:      { id: 'rare',      title: 'Редкий',      color: '#4dabf7', mult: 1.15, craftWeight: 11 },
+  epic:      { id: 'epic',      title: 'Эпический',   color: '#b197fc', mult: 1.35, craftWeight: 3.5 },
+  legendary: { id: 'legendary', title: 'Легендарный', color: '#ffca3a', mult: 1.6,  craftWeight: 0.5 },
+  unique:    { id: 'unique',    title: 'Уникальный',  color: '#ff595e', mult: 2.0,  craftWeight: 0 }
 };
+
+function rollCraftedRarity() {
+  const intel = Math.max(0, Number(gameState?.skills?.intelligence) || 0);
+  // При intel = 100 множитель мусора равен 0.5 (вдвое реже), а для редких и выше — 1.5 (+50%)
+  const trashFactor = 1 / (1 + intel / 100);
+  const highTierBonus = 1 + 0.5 * (intel / 100);
+
+  const pool = Object.values(MODULE_RARITIES)
+    .filter(r => r.craftWeight > 0)
+    .map(r => {
+      let weight = r.craftWeight;
+      if (r.id === 'trash') {
+        weight *= trashFactor;
+      } else if (r.id === 'rare' || r.id === 'epic' || r.id === 'legendary') {
+        weight *= highTierBonus;
+      }
+      return { id: r.id, weight };
+    });
+
+  const total = pool.reduce((sum, item) => sum + item.weight, 0);
+  let roll = Math.random() * total;
+  for (let i = 0; i < pool.length; i++) {
+    roll -= pool[i].weight;
+    if (roll <= 0) return pool[i].id;
+  }
+  return 'common';
+}
+
+function getInstanceModuleData(moduleId, rarityId) {
+  const baseMod = TANK_MODULES_DB[moduleId];
+  if (!baseMod) return null;
+
+  const rKey = rarityId || baseMod.rarity || 'common';
+  const rarity = MODULE_RARITIES[rKey] || MODULE_RARITIES.common;
+  const mult = rarity.mult;
+
+  const scaledStats = {};
+  for (const [k, v] of Object.entries(baseMod.stats || {})) {
+    if (k === 'mass' || k === 'maxCaliber' || k === 'freeSlots') {
+      scaledStats[k] = v;
+    } else if (k === 'reloadTime') {
+      scaledStats[k] = Number((v / mult).toFixed(2));
+    } else if (k === 'reliability') {
+      scaledStats[k] = Math.min(99, Math.round(v * mult));
+    } else if (k === 'maxRaids') {
+      scaledStats[k] = Math.max(1, Math.round(v * mult));
+    } else {
+      scaledStats[k] = Number.isInteger(v) ? Math.round(v * mult) : Number((v * mult).toFixed(2));
+    }
+  }
+
+  return {
+    ...baseMod,
+    rarity: rarity.id,
+    rarityInfo: rarity,
+    price: Math.round((Number(baseMod.price) || 0) * mult),
+    stats: scaledStats
+  };
+}
+
 
 const MODULE_STAT_META = {
   mass:         { label: 'Масса',               unit: 'т' },
