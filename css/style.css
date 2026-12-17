@@ -690,10 +690,9 @@ html, body {
   grid-template-columns: repeat(8, 1fr);
   gap: 3px;
   margin: auto;
-  height: calc(100vh - 140px);
-  max-height: 760px;
+  width: 100%;
+  max-width: min(100%, calc((100dvh - 195px) * 8 / 12));
   aspect-ratio: 8 / 12;
-  max-width: 100%;
   background: #15161a;
   padding: 5px;
   border-radius: 8px;
@@ -701,6 +700,7 @@ html, body {
   touch-action: none;
   user-select: none;
 }
+
 
 
 .merge-cell {
@@ -742,9 +742,10 @@ html, body {
 
 .debug-badge {
   position: fixed;
-  top: 38px;
-  right: 6px;
-  background: rgba(0, 0, 0, 0.65);
+  top: auto;
+  bottom: 62px;
+  right: 8px;
+  background: rgba(0, 0, 0, 0.72);
   color: #8ac926;
   font-size: 10px;
   font-family: monospace;
@@ -755,6 +756,7 @@ html, body {
   pointer-events: auto;
   cursor: pointer;
 }
+
 
 
 .debug-badge.warning {

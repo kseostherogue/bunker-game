@@ -181,14 +181,14 @@
       </div>
 
       <div id="coloringEditorView" class="hidden">
-        <div class="editor-header">
+        <div class="editor-top">
           <button id="backToPicsBtn" type="button" class="btn-small">← Чертежи</button>
           <div class="tools-group">
             <button id="toolBrushBtn" type="button" class="btn-tool active">🖌 Кисть</button>
             <button id="toolFillBtn" type="button" class="btn-tool">🪣 Заливка</button>
             <button id="clearCanvasBtn" type="button" class="btn-tool">🗑</button>
           </div>
-          <button id="finishColoringBtn" type="button" class="btn-success">Сдать ✓</button>
+          <button id="finishColoringBtn" type="button" class="btn-finish">Сдать ✓</button>
         </div>
 
         <div class="canvas-wrapper">
@@ -196,7 +196,8 @@
           <canvas id="lineCanvas" width="600" height="600"></canvas>
         </div>
 
-        <div class="palette" id="coloringPalette"></div>
+        <div class="palette-row" id="coloringPalette"></div>
+
       </div>
     </div>
 
