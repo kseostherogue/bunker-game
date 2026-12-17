@@ -67,14 +67,44 @@
         </div>
       </section>
 
-      <!-- Вкладка: РАСКРАСКА -->
-      <section id="tabColoring" class="tab-content">
-        <!-- Экран 1: Выбор открытой картинки -->
-        <div id="coloringGalleryView">
-          <h2>Выберите чертеж</h2>
-          <p class="subtitle">Новые чертежи можно купить в Магазине</p>
-          <div id="unlockedPicsGrid" class="cards-grid"></div>
+      <section id="tabCpu" class="tab-content">
+        <div class="base-header">
+          <h2>🖥️ Центральный процессор (ЦПУ)</h2>
         </div>
+
+        <div class="cpu-subtabs" style="display: flex; gap: 8px; margin-bottom: 12px;">
+          <button type="button" id="cpuSubParamsBtn" class="btn-tool active" style="flex: 1;">📊 Параметры</button>
+          <button type="button" id="cpuSubConsoleBtn" class="btn-tool" style="flex: 1;">⌨️ Консоль</button>
+        </div>
+
+        <div id="cpuParamsView">
+          <div id="cpuStatsContainer" class="work-card" style="text-align: left; margin-top: 0;"></div>
+        </div>
+
+        <div id="cpuConsoleView" class="hidden">
+          <div class="work-card" style="text-align: left; margin-top: 0;">
+            <h3>⌨️ Терминал доступа</h3>
+            <p style="margin-bottom: 10px;">Допустимы только строчные латинские буквы (a–z) и цифры (0–9).</p>
+            <div style="display: flex; gap: 8px;">
+              <input
+                type="text"
+                id="cpuConsoleInput"
+                maxlength="32"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="введите код..."
+                style="flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #444; background: #15161a; color: #8ac926; font-family: monospace; font-size: 14px;"
+              />
+              <button type="button" id="cpuConsoleSubmitBtn" class="btn-buy">Ввод</button>
+            </div>
+            <div id="cpuConsoleLog" style="margin-top: 10px; font-family: monospace; font-size: 12px; color: #aaa;">
+              &gt; Система готова к приёму команд.
+            </div>
+          </div>
+        </div>
+      </section>
+
 
         <!-- Экран 2: Рабочий стол художника -->
         <div id="coloringEditorView" class="hidden">
@@ -139,6 +169,12 @@
           </div>
         </div>
 
+        <div class="work-card">
+          <h3>🎨 Мастерская раскрасок</h3>
+          <p>Раскрашивайте чертежи техники и получайте награду за готовую работу.</p>
+          <button id="openColoringGameBtn" type="button" class="btn-primary">Открыть мастерскую</button>
+        </div>
+
         <!-- Экран 2: Полноэкранное окно мини-игры -->
         <div id="workMergeView" class="hidden" style="display: flex; flex-direction: column; height: 100%;">
             <div class="base-header" style="margin-bottom: 8px; gap: 6px;">
@@ -171,7 +207,7 @@
     <!-- Нижняя навигация (6 вкладок) -->
     <nav class="bottom-nav">
       <button class="nav-btn active" data-target="tabBase">🏗<span>База</span></button>
-      <button class="nav-btn" data-target="tabColoring">🎨<span>Краски</span></button>
+      <button class="nav-btn" data-target="tabCpu">🖥️<span>ЦПУ</span></button>
       <button class="nav-btn" data-target="tabStorage">📦<span>Склад</span></button>
       <button class="nav-btn" data-target="tabShop">🛒<span>Магазин</span></button>
       <button class="nav-btn" data-target="tabWork">💼<span>Работа</span></button>

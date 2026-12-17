@@ -42,6 +42,7 @@ const defaultState = {
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
   unlockedPictures: ['pic_c0001'],     // Изначально открыта 1 раскраска
+  usedPromoCodes: [], 
   collection: [],                      // Купленные и заработанные карточки
   lastAdWatchTime: 0,                  // Метка времени последней рекламы                     // Число нажатий на перемешивание до сброса
   lastSaveTime: 0
@@ -138,18 +139,16 @@ function applyParsedSave(parsed) {
     items: { ...defaultState.items, ...(parsed.items || {}) },
     crates: { ...defaultState.crates, ...(parsed.crates || {}) },
     docs: { ...defaultState.docs, ...(parsed.docs || {}) },
-    unlockedPictures: Array.isArray(parsed.unlockedPictures)
-      ? parsed.unlockedPictures
-      : Array.of('pic_c0001'),
-    collection: Array.isArray(parsed.collection) ? parsed.collection : Array.of(),
-    unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
+       unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
       ? parsed.unlockedBlueprints
       : Array.of('bp_chassis_scrap'),
     craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : Array.of(),
+    usedPromoCodes: Array.isArray(parsed.usedPromoCodes) ? parsed.usedPromoCodes : Array.of(),
     bunker:
       Array.isArray(parsed.bunker) && parsed.bunker.length > 0
         ? parsed.bunker
         : JSON.parse(JSON.stringify(defaultState.bunker))
+
   };
 
   if (prevBoard) {

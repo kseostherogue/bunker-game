@@ -1157,3 +1157,12 @@ html, body {
   color: #ffffff;
   border-color: #ff595e;
 }
+@keyframes mergeShuffleSpin {
+  0%   { transform: scale(1) rotate(0deg); filter: brightness(1); }
+  45%  { transform: scale(0.35) rotate(-14deg); filter: brightness(1.6); opacity: 0.55; }
+  100% { transform: scale(1) rotate(0deg); filter: brightness(1); opacity: 1; }
+}
+
+.merge-cell.anim-shuffle {
+  animation: mergeShuffleSpin 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

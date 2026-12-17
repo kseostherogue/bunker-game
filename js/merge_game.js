@@ -465,7 +465,9 @@ function updateChangedCells() {
       cellEl.style.transform = '';
       cellEl.style.transition = '';
       cellEl.style.zIndex = '';
+      cellEl.style.animationDelay = '';
       cellEl.className = 'merge-cell';
+
       if (lastMergedCell && lastMergedCell.r === r && lastMergedCell.c === c) {
         // Принудительный перезапуск CSS-анимации pop
         void cellEl.offsetWidth;
@@ -506,28 +508,55 @@ function toggleEraserMode() {
     setEraserMode(false);
     return;
   }
-  if (getEraserCharges() <= 0) {
-    const movesLeft = 500 - ((Number(gameState.mergeMoves) || 0) % 500);
-    const msg = `Нет зарядов выжигателя!\nНовый заряд выдаётся каждые 500 ходов (осталось: ${movesLeft}).`;
-    if (typeof showGameAlert === 'function') showGameAlert('🔦', 'Выжигатель', msg);
-    else alert(msg);
+
+  const charges = getEraserCharges();
+  if (charges > 0) {
+    selectedMergeCell = null;
+    updateSelectionVisuals();
+    setEraserMode(true);
     return;
   }
-  selectedMergeCell = null;
-  updateSelectionVisuals();
-  setEraserMode(true);
+
+  const isotope = Number(gameState.resources?.isotope) || 0;
+  if (isotope >= 1) {
+    askMergeConfirm(
+      '☢️',
+      'Использовать Y-изотоп?',
+      'Бесплатные заряды закончились.\nАктивировать выжигатель за 1 ☢️ Y-изотоп? (Ресурс спишется в момент выжигания клетки).',
+      'Активировать (1 ☢️)',
+      () => {
+        selectedMergeCell = null;
+        updateSelectionVisuals();
+        setEraserMode(true);
+      }
+    );
+    return;
+  }
+
+  const movesLeft = 500 - ((Number(gameState.mergeMoves) || 0) % 500);
+  const msg = `Нет зарядов выжигателя и Y-изотопа!\nБесплатный заряд выдаётся каждые 500 ходов (осталось: ${movesLeft}).`;
+  if (typeof showGameAlert === 'function') showGameAlert('🔦', 'Выжигатель', msg);
+  else alert(msg);
 }
 
 function handleMergeClick(r, c) {
   if (isMergingAnim) return;
   const lvl = getCell(r, c);
-
   if (isEraserMode) {
     const isBurnableDoc = lvl >= 1 && lvl <= 10;
     const isTrash = lvl === TRASH_CODE;
 
     if (isBurnableDoc || isTrash) {
-      gameState.eraserCharges = Math.max(0, getEraserCharges() - 1);
+      const charges = getEraserCharges();
+      if (charges > 0) {
+        gameState.eraserCharges = Math.max(0, charges - 1);
+      } else if ((Number(gameState.resources?.isotope) || 0) >= 1) {
+        addResource('isotope', -1);
+      } else {
+        setEraserMode(false);
+        return;
+      }
+
       setEraserMode(false);
       playMergeEffect(r, c, 4);
       setCell(r, c, 0);
@@ -568,8 +597,6 @@ function handleMergeClick(r, c) {
   if (lvl === TRASH_CODE || lvl === WEIGHT_CODE) {
     return;
   }
-
-
   // 1. Первый клик — выделяем ячейку
   if (!selectedMergeCell) {
     selectedMergeCell = { r, c };
@@ -711,13 +738,15 @@ function updateMergeActionButtons() {
   const credits = Number(gameState.resources?.credits) || 0;
   const fuel = Number(gameState.resources?.fuel) || 0;
   const charges = getEraserCharges();
+  const isotope = Number(gameState.resources?.isotope) || 0;
 
   const eraserBtn = document.getElementById('eraserMergeBtn');
   if (eraserBtn) {
-    eraserBtn.textContent = `🔦 ${charges}`;
-    eraserBtn.classList.toggle('is-disabled', charges <= 0);
+    eraserBtn.textContent = charges > 0 ? `🔦 ${charges}` : (isotope > 0 ? '🔦 1 ☢️' : '🔦 0');
+    eraserBtn.classList.toggle('is-disabled', charges <= 0 && isotope <= 0);
     eraserBtn.classList.toggle('active-mode', isEraserMode);
   }
+
 
   const shuffleBtn = document.getElementById('shuffleMergeBtn');
   if (shuffleBtn) {
@@ -778,7 +807,9 @@ function executeShuffleMergeBoard(cost) {
   selectedMergeCell = null;
   saveMergeBoardLocal();
   updateChangedCells();
+  playShuffleBoardAnim();
   addResource('credits', -cost);
+
 }
 
 function shuffleMergeBoard() {
@@ -870,6 +901,25 @@ function updateSelectionVisuals() {
     if (targetCell) targetCell.classList.add('selected');
   }
 }
+function playShuffleBoardAnim() {
+  const grid = document.getElementById('mergeGrid');
+  if (!grid) return;
+
+  for (let r = 0; r < MERGE_ROWS; r++) {
+    for (let c = 0; c < MERGE_COLS; c++) {
+      const cellEl = grid.children[r * MERGE_COLS + c];
+      if (!cellEl) continue;
+
+      cellEl.classList.remove('anim-shuffle');
+      void cellEl.offsetWidth;
+      // Волна от левого верхнего угла к правому нижнему (шаг 10 мс, всего ~180 мс задержки)
+      cellEl.style.animationDelay = `${(r + c) * 10}ms`;
+      cellEl.classList.add('anim-shuffle');
+    }
+  }
+}
+
+
 // Конфигурация файлов анимации слияния
 const MERGE_FX_FILES = {
   low: 'img/merge_fx_7.png',   // Для результата 2-7 уровней
