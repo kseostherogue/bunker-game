@@ -7,7 +7,29 @@ const ITEMS_DB = [
   { id: 'zip', title: 'ЗИП', icon: '🧰', desc: 'Запасные части, инструменты и принадлежности для ремонта.' },
   { id: 'microchip', title: 'Микросхемы', icon: '💻', desc: 'Логические платы и контроллеры для систем.' },
   { id: 'polymers', title: 'Полимеры', icon: '🧪', desc: 'Синтетические материалы, изоляция и уплотнители.' },
-  { id: 'rareEarth', title: 'Редкоземы', icon: '💎', desc: 'Редкоземельные элементы для высокотехнологичных узлов.' }
+  { id: 'rareEarth', title: 'Редкоземы', icon: '💎', desc: 'Редкоземельные элементы для высокотехнологичных узлов.' },
+    {
+    id: 'condensed_milk',
+    title: 'Сгущёнка',
+    icon: '🥫',
+    desc: 'Восстанавливает 60 ОЗ танка/экипажа в бою.',
+    healHp: 60
+  },
+  {
+    id: 'choco_felixovna',
+    title: 'Шоколадка «Феликсовна»',
+    icon: '🍫',
+    desc: 'Бодрит экипаж в бою. Восстанавливает 120 ОЗ.',
+    healHp: 120
+  },
+  {
+    id: 'raw_potato',
+    title: 'Картошка',
+    icon: '🥔',
+    desc: 'Лучший продукт для танкового мозга. Восстанавливает +2.0 с (40% ОД) в бою.',
+    restoreSec: 2.0
+  }
+
 ];
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -302,10 +324,14 @@ function renderStorage() {
     card.querySelector('button').addEventListener('click', docItem.onOpen);
     grid.appendChild(card);
   });
+  const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
   const craftedModules = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [];
+
   craftedModules.forEach((entry, idx) => {
     const modId = typeof entry === 'object' && entry !== null ? entry.id : entry;
     const entryRarity = typeof entry === 'object' && entry !== null ? entry.rarity : null;
+    const isEquipped = typeof entry === 'object' && entry !== null && entry.uid && equippedUids.has(entry.uid);
+
     const inst = typeof getInstanceModuleData === 'function'
       ? getInstanceModuleData(modId, entryRarity)
       : null;
@@ -318,11 +344,11 @@ function renderStorage() {
       : maxRaids;
     const spaceUsed = typeof getModuleStorageSize === 'function' ? getModuleStorageSize(inst.id) : 1;
     const scrapCredits = Math.floor((Number(inst.price) || 0) * 0.5);
-
     const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(inst, entryRarity) : '';
+    const rClass = `rarity-${rarityInfo.id || 'common'}`;
     const iconHtml = artUrl
-      ? `<div class="shop-item-art"><img src="${artUrl}" alt="${inst.title}"></div>`
-      : `<div class="shop-item-icon">⚙️</div>`;
+      ? `<div class="shop-item-art ${rClass}" style="cursor:pointer;" title="Нажмите, чтобы посмотреть характеристики"><img src="${artUrl}" alt="${inst.title}"></div>`
+      : `<div class="shop-item-art ${rClass}" style="cursor:pointer;" title="Нажмите, чтобы посмотреть характеристики"><span style="font-size: 26px;">⚙️</span></div>`;
 
     const card = document.createElement('div');
     card.className = 'shop-item';
@@ -331,26 +357,38 @@ function renderStorage() {
         ${iconHtml}
         <div class="shop-item-title" style="color: ${rarityInfo.color};">${inst.title}</div>
         <div class="shop-item-type">
-          ${rarityInfo.title} • Место: <b>${spaceUsed}</b><br>
+          ${rarityInfo.title} • ${isEquipped ? '<b style="color:#8ac926;">🚜 На танке</b>' : `Место: <b>${spaceUsed}</b>`}<br>
           Состояние: <b>${currentRaids}/${maxRaids}</b> рейд.
         </div>
       </div>
-      <button type="button" class="btn-small">Утилизировать (+${scrapCredits} 💰)</button>
+      ${isEquipped
+        ? '<button type="button" class="btn-small" disabled>Установлен</button>'
+        : `<button type="button" class="btn-small">Утилизировать (+${scrapCredits} 💰)</button>`}
     `;
 
+    const artEl = card.querySelector('.shop-item-art');
+    if (artEl && typeof showModuleDetailsModal === 'function') {
+      artEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showModuleDetailsModal(inst, currentRaids);
+      });
+    }
 
-    card.querySelector('button').addEventListener('click', () => {
-      gameState.craftedItems.splice(idx, 1);
-      if (scrapCredits > 0) {
-        addResource('credits', scrapCredits);
-      }
-      saveGame();
-      renderStorage();
-      if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
-    });
+    if (!isEquipped) {
+      card.querySelector('button').addEventListener('click', () => {
+        gameState.craftedItems.splice(idx, 1);
+        if (scrapCredits > 0) {
+          addResource('credits', scrapCredits);
+        }
+        saveGame();
+        renderStorage();
+        if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
+      });
+    }
 
     grid.appendChild(card);
   });
+
 
 
   ITEMS_DB.forEach(item => {

@@ -1,11 +1,12 @@
 const MODULE_RARITIES = {
   trash:     { id: 'trash',     title: 'Мусорный',    color: '#888888', mult: 0.85, craftWeight: 40 },
   common:    { id: 'common',    title: 'Обычный',     color: '#e0e0e0', mult: 1.0,  craftWeight: 45 },
-  rare:      { id: 'rare',      title: 'Редкий',      color: '#4dabf7', mult: 1.15, craftWeight: 11 },
-  epic:      { id: 'epic',      title: 'Эпический',   color: '#b197fc', mult: 1.35, craftWeight: 3.5 },
-  legendary: { id: 'legendary', title: 'Легендарный', color: '#ffca3a', mult: 1.6,  craftWeight: 0.5 },
-  unique:    { id: 'unique',    title: 'Уникальный',  color: '#ff595e', mult: 2.0,  craftWeight: 0 }
+  rare:      { id: 'rare',      title: 'Редкий',      color: '#3b82f6', mult: 1.15, craftWeight: 11 },   // Синий
+  epic:      { id: 'epic',      title: 'Эпический',   color: '#8b5cf6', mult: 1.35, craftWeight: 3.5 },  // Фиолетовый
+  legendary: { id: 'legendary', title: 'Легендарный', color: '#e879f9', mult: 1.6,  craftWeight: 0.5 },  // Сиреневый
+  unique:    { id: 'unique',    title: 'Уникальный',  color: '#ef4444', mult: 2.0,  craftWeight: 0 }     // Красный
 };
+
 function rollCraftedRarity() {
   const intel = Math.max(0, Number(gameState?.skills?.intelligence) || 0);
   // При intel = 100 множитель мусора равен 0.5 (вдвое реже), а для редких и выше — 1.5 (+50%)
@@ -67,7 +68,9 @@ function getInstanceModuleData(moduleId, rarityId) {
 
 const MODULE_STAT_META = {
   mass:         { label: 'Масса',               unit: 'т' },
+  hpBonus: { label: 'Бонус к прочности (ОЗ)', unit: '%' },
   armor:        { label: 'Бронирование',        unit: 'мм' },
+  armorBonus: { label: 'Бонус к броне', unit: '%' },
   damage:       { label: 'Урон',                unit: 'ед.' },
   reliability:  { label: 'Надежность',          unit: '%' },
   penetration:  { label: 'Бронепробитие',       unit: 'мм' },
@@ -86,6 +89,7 @@ const MODULE_STAT_META = {
   enginePower:  { label: 'Мощность двигателя',  unit: 'л.с.' },
   energySupply: { label: 'Выработка энергии',   unit: 'кВт' },
   energyDrain:  { label: 'Потребление энергии', unit: 'кВт' },
+  baseAccuracy: { label: 'Базовая точность', unit: '%' },
   accuracy:     { label: 'Бонус точности',      unit: '%' }
 };
 
@@ -106,6 +110,7 @@ const TANK_MODULES_DB = {
     stats: {
       mass: 0.9,
       armor: 25,
+      armorBonus: 1, // +1% к итоговой броне (при включённом мозге)
       ricochet: 12,
       maxCaliber: 45,
       freeSlots: 1,
@@ -134,6 +139,7 @@ const TANK_MODULES_DB = {
       critChance: 6,
       critDamage: 130,
       reliability: 80,
+      baseAccuracy: 70,
       maxRaids: 10
     }
   },
@@ -268,6 +274,7 @@ const TANK_MODULES_DB = {
       critChance: 8,
       critDamage: 140,
       reliability: 88,
+      baseAccuracy: 80,
       maxRaids: 12
     }
   },
@@ -333,7 +340,7 @@ const MODULE_CATEGORY_SCHEMA = {
   },
   gun: {
     title: 'Орудие',
-    statKeys: Array.of('mass', 'caliber', 'damage', 'penetration', 'reloadTime', 'range', 'critChance', 'critDamage', 'reliability', 'maxRaids')
+    statKeys: Array.of('mass', 'caliber', 'damage', 'penetration', 'reloadTime', 'baseAccuracy', 'range', 'critChance', 'critDamage', 'reliability', 'maxRaids')
   },
   engine: {
     title: 'Двигатель',
@@ -345,7 +352,7 @@ const MODULE_CATEGORY_SCHEMA = {
   },
   brainCase: {
     title: 'Ёмкость для мозга',
-    statKeys: Array.of('mass', 'accuracy', 'critChance', 'reliability', 'maxRaids')
+    statKeys: Array.of('mass', 'armorBonus', 'accuracy', 'critChance', 'reliability', 'maxRaids')
   }
 };
 
@@ -357,4 +364,60 @@ function getModuleArtUrl(mod, rarityId) {
   if (r === 'trash' && mod.art.trash) return mod.art.trash;
   if ((r === 'epic' || r === 'legendary' || r === 'unique') && mod.art.elite) return mod.art.elite;
   return mod.art.base || mod.art.trash || mod.art.elite || '';
+}
+function showModuleDetailsModal(mod, currentRaids) {
+  if (!mod) return;
+
+  const rInfo = mod.rarityInfo || MODULE_RARITIES[mod.rarity] || MODULE_RARITIES.common;
+  const catTitle = MODULE_CATEGORY_SCHEMA[mod.category]?.title || 'Модуль';
+  const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, rInfo.id) : '';
+  const rClass = `rarity-${rInfo.id || 'common'}`;
+  const raidsText = currentRaids !== undefined
+    ? `${currentRaids} / ${mod.stats?.maxRaids || 10} рейд.`
+    : `${mod.stats?.maxRaids || 10} рейд.`;
+
+  const statKeys = MODULE_CATEGORY_SCHEMA[mod.category]?.statKeys || Object.keys(mod.stats || {});
+  const statsRowsHtml = statKeys.map(key => {
+    const val = mod.stats?.[key];
+    if (val === undefined || val === null) return '';
+    const meta = MODULE_STAT_META[key] || { label: key, unit: '' };
+    const sign = (key === 'armorBonus' || key === 'hpBonus' || key === 'accuracy') && val > 0 ? '+' : '';
+    return `
+      <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
+        <span style="color: #bbb;">${meta.label}:</span>
+        <b style="color: #fff;">${sign}${val} ${meta.unit}</b>
+      </div>
+    `;
+  }).join('');
+
+  const iconHtml = artUrl
+    ? `<div class="shop-item-art ${rClass}" style="margin: 0 auto 10px;"><img src="${artUrl}" alt="${mod.title}"></div>`
+    : `<div class="shop-item-art ${rClass}" style="margin: 0 auto 10px;"><span style="font-size: 26px;">⚙️</span></div>`;
+
+  const html = `
+    ${iconHtml}
+    <div style="font-size: 12px; color: #aaa; margin-bottom: 6px;">
+      ${catTitle} • Качество: <b style="color: ${rInfo.color};">${rInfo.title}</b>
+    </div>
+    ${mod.desc ? `<p style="font-size: 12px; color: #ccc; margin-bottom: 10px; line-height: 1.35;">${mod.desc}</p>` : ''}
+    <div style="text-align: left; font-size: 12px; background: rgba(0,0,0,0.28); padding: 8px 10px; border-radius: 8px;">
+      <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
+        <span style="color: #bbb;">Состояние:</span>
+        <b style="color: #8ac926;">${raidsText}</b>
+      </div>
+      ${statsRowsHtml}
+      <div style="display: flex; justify-content: space-between; padding: 4px 0;">
+        <span style="color: #bbb;">Оценочная стоимость:</span>
+        <b style="color: #ffca3a;">${mod.price || 0} 💰</b>
+      </div>
+    </div>
+  `;
+
+  if (typeof showGameAlert === 'function') {
+    showGameAlert('', mod.title, html);
+    const titleEl = document.getElementById('gameAlertTitle');
+    if (titleEl) titleEl.style.color = rInfo.color;
+  } else {
+    alert(`${mod.title} (${rInfo.title})`);
+  }
 }

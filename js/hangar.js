@@ -53,7 +53,6 @@ function renderHangar() {
 
   let totalMass = 0;
   let loadCapacity = 0;
-  let totalArmor = 0;
   let baseSpeed = 0;
   let speedBonus = 0;
   let damage = 0;
@@ -61,6 +60,7 @@ function renderHangar() {
   let reloadTime = 0;
   let accuracyBonus = 0;
   let critChance = 0;
+  let equipArmorBonusPct = 0;
 
   TANK_MAIN_SLOTS.forEach(s => {
     const mod = equipped[s.key];
@@ -70,7 +70,7 @@ function renderHangar() {
     if (s.key === 'brainCase' && !isBrainPowered) return;
 
     if (mod.stats.loadCapacity) loadCapacity += Number(mod.stats.loadCapacity) || 0;
-    if (mod.stats.armor) totalArmor += Number(mod.stats.armor) || 0;
+    if (mod.stats.armorBonus) equipArmorBonusPct += Number(mod.stats.armorBonus) || 0;
     if (s.key === 'chassis' && mod.stats.speed) baseSpeed = Number(mod.stats.speed) || 0;
     if (s.key === 'engine' && mod.stats.speed) speedBonus += Number(mod.stats.speed) || 0;
     if (mod.stats.damage) damage += Number(mod.stats.damage) || 0;
@@ -80,9 +80,42 @@ function renderHangar() {
     if (mod.stats.critChance) critChance += Number(mod.stats.critChance) || 0;
   });
 
+  // Расчёт итоговой брони: средняя между корпусом и башней + % от оборудования и перков
+  const hullArmor = Number(equipped.hull?.stats?.armor) || 0;
+  const turretArmor = Number(equipped.turret?.stats?.armor) || 0;
+  const baseArmor = (hullArmor + turretArmor) / 2;
+  const perksArmorBonusPct = typeof getTankPerksArmorBonus === 'function' ? getTankPerksArmorBonus() : 0;
+  const totalArmorBonusPct = Number((equipArmorBonusPct + perksArmorBonusPct).toFixed(2));
+  const finalArmor = Number((baseArmor + baseArmor * (totalArmorBonusPct / 100)).toFixed(2));
+
+    // Расчёт Очков Здоровья (ОЗ): базовая = масса * 10 (округлённая), плюс % от оборудования и перков
+  let equipHpBonusPct = 0;
+  TANK_MAIN_SLOTS.forEach(s => {
+    const mod = equipped[s.key];
+    if (!mod || !mod.stats) return;
+    if (s.key === 'brainCase' && !isBrainPowered) return;
+    if (mod.stats.hpBonus) {
+      equipHpBonusPct += Number(mod.stats.hpBonus) || 0;
+    }
+  });
+  const perksHpBonusPct = typeof getTankPerksHpBonus === 'function' ? getTankPerksHpBonus() : 0;
+  const totalHpBonusPct = Number((equipHpBonusPct + perksHpBonusPct).toFixed(2));
+
+  const baseHp = Math.round(totalMass * 10);
+  const finalHp = Math.round(baseHp + baseHp * (totalHpBonusPct / 100));
+  const hpBonusNote = totalHpBonusPct > 0
+    ? ` <span style="color:#8ac926; font-size:11px;">(+${totalHpBonusPct}%)</span>`
+    : '';
+
+  // Вместимость лута (трюм): разница между грузоподъёмностью шасси и массой танка, но не менее 5 т
+  const lootCapacity = Number(Math.max(5, loadCapacity - totalMass).toFixed(2));
+
   const finalSpeed = Math.max(0, baseSpeed + speedBonus);
   const finalReload = equipped.gun ? Math.max(0.5, reloadTime).toFixed(2) + ' с' : '—';
   const isOverweight = totalMass > loadCapacity && totalMass > 0;
+  const armorBonusNote = totalArmorBonusPct > 0
+    ? ` <span style="color:#8ac926; font-size:11px;">(+${totalArmorBonusPct}%)</span>`
+    : '';
 
   if (weightEl) {
     weightEl.textContent = `Масса: ${totalMass.toFixed(2)} / ${loadCapacity.toFixed(1)} т`;
@@ -97,14 +130,16 @@ function renderHangar() {
   }
 
   statsBox.innerHTML = `
+    <div>❤️ Прочность: <b>${finalHp} ОЗ</b>${hpBonusNote}</div>
     <div>⚖️ Масса: <b>${totalMass.toFixed(2)} т</b></div>
     <div>🏋️ Грузопод.: <b>${loadCapacity.toFixed(1)} т</b></div>
-    <div>🛡️ Броня: <b>${totalArmor} мм</b></div>
+    <div>🛡️ Броня: <b>${finalArmor} мм</b>${armorBonusNote}</div>
     <div>⚡ Скорость: <b>${isOverweight ? 'Перегруз!' : finalSpeed.toFixed(1) + ' м/с'}</b></div>
     <div>💥 Урон / Проб.: <b>${damage} / ${penetration} мм</b></div>
     <div>⏱ Перезарядка: <b>${finalReload}</b></div>
     <div>🎯 Точность / Крит: <b>+${accuracyBonus}% / ${critChance}%</b></div>
     <div>👁️ Биокапсула: <b>${brainStatusHtml}</b></div>
+    <div>🎒 Трюм (лут): <b>${lootCapacity} т</b></div>
   `;
 
   slotsGrid.innerHTML = '';
@@ -114,11 +149,14 @@ function renderHangar() {
     card.className = 'shop-item';
 
     if (mod) {
-      const rColor = mod.rarityInfo?.color || '#e0e0e0';
+      const rInfo = mod.rarityInfo || { id: 'common', title: 'Обычный', color: '#e0e0e0' };
+      const rColor = rInfo.color;
       const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, mod.rarity) : '';
+      const rClass = `rarity-${rInfo.id || 'common'}`;
       const iconHtml = artUrl
-        ? `<div class="shop-item-art"><img src="${artUrl}" alt="${mod.title}"></div>`
-        : `<div class="shop-item-icon">${slotMeta.icon}</div>`;
+        ? `<div class="shop-item-art ${rClass}" style="cursor:pointer;" title="Нажмите, чтобы посмотреть характеристики"><img src="${artUrl}" alt="${mod.title}"></div>`
+        : `<div class="shop-item-art ${rClass}" style="cursor:pointer;" title="Нажмите, чтобы посмотреть характеристики"><span style="font-size: 26px;">⚙️</span></div>`;
+
 
       let extraNote = '';
       if (slotMeta.key === 'brainCase' && !isBrainPowered) {
@@ -141,6 +179,13 @@ function renderHangar() {
         <button type="button" class="btn-small">Снять на склад</button>
       `;
       card.querySelector('button').addEventListener('click', () => unequipTankModule(slotMeta.key));
+      const artEl = card.querySelector('.shop-item-art');
+      if (artEl && typeof showModuleDetailsModal === 'function') {
+        artEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showModuleDetailsModal(mod, mod.raids);
+        });
+      }
     } else {
       card.innerHTML = `
         <div>
@@ -152,13 +197,13 @@ function renderHangar() {
       `;
       card.querySelector('button').addEventListener('click', () => openEquipModuleModal(slotMeta.key, slotMeta.title));
     }
-
     slotsGrid.appendChild(card);
   });
 
   const canvas = document.getElementById('tankPreviewCanvas');
   renderTankPreviewCanvas(canvas, lastRenderedEquipped);
 }
+
 function openEquipModuleModal(categoryKey, categoryTitle) {
   const modal = document.getElementById('buildModal');
   const list = document.getElementById('buildOptionsList');
@@ -462,4 +507,114 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initHangar);
 } else {
   initHangar();
+}
+function getPlayerTankCombatStats() {
+  const equipped = {};
+  TANK_MAIN_SLOTS.forEach(s => {
+    equipped[s.key] = getCraftedModuleByUid(gameState.tank?.[s.key]);
+  });
+
+  const isBrainPowered = Boolean(equipped.brainCase && equipped.battery);
+
+  let totalMass = 0;
+  let loadCapacity = 0;
+  let baseSpeed = 0;
+  let engineSpeedBonus = 0;
+  let accuracyBonus = 0;
+  let critChance = 0;
+  let equipArmorBonusPct = 0;
+  let equipHpBonusPct = 0;
+  let reloadModifier = 0;
+
+  TANK_MAIN_SLOTS.forEach(s => {
+    const mod = equipped[s.key];
+    if (!mod || !mod.stats) return;
+
+    totalMass += Number(mod.stats.mass) || 0;
+    if (s.key === 'brainCase' && !isBrainPowered) return;
+
+    if (mod.stats.loadCapacity) loadCapacity += Number(mod.stats.loadCapacity) || 0;
+    if (mod.stats.armorBonus) equipArmorBonusPct += Number(mod.stats.armorBonus) || 0;
+    if (mod.stats.hpBonus) equipHpBonusPct += Number(mod.stats.hpBonus) || 0;
+    if (s.key === 'chassis' && mod.stats.speed) baseSpeed = Number(mod.stats.speed) || 0;
+    if (s.key === 'engine' && mod.stats.speed) engineSpeedBonus += Number(mod.stats.speed) || 0;
+    if (s.key !== 'gun' && mod.stats.reloadTime) reloadModifier += Number(mod.stats.reloadTime) || 0;
+    if (mod.stats.accuracy) accuracyBonus += Number(mod.stats.accuracy) || 0;
+    if (mod.stats.critChance) critChance += Number(mod.stats.critChance) || 0;
+  });
+
+  // Броня и рикошет (среднее между корпусом и башней + %)
+  const hullArmor = Number(equipped.hull?.stats?.armor) || 0;
+  const turretArmor = Number(equipped.turret?.stats?.armor) || 0;
+  const baseArmor = (hullArmor + turretArmor) / 2;
+  const perksArmorBonusPct = typeof getTankPerksArmorBonus === 'function' ? getTankPerksArmorBonus() : 0;
+  const totalArmorBonusPct = Number((equipArmorBonusPct + perksArmorBonusPct).toFixed(2));
+  const finalArmor = Number((baseArmor + baseArmor * (totalArmorBonusPct / 100)).toFixed(2));
+
+  const hullRicochet = Number(equipped.hull?.stats?.ricochet) || 0;
+  const turretRicochet = Number(equipped.turret?.stats?.ricochet) || 0;
+  const finalRicochet = Number(((hullRicochet + turretRicochet) / 2).toFixed(1));
+
+  // Очки здоровья (ОЗ): масса * 10 (округл.) + % бонусов
+  const perksHpBonusPct = typeof getTankPerksHpBonus === 'function' ? getTankPerksHpBonus() : 0;
+  const totalHpBonusPct = Number((equipHpBonusPct + perksHpBonusPct).toFixed(2));
+  const baseHp = Math.round(totalMass * 10);
+  const maxHp = Math.round(baseHp + baseHp * (totalHpBonusPct / 100));
+
+  // Скорость: база шасси + двигатель + навык скорости (с учётом перегруза -30%)
+  const pilotSpeedSkill = Math.max(0, Number(gameState?.skills?.charisma) || 0);
+  const rawSpeed = baseSpeed + engineSpeedBonus + pilotSpeedSkill * 0.1;
+  const isOverweight = totalMass > loadCapacity && totalMass > 0;
+  const finalSpeed = baseSpeed > 0
+    ? Number((isOverweight ? rawSpeed * 0.7 : rawSpeed).toFixed(1))
+    : 0;
+
+  // Вместимость лута (не менее 5 т при наличии шасси)
+  const lootCapacity = equipped.chassis
+    ? Number(Math.max(5, loadCapacity - totalMass).toFixed(2))
+    : 0;
+
+  // Орудие и итоговая точность
+  const gun = equipped.gun;
+  const damage = Number(gun?.stats?.damage) || 0;
+  const penetration = Number(gun?.stats?.penetration) || 0;
+  const caliber = Number(gun?.stats?.caliber) || 0;
+  const range = Number(gun?.stats?.range) || 400;
+  const reliability = Number(gun?.stats?.reliability) || 0;
+  const critDamage = Number(gun?.stats?.critDamage) || 130;
+  const totalCritChance = critChance + (Number(gun?.stats?.critChance) || 0);
+  const reloadTime = gun ? Number(Math.max(0.5, (Number(gun.stats.reloadTime) || 3) + reloadModifier).toFixed(2)) : 0;
+  const baseGunAcc = Number(gun?.stats?.baseAccuracy) || 70;
+  const totalAccuracy = gun ? Math.min(99, baseGunAcc + accuracyBonus) : 0;
+
+  // Проверки готовности к выезду в рейд
+  const hasBrokenModule = TANK_MAIN_SLOTS.some(s => equipped[s.key] && (Number(equipped[s.key].raids) || 0) <= 0);
+  const canDeploy = Boolean(equipped.chassis && equipped.hull && equipped.turret && equipped.gun && equipped.engine && !hasBrokenModule);
+
+  return {
+    equipped,
+    isBrainPowered,
+    totalMass: Number(totalMass.toFixed(2)),
+    loadCapacity: Number(loadCapacity.toFixed(1)),
+    isOverweight,
+    lootCapacity,
+    maxHp,
+    totalHpBonusPct,
+    finalArmor,
+    totalArmorBonusPct,
+    finalRicochet,
+    finalSpeed,
+    damage,
+    penetration,
+    caliber,
+    range,
+    reliability,
+    reloadTime,
+    totalAccuracy,
+    accuracyBonus,
+    totalCritChance,
+    critDamage,
+    hasBrokenModule,
+    canDeploy
+  };
 }
