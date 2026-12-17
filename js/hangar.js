@@ -64,9 +64,14 @@ function renderHangar() {
 
     if (mod) {
       const rColor = mod.rarityInfo?.color || '#e0e0e0';
+      const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, mod.rarity) : '';
+      const iconHtml = artUrl
+        ? `<div class="shop-item-art"><img src="${artUrl}" alt="${mod.title}"></div>`
+        : `<div class="shop-item-icon">${slotMeta.icon}</div>`;
+
       card.innerHTML = `
         <div>
-          <div class="shop-item-icon">${slotMeta.icon}</div>
+          ${iconHtml}
           <div class="shop-item-title" style="color: ${rColor};">${mod.title}</div>
           <div class="shop-item-type">
             ${mod.rarityInfo?.title || ''} • Вес: <b>${mod.stats.mass} т</b><br>
@@ -75,6 +80,8 @@ function renderHangar() {
         </div>
         <button type="button" class="btn-small">Снять на склад</button>
       `;
+
+
       card.querySelector('button').addEventListener('click', () => unequipTankModule(slotMeta.key));
     } else {
       card.innerHTML = `
@@ -123,14 +130,21 @@ function openEquipModuleModal(categoryKey, categoryTitle) {
   available.forEach(mod => {
     const rColor = mod.rarityInfo?.color || '#e0e0e0';
     const itemEl = document.createElement('div');
-    itemEl.className = 'build-option';
+    const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, mod.rarity) : '';
+    const thumbHtml = artUrl
+      ? `<img src="${artUrl}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
+      : '';
+
     itemEl.innerHTML = `
-      <div class="build-info">
+      ${thumbHtml}
+      <div class="build-info" style="flex: 1;">
         <h4 style="color: ${rColor};">${mod.title} (${mod.rarityInfo?.title})</h4>
         <p>Масса: ${mod.stats.mass} т • Состояние: ${mod.raids}/${mod.stats.maxRaids} рейд.</p>
       </div>
       <button type="button" class="btn-buy">Выбрать</button>
     `;
+
+
     itemEl.querySelector('button').addEventListener('click', () => {
       gameState.tank[categoryKey] = mod.uid;
       modal.classList.add('hidden');
