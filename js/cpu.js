@@ -6,8 +6,30 @@ const CPU_PROMO_CODES = {
       addResource('fuel', 1000);
       addResource('isotope', 10);
     }
+  },
+  allmodules: {
+    desc: 'Выданы все существующие модули из базы данных (отладка)',
+    apply: () => {
+      if (typeof TANK_MODULES_DB === 'undefined') return;
+      if (!Array.isArray(gameState.craftedItems)) gameState.craftedItems = [];
+
+      Object.values(TANK_MODULES_DB).forEach((mod, idx) => {
+        const uid = 'dbg_' + mod.id + '_' + Date.now().toString(36) + idx;
+        gameState.craftedItems.push({
+          uid: uid,
+          id: mod.id,
+          rarity: mod.rarity || 'common',
+          raids: mod.stats?.maxRaids || 15
+        });
+      });
+
+      if (typeof renderStorage === 'function') renderStorage();
+      if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
+      if (typeof renderHangar === 'function') renderHangar();
+    }
   }
 };
+
 
 function renderCpuStats() {
   const box = document.getElementById('cpuStatsContainer');

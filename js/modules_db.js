@@ -97,7 +97,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 3, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_chassis_scrap_base.png',
-      hullAnchor: { x: 45, y: 4 }
+      hullAnchor: { x: 36, y: -4 }
     },
     stats: {
       mass: 1.6,
@@ -117,7 +117,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 5, oil: 2, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_chassis_scrap_base.png',
-      hullAnchor: { x: 45, y: 4 }
+      hullAnchor: { x: 42, y: 6 }
     },
     stats: {
       mass: 1.35,

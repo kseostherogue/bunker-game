@@ -190,45 +190,47 @@ function renderTankPreviewCanvas(canvas, equipped) {
   const groundX = Math.floor(canvas.width / 2);
   const groundY = canvas.height - 16;
 
-  // Рисуем линию пола ангара
+  // Линия пола ангара
   ctx.fillStyle = '#2b2d38';
   ctx.fillRect(20, groundY, canvas.width - 40, 2);
 
   const chassisMod = equipped.chassis;
   const hullMod = equipped.hull;
 
-  const drawHull = (chLeft, chTop, chImg) => {
-    if (!hullMod?.art?.base) return;
-    const hImg = new Image();
-    hImg.onload = () => {
-      const anchor = chassisMod?.art?.hullAnchor || { x: Math.floor((chImg?.width || 90) / 2), y: 24 };
-      const pivot = hullMod.art.bottomPivot || { x: Math.floor(hImg.width / 2), y: hImg.height };
+  const chUrl = chassisMod ? getModuleArtUrl(chassisMod, chassisMod.rarity) : '';
+  const hUrl = hullMod ? getModuleArtUrl(hullMod, hullMod.rarity) : '';
 
+  const loadImage = (url) => new Promise((resolve) => {
+    if (!url) return resolve(null);
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+
+  Promise.all([loadImage(chUrl), loadImage(hUrl)]).then(([chImg, hImg]) => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#2b2d38';
+    ctx.fillRect(20, groundY, canvas.width - 40, 2);
+
+    const chW = chImg ? chImg.width : 90;
+    const chH = chImg ? chImg.height : 30;
+    const chLeft = groundX - Math.floor((chW * scale) / 2);
+    const chTop = groundY - chH * scale;
+
+    // 1. Сначала рисуем корпус (на заднем плане, чтобы ванна зашла за гусеницы)
+    if (hImg) {
+      const anchor = chassisMod?.art?.hullAnchor || { x: Math.floor(chW / 2), y: 4 };
+      const pivot = hullMod.art?.bottomPivot || { x: Math.floor(hImg.width / 2), y: 18 };
       const hLeft = chLeft + (anchor.x - pivot.x) * scale;
       const hTop = chTop + (anchor.y - pivot.y) * scale;
       ctx.drawImage(hImg, hLeft, hTop, hImg.width * scale, hImg.height * scale);
-    };
-    hImg.src = hullMod.art.base;
-  };
+    }
 
-  if (chassisMod?.art?.base) {
-    const chImg = new Image();
-    chImg.onload = () => {
-      const chLeft = groundX - Math.floor((chImg.width * scale) / 2);
-      const chTop = groundY - chImg.height * scale;
+    // 2. Затем рисуем ходовую поверх корпуса (на переднем плане)
+    if (chImg) {
       ctx.drawImage(chImg, chLeft, chTop, chImg.width * scale, chImg.height * scale);
-      drawHull(chLeft, chTop, chImg);
-    };
-    chImg.src = chassisMod.art.base;
-  } else if (hullMod?.art?.base) {
-    // Если корпус поставлен без ходовой — ставим его на условные опоры
-    drawHull(groundX - 45 * scale, groundY - 30 * scale, null);
-  }
+    }
+  });
 }
-
-document.addEventListener('DOMContentLoaded', () => {
-  const hangarTabBtn = document.querySelector('.nav-btn[data-target="tabHangar"]');
-  if (hangarTabBtn) {
-    hangarTabBtn.addEventListener('click', renderHangar);
-  }
-});
