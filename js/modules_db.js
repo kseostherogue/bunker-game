@@ -97,7 +97,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 3, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_chassis_scrap_base.png',
-      hullAnchor: { x: 45, y: 24 }
+      hullAnchor: { x: 45, y: 4 }
     },
     stats: {
       mass: 1.6,
@@ -117,7 +117,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 5, oil: 2, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_chassis_scrap_base.png',
-      hullAnchor: { x: 45, y: 24 }
+      hullAnchor: { x: 45, y: 4 }
     },
     stats: {
       mass: 1.35,
@@ -153,7 +153,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 6, nonferrous: 2, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_hull_scrap_base.png',
-      bottomPivot: { x: 40, y: 24 },
+      bottomPivot: { x: 40, y: 18 },
       turretAnchor: { x: 36, y: 2 },
       externalSlots: [
         { x: 26, y: 12 },
