@@ -222,6 +222,7 @@ function openStorageCrate(tier) {
 
   saveGame();
   renderStorage();
+  if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
 
   const resultText = lines.join('\n');
   if (typeof showGameAlert === 'function') {

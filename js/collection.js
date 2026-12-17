@@ -50,11 +50,12 @@ document.addEventListener('DOMContentLoaded', () => {
   renderCollection();
 
   // Обновляем вкладку при каждом нажатии на кнопку "Архив" внизу
-  const archiveBtn = document.querySelector('[data-target="tabCollection"]');
+  const archiveBtn = document.querySelector('[data-target="tabArchive"]');
   if (archiveBtn) {
     archiveBtn.addEventListener('click', renderCollection);
   }
 });
+
 
 function renderCollection() {
   renderBlueprintsArchive();

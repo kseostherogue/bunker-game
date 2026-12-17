@@ -101,22 +101,36 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 let lastBunkerSignature = '';
-
+// отрисовка комнат
 function getRoomSceneHtml(roomKey) {
-  if (roomKey !== 'power_plant') return '';
-  return `
-    <div class="room-scene" aria-hidden="true">
-      <img class="room-layer room-layer-bg" src="img/rooms/base_power_bg.png" alt="">
-      <div class="room-stage">
-        <img class="room-layer room-layer-back" src="img/rooms/base_back.png" alt="">
-        
-        <div class="room-layer room-layer-sparks"></div>
-        <img class="room-layer room-layer-diesel" src="img/rooms/base_diesel.png" alt="">
-        <img class="room-layer room-layer-front" src="img/rooms/base_front.png" alt="">
+  if (roomKey === 'power_plant') {
+    return `
+      <div class="room-scene" aria-hidden="true">
+        <img class="room-layer room-layer-bg" src="img/rooms/base_power_bg.png" alt="">
+        <div class="room-stage">
+          <img class="room-layer room-layer-back" src="img/rooms/base_back.png" alt="">
+          <div class="room-layer room-layer-sparks"></div>
+          <img class="room-layer room-layer-diesel" src="img/rooms/base_diesel.png" alt="">
+          <img class="room-layer room-layer-front" src="img/rooms/base_front.png" alt="">
+        </div>
+        <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
       </div>
-      <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
-    </div>
-  `;
+    `;
+  }
+
+  if (roomKey === 'storage') {
+    return `
+      <div class="room-scene" aria-hidden="true">
+        <img class="room-layer room-layer-bg" src="img/rooms/base_storage_bg.png" alt="">
+        <div class="room-stage">
+          <img class="room-layer room-layer-back" src="img/rooms/base_storage_back.png" alt="">
+        </div>
+        <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
+      </div>
+    `;
+  }
+
+  return '';
 }
 //<img class="room-layer room-layer-vent" src="img/rooms/base_vent.png" alt="">
 function getBunkerSignature(now) {

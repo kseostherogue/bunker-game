@@ -358,8 +358,10 @@ function addItem(itemKey, amount = 1) {
   gameState.items[itemKey] = Math.max(0, gameState.items[itemKey] + amount);
   saveGame();
   if (typeof renderStorage === 'function') renderStorage();
+  if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
   return true;
 }
+
 
 // Максимальная вместимость склада (база 10 + 10 * 1.75^(ур-1) за каждый Склад)
 function getStorageCapacity() {
