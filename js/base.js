@@ -72,21 +72,25 @@ const TOP_BUNKER_ROOMS = Array.of(
     id: 'gate',
     title: 'Ворота',
     icon: '🚪',
-    btnText: 'В бой!'
+    btnText: 'В бой!',
+    targetTab: null
   },
   {
     id: 'top_hangar',
     title: 'Ангар',
-    icon: '🛠',
-    btnText: '⬆ 100'
+    icon: '🚜',
+    btnText: 'Открыть',
+    targetTab: 'tabHangar'
   },
   {
     id: 'cpu',
     title: 'ЦПУ',
     icon: '🖥️',
-    btnText: '⬆ 100'
+    btnText: 'Открыть',
+    targetTab: 'tabCpu'
   }
 );
+
 
 
 
@@ -173,6 +177,7 @@ function renderBunker() {
   TOP_BUNKER_ROOMS.forEach(room => {
     const cell = document.createElement('div');
     cell.className = 'bunker-cell built unified-room';
+    const isDisabled = !room.targetTab;
     cell.innerHTML = `
       <div class="room-scene" aria-hidden="true">
         <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
@@ -181,8 +186,15 @@ function renderBunker() {
       <button type="button" class="btn-room-settings" title="Информация об отсеке">⚙</button>
       <div class="cell-icon">${room.icon}</div>
       <div class="cell-title">${room.title}</div>
-      <button type="button" class="btn-collect" disabled>${room.btnText}</button>
+      <button type="button" class="btn-collect" ${isDisabled ? 'disabled' : ''}>${room.btnText}</button>
     `;
+    if (room.targetTab) {
+      cell.querySelector('.btn-collect').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const navBtn = document.querySelector(`.nav-btn[data-target="${room.targetTab}"]`);
+        if (navBtn) navBtn.click();
+      });
+    }
     cell.querySelector('.btn-room-settings').addEventListener('click', (e) => {
       e.stopPropagation();
       openTopRoomManageModal(room);

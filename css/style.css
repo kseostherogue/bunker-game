@@ -1168,3 +1168,20 @@ html, body {
 .merge-cell.anim-shuffle {
   animation: mergeShuffleSpin 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.shop-item-art {
+  height: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.shop-item-art img {
+  max-width: 100%;
+  max-height: 44px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}

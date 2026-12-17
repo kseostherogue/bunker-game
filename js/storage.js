@@ -318,11 +318,16 @@ function renderStorage() {
     const spaceUsed = typeof getModuleStorageSize === 'function' ? getModuleStorageSize(inst.id) : 1;
     const scrapCredits = Math.floor((Number(inst.price) || 0) * 0.5);
 
+    const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(inst, entryRarity) : '';
+    const iconHtml = artUrl
+      ? `<div class="shop-item-art"><img src="${artUrl}" alt="${inst.title}"></div>`
+      : `<div class="shop-item-icon">⚙️</div>`;
+
     const card = document.createElement('div');
     card.className = 'shop-item';
     card.innerHTML = `
       <div>
-        <div class="shop-item-icon">⚙️</div>
+        ${iconHtml}
         <div class="shop-item-title" style="color: ${rarityInfo.color};">${inst.title}</div>
         <div class="shop-item-type">
           ${rarityInfo.title} • Место: <b>${spaceUsed}</b><br>
@@ -331,6 +336,7 @@ function renderStorage() {
       </div>
       <button type="button" class="btn-small">Утилизировать (+${scrapCredits} 💰)</button>
     `;
+
 
     card.querySelector('button').addEventListener('click', () => {
       gameState.craftedItems.splice(idx, 1);

@@ -85,12 +85,6 @@ const MODULE_STAT_META = {
   capacityMm:   { label: 'Вместимость',         unit: 'мм' },
   freeSlots:    { label: 'Свободные слоты',     unit: 'шт.' }
 };
-const MODULE_CATEGORY_SCHEMA = {
-  chassis: {
-    title: 'Ходовая',
-    statKeys: Array.of('mass', 'loadCapacity', 'speed', 'reliability', 'maxRaids')
-  }
-};
 
 const TANK_MODULES_DB = {
   mod_chassis_scrap: {
@@ -101,6 +95,10 @@ const TANK_MODULES_DB = {
     rarity: 'trash',
     price: 80,
     craftCost: { ferrous: 3, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_chassis_t60m_base.png',
+      hullAnchor: { x: 45, y: 24 }
+    },
     stats: {
       mass: 1.6,
       loadCapacity: 5.5,
@@ -109,7 +107,6 @@ const TANK_MODULES_DB = {
       maxRaids: 8
     }
   },
-
   mod_chassis_t60m: {
     id: 'mod_chassis_t60m',
     category: 'chassis',
@@ -118,6 +115,10 @@ const TANK_MODULES_DB = {
     rarity: 'common',
     price: 150,
     craftCost: { ferrous: 5, oil: 2, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_chassis_t60m_base.png',
+      hullAnchor: { x: 45, y: 24 }
+    },
     stats: {
       mass: 1.35,
       loadCapacity: 7.5,
@@ -142,5 +143,51 @@ const TANK_MODULES_DB = {
       reliability: 94,
       maxRaids: 22
     }
+  },
+    mod_hull_t60: {
+    id: 'mod_hull_t60',
+    category: 'hull',
+    title: 'Корпус «Т-60»',
+    desc: 'Лёгкий сварной корпус с наклонной лобовой плитой и погоном под малую башню.',
+    price: 210,
+    craftCost: { ferrous: 6, nonferrous: 2, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_hull_t60_base.png',
+      bottomPivot: { x: 40, y: 24 },
+      turretAnchor: { x: 36, y: 2 },
+      externalSlots: [
+        { x: 26, y: 12 },
+        { x: 52, y: 12 }
+      ]
+    },
+    stats: {
+      mass: 2.8,
+      armor: 35,
+      ricochet: 18,
+      capacityMm: 1100,
+      freeSlots: 2,
+      reliability: 90,
+      maxRaids: 15
+    }
+  }
+
+};
+const MODULE_CATEGORY_SCHEMA = {
+  chassis: {
+    title: 'Ходовая',
+    statKeys: Array.of('mass', 'loadCapacity', 'speed', 'reliability', 'maxRaids')
+  },
+  hull: {
+    title: 'Корпус',
+    statKeys: Array.of('mass', 'armor', 'ricochet', 'capacityMm', 'freeSlots', 'reliability', 'maxRaids')
   }
 };
+
+function getModuleArtUrl(mod, rarityId) {
+  if (!mod || !mod.art) return '';
+  const r = rarityId || mod.rarity || 'common';
+
+  if (r === 'trash' && mod.art.trash) return mod.art.trash;
+  if ((r === 'epic' || r === 'legendary' || r === 'unique') && mod.art.elite) return mod.art.elite;
+  return mod.art.base || mod.art.trash || mod.art.elite || '';
+}

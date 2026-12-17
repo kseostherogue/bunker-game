@@ -38,6 +38,18 @@ const defaultState = {
     techDoc: 0,
     leninVol: 0
   },
+    tank: {
+    chassis: null,
+    hull: null,
+    turret: null,
+    gun: null,
+    engine: null,
+    battery: null,
+    brain: null,
+    external: [],
+    internal: []
+  },
+
   unlockedBlueprints: Array.of('bp_chassis_scrap'),
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
@@ -305,8 +317,13 @@ function getStorageUsed() {
     0
   );
 
+  const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
+
   const modulesUsed = (Array.isArray(gameState.craftedItems) ? gameState.craftedItems : []).reduce(
     (sum, item) => {
+      if (typeof item === 'object' && item !== null && item.uid && equippedUids.has(item.uid)) {
+        return sum;
+      }
       const modId = typeof item === 'object' && item !== null ? item.id : item;
       return sum + getModuleStorageSize(modId);
     },
@@ -314,6 +331,17 @@ function getStorageUsed() {
   );
 
   return itemsUsed + modulesUsed;
+}
+
+function getEquippedModuleUids() {
+  const t = gameState.tank || {};
+  const uids = new Set();
+  ['chassis', 'hull', 'turret', 'gun', 'engine', 'battery', 'brain'].forEach(slot => {
+    if (t[slot]) uids.add(t[slot]);
+  });
+  (t.external || []).forEach(uid => { if (uid) uids.add(uid); });
+  (t.internal || []).forEach(uid => { if (uid) uids.add(uid); });
+  return uids;
 }
 
 // Добавляет или списывает ресурс со склада с учетом вместимости
