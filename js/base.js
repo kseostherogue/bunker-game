@@ -130,6 +130,20 @@ function getRoomSceneHtml(roomKey) {
     `;
   }
 
+    if (roomKey === 'top_hangar') {
+    return `
+      <div class="room-scene" aria-hidden="true">
+        <img class="room-layer room-layer-bg" src="img/rooms/base_power_bg.png" alt="">
+        <div class="room-stage">
+          <img class="room-layer room-layer-back" src="img/rooms/base_gangar_back.png" alt="">
+          <canvas id="bunkerMiniTankCanvas" width="160" height="90" style="position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: 150px; height: auto; pointer-events: none; z-index: 3;"></canvas>
+        </div>
+        <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
+      </div>
+    `;
+  }
+
+
   return '';
 }
 //<img class="room-layer room-layer-vent" src="img/rooms/base_vent.png" alt="">
@@ -190,18 +204,25 @@ function renderBunker() {
 
   TOP_BUNKER_ROOMS.forEach(room => {
     const cell = document.createElement('div');
-    cell.className = 'bunker-cell built unified-room';
+    const sceneHtml = getRoomSceneHtml(room.id);
+    cell.className = 'bunker-cell built unified-room' + (sceneHtml ? ' has-art' : '');
     const isDisabled = !room.targetTab;
-    cell.innerHTML = `
+
+    const fallbackScene = `
       <div class="room-scene" aria-hidden="true">
         <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
       </div>
+    `;
+
+    cell.innerHTML = `
+      ${sceneHtml || fallbackScene}
       <div class="room-art-level">Ур. 1</div>
       <button type="button" class="btn-room-settings" title="Информация об отсеке">⚙</button>
-      <div class="cell-icon">${room.icon}</div>
-      <div class="cell-title">${room.title}</div>
+      ${sceneHtml ? '' : `<div class="cell-icon">${room.icon}</div>`}
+      ${sceneHtml ? '' : `<div class="cell-title">${room.title}</div>`}
       <button type="button" class="btn-collect" ${isDisabled ? 'disabled' : ''}>${room.btnText}</button>
     `;
+
     if (room.targetTab) {
       cell.querySelector('.btn-collect').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -215,6 +236,7 @@ function renderBunker() {
     });
     grid.appendChild(cell);
   });
+
 
   gameState.bunker.forEach((slot, index) => {
     const cell = document.createElement('div');
@@ -271,6 +293,10 @@ function renderBunker() {
     }
     grid.appendChild(cell);
   });
+    if (typeof renderBunkerMiniTank === 'function') {
+    renderBunkerMiniTank();
+  }
+s
 }
 
 function openBuildModal(slotIndex) {

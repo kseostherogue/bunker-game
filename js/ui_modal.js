@@ -10,6 +10,7 @@ function showGameAlert(icon, title, htmlText, btnText = 'Понятно') {
 
   iconEl.textContent = icon || '💬';
   titleEl.textContent = title || 'Сообщение';
+  titleEl.style.color = '';
   textEl.innerHTML = htmlText.replace(/\n/g, '<br>');
 
   okBtn.textContent = btnText;
@@ -25,7 +26,8 @@ function showGameAlert(icon, title, htmlText, btnText = 'Понятно') {
   });
 }
 // Универсальное окно подтверждения (с кнопками "Да" и "Отмена")
-function showGameConfirm(icon, title, htmlText, confirmText = 'Подтвердить') {
+// В showGameConfirm (js/ui_modal.js) замените заголовок функции и блок кнопок:
+function showGameConfirm(icon, title, htmlText, confirmText = 'Подтвердить', cancelText = 'Отмена') {
   const modal = document.getElementById('gameAlertModal');
   if (!modal) return Promise.resolve(false);
 
@@ -37,9 +39,11 @@ function showGameConfirm(icon, title, htmlText, confirmText = 'Подтверд�
 
   iconEl.textContent = icon || '❓';
   titleEl.textContent = title || 'Подтверждение';
+  titleEl.style.color = '';
   textEl.innerHTML = htmlText.replace(/\n/g, '<br>');
 
   okBtn.textContent = confirmText;
+  cancelBtn.textContent = cancelText;
   cancelBtn.classList.remove('hidden');
 
   modal.classList.remove('hidden');
@@ -55,6 +59,7 @@ function showGameConfirm(icon, title, htmlText, confirmText = 'Подтверд�
     };
   });
 }
+
 // Перехватываем стандартный window.alert, чтобы все старые сообщения сразу стали красивыми
 window.alert = function(message) {
   const msgStr = String(message || '');

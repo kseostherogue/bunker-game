@@ -109,13 +109,39 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 5, nonferrous: 1, pol: 5, zip: 3 },
     art: {
       base: 'img/tank_parts/mod_chassis_t34obr41k_base.png',
-      hullAnchor: { x: 84, y: -4 }
+      hullAnchor: { x: 168, y: 0 }
     },
     stats: {
       mass: 2.6,
       loadCapacity: 25.5,
       speed: 54,
       maxRaids: 10
+    }
+  },
+  mod_hull_t28: {
+    id: 'mod_hull_t28',
+    category: 'hull',
+    title: 'Корпус «Т-28к»',
+    desc: 'Кустарный вариант корпуса «Т-28». Собирался из катаных бронелистов.',
+    price: 1000,
+    craftCost: { ferrous: 10, nonferrous: 2, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_hull_t28_base.png',
+      bottomPivot: { x: 215, y: 60 },
+      turretAnchor: { x: 223, y: 10 },
+      externalSlots: [
+        { x: 80, y: 48 }, 
+        { x: 160, y: 48 }, 
+        { x: 327, y: 25, maxTurretMass: 1.0}
+      ]
+    },
+    stats: {
+      mass: 10,
+      armor: 30,
+      ricochet: 5,
+      capacityMm: 10,
+      freeSlots: 3,
+      maxRaids: 15
     }
   },
   mod_hull_t34obr41k: {
@@ -127,10 +153,10 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 10, nonferrous: 2, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_hull_t34obr41k_base.png',
-      bottomPivot: { x: 80, y: 24 },
-      turretAnchor: { x: 91, y: 3 },
+      bottomPivot: { x: 160, y: 48 },
+      turretAnchor: { x: 182, y: 6 },
       externalSlots: [
-        { x: 30, y: 20 }
+        { x: 65, y: 40 }
       ]
     },
     stats: {
@@ -142,6 +168,27 @@ const TANK_MODULES_DB = {
       maxRaids: 15
     }
   },
+    mod_turret_ms1: {
+    id: 'mod_turret_ms1',
+    category: 'turret',
+    title: 'Башня «МС-1к обр 30»',
+    desc: 'Кустарно изготовлена по чертежам танка «МС-1»',
+    price: 100,
+    craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_turret_ms1_base.png',
+      bottomPivot: { x: 38, y: 41 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 5, y: 20 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 44, y: 15 }   // Крыша башни под танковый мозг
+    },
+    stats: {
+      mass: 0.2,
+      armor: 15,
+      ricochet: 5,
+      maxCaliber: 40,
+      maxRaids: 10
+    }
+  },
   mod_turret_t34obr40k: {
     id: 'mod_turret_t34obr40k',
     category: 'turret',
@@ -151,9 +198,12 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 3, nonferrous: 2, zip: 1, ecb: 1, },
     art: {
       base: 'img/tank_parts/mod_turret_t34obr40k_base.png',
-      bottomPivot: { x: 26, y: 28 }, // Нижний погон, садится на turretAnchor корпуса
-      gunAnchor: { x: 42, y: 15 },    // Маска орудия, откуда выходит ствол
-      brainAnchor: { x: 30, y: 13 }   // Крыша башни под танковый мозг
+      bottomPivot: { x: 52, y: 56 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 82, y: 27 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 60, y: 18 },   // Крыша башни под танковый мозг
+      externalSlots: [
+        { x: 34, y: 2, maxTurretMass: 1.0 } // Сюда можно поставить обвес ИЛИ башню весом <= 1.0 т
+      ]
     },
     stats: {
       mass: 3,
@@ -173,7 +223,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 1, nonferrous: 2, zip: 1, ecb: 1, },
     art: {
       base: 'img/tank_parts/mod_gun_76_l11_base.png',
-      mountPivot: { x: 0, y: 11 }    // Стык маски орудия с правой стенкой башни
+      mountPivot: { x: 0, y: 23 }    // Стык маски орудия с правой стенкой башни
     },
     stats: {
       mass: 1,
@@ -197,7 +247,7 @@ const TANK_MODULES_DB = {
     price: 500,
     craftCost: { nonferrous: 3, pol: 3, zip: 1 },
     art: {
-      base: 'img/tank_parts/mod_gun_76_l11_base.png',
+      base: 'img/tank_parts/mod_eng_b234_base.png',
     },
     stats: {
       mass: 1,
@@ -243,7 +293,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 1, zip: 1 },
     art: {
       base: 'img/tank_parts/ext_wood_box_base.png',
-      mountPivot: { x: 25, y: 8 }
+      mountPivot: { x: 50, y: 16 }
     },
     stats: {
       mass: 0.1,
@@ -339,4 +389,15 @@ function showModuleDetailsModal(mod, currentRaids) {
   } else {
     alert(`${mod.title} (${rInfo.title})`);
   }
+}
+const RARITY_UPGRADE_ORDER = Array.of('trash', 'common', 'rare', 'epic', 'legendary');
+
+function upgradeRarityOneStep(rarityId) {
+  const idx = RARITY_UPGRADE_ORDER.indexOf(rarityId);
+  if (idx === -1) return rarityId;
+  // Потолок улучшения — легендарный ('legendary'), в уникальный ('unique') не переходит
+  if (idx >= RARITY_UPGRADE_ORDER.length - 1) {
+    return 'legendary';
+  }
+  return RARITY_UPGRADE_ORDER[idx + 1];
 }

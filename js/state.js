@@ -43,8 +43,10 @@ const defaultState = {
     engine: null, battery: null, brainCase: null,
     hullExternal: [],
     turretExternal: [],
+    subTurretGuns: {}, // { [uid_малой_башни]: uid_пушки }
     internal: []
   },
+
   unlockedBlueprints: Array.of('bp_chassis_t34obr41k'),
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
@@ -146,9 +148,18 @@ function applyParsedSave(parsed) {
     items: { ...defaultState.items, ...(parsed.items || {}) },
     crates: { ...defaultState.crates, ...(parsed.crates || {}) },
     docs: { ...defaultState.docs, ...(parsed.docs || {}) },
-       unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
+    tank: {
+      ...JSON.parse(JSON.stringify(defaultState.tank)),
+      ...(parsed.tank || {}),
+      hullExternal: Array.isArray(parsed.tank?.hullExternal) ? parsed.tank.hullExternal : [],
+      turretExternal: Array.isArray(parsed.tank?.turretExternal) ? parsed.tank.turretExternal : [],
+      subTurretGuns: (parsed.tank?.subTurretGuns && typeof parsed.tank.subTurretGuns === 'object') ? parsed.tank.subTurretGuns : {},
+      internal: Array.isArray(parsed.tank?.internal) ? parsed.tank.internal : []
+    },
+    unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
       ? parsed.unlockedBlueprints
-      : Array.of('bp_chassis_scrap'),
+      : Array.of('bp_chassis_t34obr41k'),
+
     craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : Array.of(),
     usedPromoCodes: Array.isArray(parsed.usedPromoCodes) ? parsed.usedPromoCodes : Array.of(),
     bunker:
@@ -337,8 +348,10 @@ function getEquippedModuleUids() {
   (t.hullExternal || []).forEach(uid => { if (uid) uids.add(uid); });
   (t.turretExternal || []).forEach(uid => { if (uid) uids.add(uid); });
   (t.internal || []).forEach(uid => { if (uid) uids.add(uid); });
+  Object.values(t.subTurretGuns || {}).forEach(uid => { if (uid) uids.add(uid); });
   return uids;
 }
+
 
 // Добавляет или списывает ресурс со склада с учетом вместимости
 function addItem(itemKey, amount = 1) {

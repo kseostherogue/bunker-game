@@ -63,10 +63,17 @@ function showStorageModal(icon, title, text) {
   }
 }
 
+function getMaxBlueprintPriceForLevel(level) {
+  const lvl = Math.max(1, Number(level) || 1);
+  const tier = Math.floor((lvl - 1) / 10);
+  return 500 * Math.pow(2, tier);
+}
+
 function openTechDocFromStorage() {
   if (!gameState.docs || (Number(gameState.docs.techDoc) || 0) <= 0) return;
   gameState.docs.techDoc = Number(gameState.docs.techDoc) - 1;
 
+  // 1. Проверка на провал (шанс снижается от интеллекта)
   const failChance = getTechDocFailChance();
   if (Math.random() < failChance) {
     addXp(300);
@@ -81,27 +88,33 @@ function openTechDocFromStorage() {
     return;
   }
 
-    const unlearnedBlueprints = Array.of();
-    if (typeof BLUEPRINTS_DB !== 'undefined') {
-        Object.values(BLUEPRINTS_DB).forEach(bp => {
-        if (!gameState.unlockedBlueprints.includes(bp.id)) {
-          const modTitle = (typeof TANK_MODULES_DB !== 'undefined' && TANK_MODULES_DB[bp.moduleId])
-            ? TANK_MODULES_DB[bp.moduleId].title
-            : bp.id;
-          unlearnedBlueprints.push({
-            type: 'blueprint',
-            id: bp.id,
-            title: `Чертеж: ${modTitle}`,
-            weight: 3
-          });
+  // 2. Собираем неизученные чертежи с учётом порога цены для уровня игрока
+  const maxPrice = getMaxBlueprintPriceForLevel(gameState.level);
+  const allUnlearnedBps = Array.of();
+  const levelTierBps = Array.of();
+
+  if (typeof BLUEPRINTS_DB !== 'undefined') {
+    Object.values(BLUEPRINTS_DB).forEach(bp => {
+      if (!gameState.unlockedBlueprints.includes(bp.id)) {
+        const modTitle = (typeof TANK_MODULES_DB !== 'undefined' && TANK_MODULES_DB[bp.moduleId])
+          ? TANK_MODULES_DB[bp.moduleId].title
+          : bp.id;
+        const bpPrice = Number(bp.price) || 0;
+        const entry = {
+          type: 'blueprint',
+          id: bp.id,
+          title: `Чертеж: ${modTitle}`
+        };
+        allUnlearnedBps.push(entry);
+        if (bpPrice <= maxPrice) {
+          levelTierBps.push(entry);
         }
+      }
     });
   }
 
-
-
-
-  if (unlearnedBlueprints.length === 0) {
+  // Если все чертежи уже открыты — даём дубликат с опытом и кредитами
+  if (allUnlearnedBps.length === 0) {
     addXp(1000);
     addResource('credits', 500);
     saveGame();
@@ -114,7 +127,21 @@ function openTechDocFromStorage() {
     return;
   }
 
-  const weightedPool = unlearnedBlueprints.slice();
+  // Если есть чертежи подходящего ценового порога — 85% шанс выбрать из них, 15% из более дорогих
+  const chosenBps = (levelTierBps.length > 0 && Math.random() < 0.85)
+    ? levelTierBps
+    : allUnlearnedBps;
+
+  const weightedPool = chosenBps.map(item => ({ ...item, weight: 3 }));
+
+  // 3. Добавляем случайную цитату из «Томика» (+1 Интеллект)
+  weightedPool.push({
+    type: 'quote',
+    title: 'Том трудов Ленина',
+    weight: 1
+  });
+
+  // 4. Добавляем неизученные раскраски (+1 Скорость)
   if (typeof DRAWINGS_DB !== 'undefined') {
     Object.entries(DRAWINGS_DB).forEach(([id, pic]) => {
       if (!gameState.unlockedPictures.includes(id)) {
@@ -127,6 +154,8 @@ function openTechDocFromStorage() {
       }
     });
   }
+
+  // 5. Добавляем неизученные карточки коллекции (+1 Удача)
   if (typeof CARDS_DB !== 'undefined') {
     CARDS_DB.forEach(card => {
       if (!gameState.collection.includes(card.id)) {
@@ -151,9 +180,27 @@ function openTechDocFromStorage() {
     }
   }
 
-  if (prize.type === 'blueprint') gameState.unlockedBlueprints.push(prize.id);
-  if (prize.type === 'picture') gameState.unlockedPictures.push(prize.id);
-  if (prize.type === 'card') gameState.collection.push(prize.id);
+  if (!gameState.skills) {
+    gameState.skills = { intelligence: 1, charisma: 1, luck: 1 };
+  }
+
+  let rewardText = `Получена награда:\n${prize.title}`;
+
+  if (prize.type === 'blueprint') {
+    gameState.unlockedBlueprints.push(prize.id);
+  } else if (prize.type === 'quote') {
+    const quote = LENIN_QUOTES[Math.floor(Math.random() * LENIN_QUOTES.length)];
+    gameState.skills.intelligence = (Number(gameState.skills.intelligence) || 0) + 1;
+    rewardText = `Найден том с цитатой:\n«${quote}»\n\n🧠 Интеллект +1.`;
+  } else if (prize.type === 'picture') {
+    gameState.unlockedPictures.push(prize.id);
+    gameState.skills.charisma = (Number(gameState.skills.charisma) || 0) + 1;
+    rewardText = `Получена награда:\n${prize.title}\n\n⚡ Скорость +1.`;
+  } else if (prize.type === 'card') {
+    gameState.collection.push(prize.id);
+    gameState.skills.luck = (Number(gameState.skills.luck) || 0) + 1;
+    rewardText = `Получена награда:\n${prize.title}\n\n🍀 Удача +1.`;
+  }
 
   saveGame();
   renderStorage();
@@ -161,7 +208,7 @@ function openTechDocFromStorage() {
   if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
   if (typeof renderShop === 'function') renderShop();
 
-  showStorageModal('📕', 'Тех. документация изучена', `Получена награда:\n${prize.title}`);
+  showStorageModal('📕', 'Тех. документация изучена', rewardText);
 }
 
 function openLeninVolumeFromStorage() {
@@ -172,14 +219,7 @@ function openLeninVolumeFromStorage() {
     gameState.skills = { intelligence: 1, charisma: 1, luck: 1 };
   }
 
-  const skillPool = Array.of(
-    { key: 'intelligence', label: 'Интеллект' },
-    { key: 'charisma', label: 'Скорость' },
-    { key: 'luck', label: 'Удача' }
-  );
-  const picked = skillPool[Math.floor(Math.random() * skillPool.length)];
-  gameState.skills[picked.key] = (Number(gameState.skills[picked.key]) || 0) + 1;
-
+  gameState.skills.intelligence = (Number(gameState.skills.intelligence) || 0) + 1;
   const quote = LENIN_QUOTES[Math.floor(Math.random() * LENIN_QUOTES.length)];
   saveGame();
   renderStorage();
@@ -187,7 +227,7 @@ function openLeninVolumeFromStorage() {
   showStorageModal(
     '📚',
     'Том трудов Ленина',
-    `«${quote}»\n\n${picked.label} +1.`
+    `«${quote}»\n\n🧠 Интеллект +1.`
   );
 }
 

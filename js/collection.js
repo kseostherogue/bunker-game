@@ -216,23 +216,32 @@ function renderBlueprintsArchive() {
   });
 }
 
-function craftBlueprint(bpId) {
+function executeCraftBlueprint(bpId, useIsotopeBoost = false) {
   const bp = BLUEPRINTS_DB[bpId];
   if (!bp) return;
 
   const mod = TANK_MODULES_DB[bp.moduleId];
   if (!mod) return;
 
-  // 1. Проверяем наличие всех ресурсов (и на складе, и в верхних ресурсах)
+  // 1. Проверяем наличие всех базовых ресурсов + 1 изотоп, если выбран буст
+  const extraIsotope = useIsotopeBoost ? 1 : 0;
   for (const [resKey, reqAmount] of Object.entries(mod.craftCost || {})) {
-    if (getModuleResourceAmount(resKey) < reqAmount) {
+    const totalReq = reqAmount + (resKey === 'isotope' ? extraIsotope : 0);
+    if (getModuleResourceAmount(resKey) < totalReq) {
       const msg = 'Недостаточно ресурсов для сборки этого модуля!';
       if (typeof showGameAlert === 'function') showGameAlert('⚠️', 'Нехватка ресурсов', msg);
       else alert(msg);
       return;
     }
   }
-    // Проверяем, хватит ли места на складе после списания материалов
+  if (useIsotopeBoost && !(mod.craftCost && 'isotope' in mod.craftCost)) {
+    if (getModuleResourceAmount('isotope') < 1) {
+      if (typeof showGameAlert === 'function') showGameAlert('☢️', 'Нехватка изотопа', 'Недостаточно Y-изотопа для обогащения сборки!');
+      return;
+    }
+  }
+
+  // 2. Проверяем место на складе после списания материалов
   if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
     let freedSpace = 0;
     for (const [resKey, reqAmount] of Object.entries(mod.craftCost || {})) {
@@ -251,7 +260,7 @@ function craftBlueprint(bpId) {
     }
   }
 
-  // 2. Списываем ресурсы
+  // 3. Списываем базовые ресурсы и изотоп-ускоритель
   for (const [resKey, reqAmount] of Object.entries(mod.craftCost || {})) {
     if (gameState.resources && resKey in gameState.resources) {
       addResource(resKey, -reqAmount);
@@ -259,9 +268,18 @@ function craftBlueprint(bpId) {
       addItem(resKey, -reqAmount);
     }
   }
+  if (useIsotopeBoost) {
+    addResource('isotope', -1);
+  }
 
-  // 3. Определяем качество изготовленного экземпляра и сохраняем его
-  const rolledRarityId = typeof rollCraftedRarity === 'function' ? rollCraftedRarity() : 'common';
+  // 4. Определяем качество и при обогащении поднимаем на +1 ступень (до Легендарного)
+  let rolledRarityId = typeof rollCraftedRarity === 'function' ? rollCraftedRarity() : 'common';
+  const baseRarityId = rolledRarityId;
+
+  if (useIsotopeBoost && typeof upgradeRarityOneStep === 'function') {
+    rolledRarityId = upgradeRarityOneStep(rolledRarityId);
+  }
+
   const instanceData = typeof getInstanceModuleData === 'function'
     ? getInstanceModuleData(mod.id, rolledRarityId)
     : { title: mod.title, rarityInfo: { title: 'Обычный', color: '#e0e0e0' }, stats: mod.stats };
@@ -280,10 +298,46 @@ function craftBlueprint(bpId) {
   if (typeof renderStorage === 'function') renderStorage();
 
   const rInfo = instanceData.rarityInfo;
-  const successMsg = `Изготовлен модуль: <b>${mod.title}</b>\nКачество: <b style="color: ${rInfo.color};">${rInfo.title}</b>!`;
+  let boostNote = '';
+  if (useIsotopeBoost) {
+    const baseName = (typeof MODULE_RARITIES !== 'undefined' && MODULE_RARITIES[baseRarityId])
+      ? MODULE_RARITIES[baseRarityId].title
+      : baseRarityId;
+    boostNote = baseRarityId !== rolledRarityId
+      ? `\n☢️ Изотоп повысил качество: ${baseName} → <b>${rInfo.title}</b>!`
+      : `\n☢️ Изотоп применён (достигнут потолок: <b>${rInfo.title}</b>).`;
+  }
+
+  const successMsg = `Изготовлен модуль: <b>${mod.title}</b>\nКачество: <b style="color: ${rInfo.color};">${rInfo.title}</b>!${boostNote}`;
   if (typeof showGameAlert === 'function') {
     showGameAlert('🔧', 'Сборка завершена', successMsg);
   } else {
     alert(`Изготовлен модуль: ${mod.title} (${rInfo.title})`);
   }
+}
+
+async function craftBlueprint(bpId) {
+  const bp = BLUEPRINTS_DB[bpId];
+  if (!bp) return;
+  const mod = TANK_MODULES_DB[bp.moduleId];
+  if (!mod) return;
+
+  // Проверяем, хватит ли изотопа сверх базовой стоимости рецепта
+  const baseIsoCost = Number(mod.craftCost?.isotope) || 0;
+  const currentIso = getModuleResourceAmount('isotope');
+  const canBoostWithIsotope = currentIso >= baseIsoCost + 1;
+
+  if (canBoostWithIsotope && typeof showGameConfirm === 'function') {
+    const useBoost = await showGameConfirm(
+      '☢️',
+      'Обогатить сборку Y-изотопом?',
+      `У вас есть <b>${currentIso} ☢️ Y-изотопа</b>.\nДобавить <b>1 ☢️</b> в процесс сборки «${mod.title}», чтобы поднять итоговое качество на ступень выше (вплоть до Легендарного)?`,
+      'С изотопом (1 ☢️)',
+      'Обычная сборка'
+    );
+    executeCraftBlueprint(bpId, Boolean(useBoost));
+    return;
+  }
+
+  executeCraftBlueprint(bpId, false);
 }
