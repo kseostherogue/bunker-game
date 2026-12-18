@@ -7,32 +7,36 @@ const MODULE_RARITIES = {
   unique:    { id: 'unique',    title: 'Уникальный',  color: '#ef4444', mult: 2.0,  craftWeight: 0 }     // Красный
 };
 
-function rollCraftedRarity() {
-  const intel = Math.max(0, Number(gameState?.skills?.intelligence) || 0);
-  // При intel = 100 множитель мусора равен 0.5 (вдвое реже), а для редких и выше — 1.5 (+50%)
-  const trashFactor = 1 / (1 + intel / 100);
-  const highTierBonus = 1 + 0.5 * (intel / 100);
+function rollCraftedRarity(skillKey = 'intelligence') {
+  const skillVal = Math.max(1, Number(gameState?.skills?.[skillKey]) || 1);
+  const steps = skillVal - 1;
 
-  const pool = Object.values(MODULE_RARITIES)
+  // С ростом навыка (интеллекта при крафте или удачи при открытии ящика) снижается вес «Мусорного» и растут веса редких
+  const rareMult = 1 + steps * 0.03;
+
+  const entries = Object.values(MODULE_RARITIES)
     .filter(r => r.craftWeight > 0)
     .map(r => {
       let weight = r.craftWeight;
       if (r.id === 'trash') {
-        weight *= trashFactor;
+        weight = Math.max(10, weight - steps * 0.8);
       } else if (r.id === 'rare' || r.id === 'epic' || r.id === 'legendary') {
-        weight *= highTierBonus;
+        weight = weight * rareMult;
       }
       return { id: r.id, weight };
     });
 
-  const total = pool.reduce((sum, item) => sum + item.weight, 0);
-  let roll = Math.random() * total;
-  for (let i = 0; i < pool.length; i++) {
-    roll -= pool[i].weight;
-    if (roll <= 0) return pool[i].id;
+  const totalWeight = entries.reduce((sum, item) => sum + item.weight, 0);
+  let roll = Math.random() * totalWeight;
+
+  for (let i = 0; i < entries.length; i++) {
+    roll -= entries[i].weight;
+    if (roll <= 0) return entries[i].id;
   }
   return 'common';
 }
+
+
 
 function getInstanceModuleData(moduleId, rarityId) {
   const baseMod = TANK_MODULES_DB[moduleId];
@@ -357,16 +361,19 @@ function showModuleDetailsModal(mod, currentRaids) {
     `;
   }).join('');
 
-
-
+  const frameClass = currentRaids !== undefined ? `shop-item-art ${rClass}` : 'bp-paper-art';
   const iconHtml = artUrl
-    ? `<div class="shop-item-art ${rClass}" style="margin: 0 auto 10px;"><img src="${artUrl}" alt="${mod.title}"></div>`
-    : `<div class="shop-item-art ${rClass}" style="margin: 0 auto 10px;"><span style="font-size: 26px;">⚙️</span></div>`;
+    ? `<div class="${frameClass}" style="margin: 0 auto 10px; cursor: default;"><img src="${artUrl}" alt="${mod.title}"></div>`
+    : `<div class="${frameClass}" style="margin: 0 auto 10px; cursor: default;"><span style="font-size: 26px;">⚙️</span></div>`;
+
+  const subHeader = currentRaids !== undefined
+    ? `${catTitle} • Качество: <b style="color: ${rInfo.color};">${rInfo.title}</b>`
+    : `${catTitle} • <b style="color: #d4bc8b;">📐 Базовый чертёж</b>`;
 
   const html = `
     ${iconHtml}
     <div style="font-size: 12px; color: #aaa; margin-bottom: 6px;">
-      ${catTitle} • Качество: <b style="color: ${rInfo.color};">${rInfo.title}</b>
+      ${subHeader}
     </div>
     ${mod.desc ? `<p style="font-size: 12px; color: #ccc; margin-bottom: 10px; line-height: 1.35;">${mod.desc}</p>` : ''}
     <div style="text-align: left; font-size: 12px; background: rgba(0,0,0,0.28); padding: 8px 10px; border-radius: 8px;">

@@ -1,18 +1,22 @@
 // База всех коллекционных карточек (ID совпадают с магазином)
+// В CARDS_DB добавьте путь к картинке:
 const CARDS_DB = [
   {
     id: 'card_reactor',
     title: 'Ядерный реактор',
     icon: '⚛️',
+    img: 'img/collection/col_01.png',
     desc: 'Сердце энергетической системы глубокого залегания.'
   },
   {
     id: 'card_suit',
     title: 'Скафандр МК-2',
     icon: '🧑‍🚀',
+    img: 'img/collection/col_02.png',
     desc: 'Защитный костюм для вылазок на поверхность.'
   }
 ];
+
 
 // База достижений (проверяются автоматически по состоянию игры)
 const ACHIEVEMENTS_DB = [
@@ -340,4 +344,134 @@ async function craftBlueprint(bpId) {
   }
 
   executeCraftBlueprint(bpId, false);
+}
+function showCollectionCardModal(card) {
+  if (!card) return;
+  const imgHtml = card.img
+    ? `<div style="margin: 0 auto 10px; max-width: 220px; border: 2px solid #8c6d3f; border-radius: 8px; overflow: hidden; background: #141519;">
+         <img src="${card.img}" alt="${card.title}" style="width: 100%; height: auto; display: block; image-rendering: pixelated;">
+       </div>`
+    : `<div style="font-size: 48px; margin-bottom: 10px;">${card.icon || '🖼'}</div>`;
+
+  const html = `
+    ${imgHtml}
+    <p style="font-size: 13px; color: #ddd; line-height: 1.4;">${card.desc || ''}</p>
+  `;
+
+  if (typeof showGameAlert === 'function') {
+    showGameAlert('', card.title, html);
+  } else {
+    alert(`${card.title}\n${card.desc}`);
+  }
+}
+
+function renderCardsArchive() {
+  const grid = document.getElementById('cardsArchiveGrid') || document.getElementById('collectionGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const ownedIds = Array.isArray(gameState.collection) ? gameState.collection : [];
+  const ownedCards = CARDS_DB.filter(card => ownedIds.includes(card.id));
+
+  if (ownedCards.length === 0) {
+    grid.innerHTML = '<p style="color: #aaa; font-size: 13px; text-align: center; grid-column: 1 / -1; padding: 12px 0;">Коллекция пока пуста. Карточки можно найти в технической документации.</p>';
+    return;
+  }
+
+  ownedCards.forEach(card => {
+    const el = document.createElement('div');
+    el.className = 'shop-item';
+
+    const thumbHtml = card.img
+      ? `<div class="shop-item-art rarity-common" style="cursor:pointer;" title="Нажмите, чтобы увеличить"><img src="${card.img}" alt="${card.title}"></div>`
+      : `<div class="shop-item-art rarity-common" style="cursor:pointer;" title="Нажмите, чтобы увеличить"><span style="font-size: 26px;">${card.icon}</span></div>`;
+
+    el.innerHTML = `
+      <div>
+        ${thumbHtml}
+        <div class="shop-item-title">${card.title}</div>
+        <div class="shop-item-type">Коллекционный экземпляр</div>
+      </div>
+    `;
+
+    const artEl = el.querySelector('.shop-item-art');
+    if (artEl) {
+      artEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showCollectionCardModal(card);
+      });
+    }
+
+    grid.appendChild(el);
+  });
+}
+
+function renderBlueprintsArchive() {
+  const list = document.getElementById('blueprintsArchiveList');
+  if (!list || typeof BLUEPRINTS_DB === 'undefined' || typeof TANK_MODULES_DB === 'undefined') return;
+  list.innerHTML = '';
+
+  const unlockedList = Array.isArray(gameState.unlockedBlueprints) ? gameState.unlockedBlueprints : [];
+  const craftedList = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [];
+
+  Object.values(BLUEPRINTS_DB).forEach(bp => {
+    // Показываем только уже изученные чертежи
+    if (!unlockedList.includes(bp.id)) return;
+
+    const mod = TANK_MODULES_DB[bp.moduleId];
+    if (!mod) return;
+
+    const craftedCount = craftedList.filter(item =>
+      (typeof item === 'object' && item !== null ? item.id === mod.id : item === bp.id)
+    ).length;
+
+    const catInfo = (typeof MODULE_CATEGORY_SCHEMA !== 'undefined' && MODULE_CATEGORY_SCHEMA[mod.category])
+      ? MODULE_CATEGORY_SCHEMA[mod.category]
+      : { title: 'Модуль' };
+
+    const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, 'common') : '';
+    const iconHtml = artUrl
+      ? `<div class="bp-paper-art" title="Нажмите, чтобы посмотреть подробные ТТХ"><img src="${artUrl}" alt="${mod.title}"></div>`
+      : `<div class="bp-paper-art" title="Нажмите, чтобы посмотреть подробные ТТХ"><span style="font-size: 26px;">📐</span></div>`;
+
+    const costEntries = Object.entries(mod.craftCost || {});
+    let canCraft = true;
+    const costStrings = costEntries.map(([resKey, reqAmount]) => {
+      const currentAmount = getModuleResourceAmount(resKey);
+      if (currentAmount < reqAmount) canCraft = false;
+      const resName = getModuleResourceTitle(resKey);
+      const colorStyle = currentAmount < reqAmount ? 'style="color: #ff595e;"' : '';
+      return `<span ${colorStyle}>${resName}: ${currentAmount}/${reqAmount}</span>`;
+    });
+
+    const card = document.createElement('div');
+    card.className = 'shop-item';
+    card.innerHTML = `
+      <div>
+        ${iconHtml}
+        <div class="shop-item-title">${mod.title}</div>
+        <div class="shop-item-type">
+          ${catInfo.title} • Собрано: <b>${craftedCount}</b><br>
+          ${costStrings.join('<br>')}
+        </div>
+      </div>
+      <button type="button" class="btn-buy" ${canCraft ? '' : 'disabled'}>Собрать</button>
+    `;
+
+    // По нажатию на картинку на пергаменте открываем подробные характеристики модуля
+    const artEl = card.querySelector('.bp-paper-art');
+    if (artEl && typeof showModuleDetailsModal === 'function') {
+      artEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showModuleDetailsModal(mod);
+      });
+    }
+
+    card.querySelector('button').addEventListener('click', () => craftBlueprint(bp.id));
+    list.appendChild(card);
+  });
+
+  if (list.children.length === 0) {
+    list.innerHTML = '<p style="color: #aaa; font-size: 13px; text-align: center; grid-column: 1 / -1; padding: 12px 0;">Изученных чертежей пока нет.</p>';
+  }
 }

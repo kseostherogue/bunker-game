@@ -76,14 +76,15 @@ function openTechDocFromStorage() {
   // 1. Проверка на провал (шанс снижается от интеллекта)
   const failChance = getTechDocFailChance();
   if (Math.random() < failChance) {
-    addXp(300);
-    addResource('credits', 100);
+    const consolationReward = Math.min(5000, getMaxBlueprintPriceForLevel(gameState.level));
+    addXp(consolationReward);
+    addResource('credits', consolationReward);
     saveGame();
     renderStorage();
     showStorageModal(
       '📕',
       'Тех. документация',
-      'Вы не смогли усвоить информацию, но получили бесценный опыт.\n+300 опыта и +100 кредитов.'
+      `Вы не смогли усвоить информацию, но получили бесценный опыт.\n+${consolationReward} опыта и +${consolationReward} кредитов.`
     );
     return;
   }
@@ -242,18 +243,15 @@ function openStorageCrate(tier) {
   const count = Number(gameState.crates[tier]) || 0;
   if (count <= 0) return;
 
-  if (tier >= 1 && tier <= 3 && typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
-    const freeSpace = getStorageCapacity() - getStorageUsed();
-    if (freeSpace < 1) {
-      const warnMsg = 'Недостаточно места на складе (нужно свободно: 1 шт.).';
-      if (typeof showGameAlert === 'function') {
-        showGameAlert('⚠️', 'Склад переполнен', warnMsg);
-      } else {
-        alert(warnMsg);
-      }
+  if (tier >= 1 && tier <= 4 && typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
+    if (getStorageUsed() >= getStorageCapacity()) {
+      const warnMsg = `Склад переполнен (${getStorageUsed()}/${getStorageCapacity()})!\nОсвободите место, утилизируйте лишнее или установите модули на танк в ангаре.`;
+      if (typeof showGameAlert === 'function') showGameAlert('⚠️', 'Склад переполнен', warnMsg);
+      else alert(warnMsg);
       return;
     }
   }
+
 
   gameState.crates[tier] = count - 1;
   const lines = Array.of();
@@ -278,9 +276,37 @@ function openStorageCrate(tier) {
   } else if (tier === 5) {
     addResource('isotope', 1);
     lines.push('☢️ Y-изотоп: +1');
-  } else {
-    lines.push('Ящик пока пуст.');
+  } else if (tier === 4) {
+    const allModules = typeof TANK_MODULES_DB !== 'undefined' ? Object.values(TANK_MODULES_DB) : [];
+    if (allModules.length > 0) {
+      const pickedMod = allModules[Math.floor(Math.random() * allModules.length)];
+      const rolledRarityId = typeof rollCraftedRarity === 'function' ? rollCraftedRarity('luck') : 'common';
+      const inst = typeof getInstanceModuleData === 'function'
+        ? getInstanceModuleData(pickedMod.id, rolledRarityId)
+        : { title: pickedMod.title, rarityInfo: { title: 'Обычный', color: '#e0e0e0' }, stats: pickedMod.stats };
+
+      if (!Array.isArray(gameState.craftedItems)) gameState.craftedItems = [];
+      const uid = 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      gameState.craftedItems.push({
+        uid: uid,
+        id: pickedMod.id,
+        rarity: rolledRarityId,
+        raids: inst.stats?.maxRaids || 10
+      });
+
+      const rInfo = inst.rarityInfo || { title: 'Обычный', color: '#e0e0e0' };
+      lines.push(`⚙️ Модуль: <b>${pickedMod.title}</b> (<b style="color:${rInfo.color};">${rInfo.title}</b>)`);
+
+      if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
+        if (getStorageUsed() > getStorageCapacity()) {
+          lines.push(`\n⚠️ <b>Склад перегружен (${getStorageUsed()}/${getStorageCapacity()})!</b> Новые предметы недоступны, пока вы не освободите место или не поставите модуль на танк.`);
+        }
+      }
+    } else {
+      lines.push('Ящик пока пуст.');
+    }
   }
+
 
   saveGame();
   renderStorage();
@@ -296,11 +322,14 @@ function openStorageCrate(tier) {
 
 function renderStorage() {
   const grid = document.getElementById('storageGrid');
-  const countEl = document.getElementById('storageTabCount');
   if (!grid) return;
 
+  const countEl = document.getElementById('storageTabCount') || document.getElementById('storageInfoText');
   if (countEl) {
-    countEl.textContent = `${getStorageUsed()}/${getStorageCapacity()}`;
+    const used = getStorageUsed();
+    const cap = getStorageCapacity();
+    countEl.textContent = `${used}/${cap}`;
+    countEl.style.color = used > cap ? '#ff595e' : '';
   }
   grid.innerHTML = '';
     const crates = gameState.crates || {};

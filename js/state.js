@@ -426,13 +426,14 @@ function updateUI() {
   if (isotopeEl) {
     isotopeEl.textContent = gameState.resources.isotope || 0;
   }
-
-
   const usedEl = document.getElementById('uiStorageUsed');
   const maxEl = document.getElementById('uiStorageMax');
   if (usedEl && maxEl) {
-    usedEl.textContent = getStorageUsed();
-    maxEl.textContent = getStorageCapacity();
+    const used = getStorageUsed();
+    const cap = getStorageCapacity();
+    usedEl.textContent = used;
+    maxEl.textContent = cap;
+    usedEl.style.color = used > cap ? '#ff595e' : '';
   }
 
   const powerUsedEl = document.getElementById('uiPowerUsed');
@@ -443,16 +444,13 @@ function updateUI() {
     powerUsedEl.textContent = freePower;
     powerMaxEl.textContent = maxPower;
   }
-
   document.getElementById('uiInt').textContent = gameState.skills.intelligence;
   document.getElementById('uiCha').textContent = gameState.skills.charisma;
   document.getElementById('uiLuck').textContent = gameState.skills.luck;
-
   if (typeof updateMergeActionButtons === 'function') {
     updateMergeActionButtons();
   }
 }
-
 // Подсчет и отображение точного размера сохранения в байтах
 function updateDebugSaveSize(jsonString) {
   const el = document.getElementById('debugSaveSize');
@@ -479,12 +477,10 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         raw = localStorage.getItem(STORAGE_KEY) || '';
       }
-
       if (!raw) {
         showGameAlert('💾', 'Облачный сейв', 'В хранилище пока пусто.');
         return;
       }
-
       const data = JSON.parse(raw);
       const totalBytes = new Blob([raw]).size;
       const freeBytes = Math.max(0, 4096 - totalBytes);
