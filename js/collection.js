@@ -161,17 +161,25 @@ function renderBlueprintsArchive() {
 
     const catInfo = (typeof MODULE_CATEGORY_SCHEMA !== 'undefined' && MODULE_CATEGORY_SCHEMA[mod.category])
       ? MODULE_CATEGORY_SCHEMA[mod.category]
-      : { title: 'Модуль', statKeys: Object.keys(mod.stats || {}) };
+      : { title: 'Модуль' };
 
-    // Формируем сетку только из актуальных параметров категории
-    const statsHtml = catInfo.statKeys.map(key => {
+    const metaOrder = typeof MODULE_STAT_META !== 'undefined' ? Object.keys(MODULE_STAT_META) : [];
+    const statKeys = Object.keys(mod.stats || {}).sort((a, b) => {
+      const ia = metaOrder.indexOf(a);
+      const ib = metaOrder.indexOf(b);
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
+
+    const statsHtml = statKeys.map(key => {
       const val = mod.stats?.[key];
-      if (val === undefined) return '';
+      if (val === undefined || val === null) return '';
       const meta = (typeof MODULE_STAT_META !== 'undefined' && MODULE_STAT_META[key])
         ? MODULE_STAT_META[key]
         : { label: key, unit: '' };
-      return `<div>${meta.label}: <b>${val} ${meta.unit}</b></div>`;
+      const sign = (key === 'armorBonus' || key === 'hpBonus' || key === 'accuracy') && val > 0 ? '+' : '';
+      return `<div>${meta.label}: <b>${sign}${val} ${meta.unit}</b></div>`;
     }).join('');
+
 
     // Проверяем ресурсы для изготовления
     const costEntries = Object.entries(mod.craftCost || {});
@@ -186,7 +194,6 @@ function renderBlueprintsArchive() {
 
     card.innerHTML = `
       <div class="bp-header">
-        <span class="bp-title" style="color: ${rarityInfo.color};">${mod.title}</span>
         <span class="bp-crafted-badge">Собрано: ${craftedCount} шт.</span>
       </div>
       <div class="bp-meta" style="margin-bottom: 6px;">

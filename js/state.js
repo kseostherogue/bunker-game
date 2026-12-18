@@ -39,19 +39,13 @@ const defaultState = {
     leninVol: 0
   },
   tank: {
-    chassis: null,
-    hull: null,
-    turret: null,
-    gun: null,
-    engine: null,
-    battery: null,
-    brainCase: null,
-    external: [],
+    chassis: null, hull: null, turret: null, gun: null,
+    engine: null, battery: null, brainCase: null,
+    hullExternal: [],
+    turretExternal: [],
     internal: []
   },
-
-
-  unlockedBlueprints: Array.of('bp_chassis_scrap'),
+  unlockedBlueprints: Array.of('bp_chassis_t34obr41k'),
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
   unlockedPictures: ['pic_c0001'],     // Изначально открыта 1 раскраска
@@ -340,7 +334,8 @@ function getEquippedModuleUids() {
   ['chassis', 'hull', 'turret', 'gun', 'engine', 'battery', 'brainCase'].forEach(slot => {
     if (t[slot]) uids.add(t[slot]);
   });
-  (t.external || []).forEach(uid => { if (uid) uids.add(uid); });
+  (t.hullExternal || []).forEach(uid => { if (uid) uids.add(uid); });
+  (t.turretExternal || []).forEach(uid => { if (uid) uids.add(uid); });
   (t.internal || []).forEach(uid => { if (uid) uids.add(uid); });
   return uids;
 }
