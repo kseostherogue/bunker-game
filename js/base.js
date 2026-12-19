@@ -1,95 +1,98 @@
 const BUNKER_SLOTS = 12; // 4 этажа по 3 отсека
 const PRODUCTION_CYCLE_MS = 30 * 1000; // Цикл добычи: 30 секунд
+const TOP_BUNKER_ROOMS = [
+  { id: 'gate', title: 'Ворота', icon: '🚪', btnText: 'В бой!', targetTab: 'tabRaid' },
+  { id: 'top_hangar', title: 'Ангар', icon: '🚜', btnText: 'Открыть', targetTab: 'tabHangar' },
+  { id: 'cpu', title: 'ЦПУ', icon: '🖥️', btnText: 'Открыть', targetTab: 'tabCpu' }
+];
+
+const BATTLE_RATIONS_META = {
+  rusk:   { title: 'Сухарь',                 icon: '🥖', desc: 'Восстанавливает 25% ОЗ в бою.' },
+  ration: { title: 'Сухпай',                 icon: '🥫', desc: 'Восстанавливает 50% ОЗ в бою.' },
+  potato: { title: 'Картошка',         icon: '🥔', desc: 'Увеличивает длительность хода с 5с до 6с.' },
+  choco:  { title: 'Шоколадка «Феликсовна»', icon: '🍫', desc: 'Увеличивает длительность хода с 5с до 7с.' }
+};
 
 const ROOM_TYPES = {
   power_plant: {
+    id: 'power_plant',
     title: 'Электростанция',
     icon: '⚡',
-    cost: 100,
-    reqLevel: 1,
-    powerGen: 15, // Вырабатывает +15 энергии
-    desc: '+25 💰 ',
-    reward: { credits: 25 }
-  },
-  oil_rig: {
-    title: 'Нефтевышка',
-    icon: '🛢',
-    cost: 120,
-    reqLevel: 1,
-    powerCost: 3, // Потребляет 3 энергии
-    desc: '+15 ⛽ топлива',
-    reward: { fuel: 15 }
-  },
-  recycling: {
-    title: 'Переработка',
-    icon: '⚙️',
-    cost: 180,
-    reqLevel: 2,
-    powerCost: 4, // Потребляет 3 энергии
-    desc: '+35 💰, +10 ⛽',
-    reward: { credits: 35, fuel: 10 }
-  },
-  library: {
-    title: 'Библиотека',
-    icon: '📚',
-    cost: 200,
-    reqLevel: 2,
-    powerCost: 3, // Потребляет 3 энергии
-    desc: '+15 🎖 опыта и шанс +1 🧠 Инт',
-    reward: { xp: 15, skill: 'intelligence' }
+    mode: 'passive',
+    buildCost: 100,
+    powerGen: 10,
+    powerCost: 0,
+    desc: 'Вырабатывает электроэнергию для работы всех отсеков бункера.'
   },
   storage: {
-  title: 'Склад',
-  icon: '📦',
-  cost: 140,
-  reqLevel: 1,
-  powerCost: 2, // Потребляет 3 энергии
-  desc: '+10 к вместимости склада и +15 💰 за цикл',
-  reward: { credits: 15 }
+    id: 'storage',
+    title: 'Склад',
+    icon: '📦',
+    mode: 'passive',
+    buildCost: 120,
+    powerCost: 1,
+    desc: 'Увеличивает вместимость склада (+10 × 1.75^(ур-1)). С ростом уровня требует больше энергии.'
   },
-  lab: {
-    title: 'Лаборатория',
-    icon: '🔬',
-    cost: 260,
-    reqLevel: 3,
-    powerCost: 6, // Потребляет 3 энергии
-    desc: '+30 🎖 опыта, шанс +1 🍀',
-    reward: { xp: 30, skill: 'luck' }
+  server_room: {
+    id: 'server_room',
+    title: 'Серверная',
+    icon: '🖥️',
+    mode: 'auto_timer',
+    buildCost: 200,
+    powerCost: 2,
+    baseIntervalSec: 60,
+    intervalMult: 1.5,
+    baseCredits: 25,
+    baseXp: 8,
+    desc: 'Вычисляет контракты и приносит кредиты и опыт. С улучшением растёт доход, время цикла (×1.5) и энергопотребление (×1.75).'
   },
-  hangar: {
-    title: 'Ангар',
-    icon: '🚀',
-    cost: 350,
-    reqLevel: 4,
-    powerCost: 6,
-    desc: '+70 💰, +20 ⛽ и шанс +1 ⚡ Скор',
-    reward: { credits: 70, fuel: 20, skill: 'charisma' }
+  oil_rig: {
+    id: 'oil_rig',
+    title: 'НПЗ',
+    icon: '⛽',
+    mode: 'auto_timer',
+    buildCost: 180,
+    powerCost: 2,
+    baseIntervalSec: 60,
+    intervalMult: 1.5,
+    baseFuel: 8,
+    baseXp: 5,
+    desc: 'Перегоняет сырьё в топливо для вылазок и даёт немного опыта.'
+  },
+  enricher: {
+    id: 'enricher',
+    title: 'Обогатитель',
+    icon: '⚗️',
+    mode: 'batch_craft',
+    buildCost: 350,
+    powerCost: 3,
+    baseIntervalSec: 180, // 3 минуты
+    intervalMult: 1.15,
+    desc: 'Перерабатывает ресурсы 1-го уровня (нефть, чермет, цветмет) в материалы 2-го и 3-го уровня.'
+  },
+  canteen: {
+    id: 'canteen',
+    title: 'Пищеблок',
+    icon: '🍲',
+    mode: 'auto_timer',
+    buildCost: 250,
+    powerCost: 2,
+    baseIntervalSec: 300, // 5 минут
+    intervalMult: 1.2,
+    desc: 'Готовит боевой паёк (сухарь, сухпай, сырую картошку или шоколадку «Феликсовна»). Улучшение ускоряет готовку на 10% и повышает шанс редких пайков.'
+  },
+  y_collider: {
+    id: 'y_collider',
+    title: 'Y-коллайдер',
+    icon: '☢️',
+    mode: 'batch_craft',
+    buildCost: 10000,
+    powerCost: 15,
+    powerScale: 'linear_15',
+    baseIntervalSec: 259200, // 3 дня (72 часа)
+    desc: 'Потребляет по 1 ед. полимеров, микросхем и редкозёмов. Через 3 дня синтезирует 1 ☢️ Y-изотоп (-1% времени за уровень).'
   }
 };
-
-const TOP_BUNKER_ROOMS = Array.of(
-  {
-    id: 'gate',
-    title: 'Ворота',
-    icon: '🚪',
-    btnText: 'В бой!',
-    targetTab: null
-  },
-  {
-    id: 'top_hangar',
-    title: 'Ангар',
-    icon: '🚜',
-    btnText: 'Открыть',
-    targetTab: 'tabHangar'
-  },
-  {
-    id: 'cpu',
-    title: 'ЦПУ',
-    icon: '🖥️',
-    btnText: 'Открыть',
-    targetTab: 'tabCpu'
-  }
-);
 
 
 
@@ -146,12 +149,68 @@ function getRoomSceneHtml(roomKey) {
 
   return '';
 }
-//<img class="room-layer room-layer-vent" src="img/rooms/base_vent.png" alt="">
+
+function formatRoomDuration(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  if (totalSec >= 86400) {
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor((totalSec % 86400) / 3600);
+    return `${d}д ${h}ч`;
+  }
+  if (totalSec >= 3600) {
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    return `${h}ч ${m}м`;
+  }
+  if (totalSec >= 60) {
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${m}м ${s}с`;
+  }
+  return `${totalSec}с`;
+}
+
+function getRoomCycleMs(slot) {
+  const def = ROOM_TYPES[slot.type];
+  if (!def || !def.baseIntervalSec) return 60000;
+  const lvl = slot.level || 1;
+
+  if (slot.type === 'y_collider') {
+    const speedMult = Math.max(0.2, 1 - (lvl - 1) * 0.01); // -1% времени за уровень
+    return Math.round(def.baseIntervalSec * 1000 * speedMult);
+  }
+  if (slot.type === 'canteen') {
+    const speedMult = Math.max(0.2, 1 - (lvl - 1) * 0.10); // -10% времени готовки за уровень
+    return Math.round(def.baseIntervalSec * 1000 * speedMult);
+  }
+  if (slot.type === 'enricher') {
+    const speedMult = Math.max(0.16, 1 - (lvl - 1) * 0.08); // -8% времени переработки за уровень
+    return Math.round(def.baseIntervalSec * 1000 * speedMult);
+  }
+  const mult = def.intervalMult || 1;
+  return Math.round(def.baseIntervalSec * 1000 * Math.pow(mult, lvl - 1));
+}
+
+
+function getRoomUpgradeCost(slot) {
+  const def = ROOM_TYPES[slot.type];
+  if (!def) return 100;
+  const lvl = slot.level || 1;
+  return Math.round(def.buildCost * Math.pow(2, lvl));
+}
+
 function getBunkerSignature(now) {
   return gameState.bunker
     .map(slot => {
       if (!slot) return 'empty';
-      const isReady = now - slot.lastCollect >= PRODUCTION_CYCLE_MS ? 1 : 0;
+      const def = ROOM_TYPES[slot.type];
+      if (!def || def.mode === 'passive') {
+        return `${slot.type}:${slot.level || 1}:passive`;
+      }
+      if (def.mode === 'batch_craft' && (!slot.lastCollect || slot.lastCollect <= 0)) {
+        return `${slot.type}:${slot.level || 1}:idle`;
+      }
+      const isReady = now - (slot.lastCollect || 0) >= getRoomCycleMs(slot) ? 1 : 0;
       return `${slot.type}:${slot.level || 1}:${isReady}`;
     })
     .join('|');
@@ -169,11 +228,14 @@ function updateBunkerTimersOnly() {
 
   gameState.bunker.forEach((slot, index) => {
     if (!slot) return;
+    const def = ROOM_TYPES[slot.type];
+    if (!def || def.mode === 'passive') return;
+    if (def.mode === 'batch_craft' && (!slot.lastCollect || slot.lastCollect <= 0)) return;
+
     const statusEl = grid.querySelector(`[data-slot-timer="${index}"]`);
     if (!statusEl) return;
-    const elapsed = now - slot.lastCollect;
-    const secLeft = Math.max(0, Math.ceil((PRODUCTION_CYCLE_MS - elapsed) / 1000));
-    statusEl.textContent = `⏳ ${secLeft} сек.`;
+    const remainingMs = getRoomCycleMs(slot) - (now - (slot.lastCollect || 0));
+    statusEl.textContent = `⏳ ${formatRoomDuration(remainingMs)}`;
   });
 }
 
@@ -202,11 +264,12 @@ function renderBunker() {
   const now = Date.now();
   lastBunkerSignature = getBunkerSignature(now);
 
+  // 1. Верхние служебные отсеки (Ворота, Ангар, ЦПУ) — вся карточка кликабельна, без кнопок внутри
   TOP_BUNKER_ROOMS.forEach(room => {
     const cell = document.createElement('div');
     const sceneHtml = getRoomSceneHtml(room.id);
     cell.className = 'bunker-cell built unified-room' + (sceneHtml ? ' has-art' : '');
-    const isDisabled = !room.targetTab;
+    cell.style.cursor = room.targetTab ? 'pointer' : 'default';
 
     const fallbackScene = `
       <div class="room-scene" aria-hidden="true">
@@ -220,16 +283,20 @@ function renderBunker() {
       <button type="button" class="btn-room-settings" title="Информация об отсеке">⚙</button>
       ${sceneHtml ? '' : `<div class="cell-icon">${room.icon}</div>`}
       ${sceneHtml ? '' : `<div class="cell-title">${room.title}</div>`}
-      <button type="button" class="btn-collect" ${isDisabled ? 'disabled' : ''}>${room.btnText}</button>
+      <div class="cell-status">${room.title}</div>
     `;
 
     if (room.targetTab) {
-      cell.querySelector('.btn-collect').addEventListener('click', (e) => {
-        e.stopPropagation();
+      cell.addEventListener('click', () => {
         const navBtn = document.querySelector(`.nav-btn[data-target="${room.targetTab}"]`);
-        if (navBtn) navBtn.click();
+        if (navBtn) {
+          navBtn.click();
+        } else if (room.targetTab === 'tabRaid' && typeof openRaidMapScreen === 'function') {
+          openRaidMapScreen();
+        }
       });
     }
+
     cell.querySelector('.btn-room-settings').addEventListener('click', (e) => {
       e.stopPropagation();
       openTopRoomManageModal(room);
@@ -237,7 +304,7 @@ function renderBunker() {
     grid.appendChild(cell);
   });
 
-
+  // 2. Строительные отсеки бункера (12 слотов)
   gameState.bunker.forEach((slot, index) => {
     const cell = document.createElement('div');
     if (!slot) {
@@ -253,22 +320,41 @@ function renderBunker() {
       cell.addEventListener('click', () => openBuildModal(index));
     } else {
       const room = ROOM_TYPES[slot.type];
-      const elapsed = now - slot.lastCollect;
-      const isReady = elapsed >= PRODUCTION_CYCLE_MS;
+      if (!room) return;
+      const lvl = slot.level || 1;
       const sceneHtml = getRoomSceneHtml(slot.type);
       const fallbackFrameHtml = sceneHtml
         ? ''
         : `<div class="room-scene" aria-hidden="true"><img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt=""></div>`;
-      const lvl = slot.level || 1;
+
+      let isActionable = false; // Можно собрать или запустить (подсвечиваем зелёной рамкой)
+      let statusText = '';
+
+      if (room.mode === 'passive') {
+        statusText = room.powerGen
+          ? `+${Math.floor(room.powerGen * Math.pow(1.75, lvl - 1))} ⚡`
+          : `Склад +${Math.floor(10 * Math.pow(1.75, lvl - 1))}`;
+      } else if (room.mode === 'batch_craft' && (!slot.lastCollect || slot.lastCollect <= 0)) {
+        isActionable = true;
+        statusText = 'Готов к запуску';
+      } else {
+        const cycleMs = getRoomCycleMs(slot);
+        const elapsed = now - (slot.lastCollect || 0);
+        if (elapsed >= cycleMs) {
+          isActionable = true;
+          statusText = 'Готово к сбору!';
+        } else {
+          statusText = `⏳ ${formatRoomDuration(cycleMs - elapsed)}`;
+        }
+      }
 
       cell.className =
         'bunker-cell built unified-room' +
-        (isReady ? ' ready' : '') +
+        (isActionable ? ' ready' : '') +
         (sceneHtml ? ' has-art' : '');
+      cell.style.cursor = 'pointer';
 
-      const footerHtml = isReady
-        ? `<button class="btn-collect">Собрать!</button>`
-        : `<div class="cell-status" data-slot-timer="${index}">⏳ ${Math.ceil((PRODUCTION_CYCLE_MS - elapsed) / 1000)} сек.</div>`;
+      const timerAttr = (!isActionable && room.mode !== 'passive') ? `data-slot-timer="${index}"` : '';
 
       cell.innerHTML = `
         ${sceneHtml || fallbackFrameHtml}
@@ -276,7 +362,7 @@ function renderBunker() {
         <button type="button" class="btn-room-settings" title="Управление отсеком">⚙</button>
         ${sceneHtml ? '' : `<div class="cell-icon">${room.icon}</div>`}
         ${sceneHtml ? '' : `<div class="cell-title">${room.title}</div>`}
-        ${footerHtml}
+        <div class="cell-status" ${timerAttr}>${statusText}</div>
       `;
 
       cell.querySelector('.btn-room-settings').addEventListener('click', (e) => {
@@ -284,25 +370,27 @@ function renderBunker() {
         openRoomManageModal(index);
       });
 
-      if (isReady) {
-        cell.querySelector('.btn-collect').addEventListener('click', (e) => {
-          e.stopPropagation();
+      cell.addEventListener('click', () => {
+        if (isActionable) {
           collectRoom(index);
-        });
-      }
+        } else {
+          openRoomManageModal(index);
+        }
+      });
     }
     grid.appendChild(cell);
   });
-    if (typeof renderBunkerMiniTank === 'function') {
+
+  if (typeof renderBunkerMiniTank === 'function') {
     renderBunkerMiniTank();
   }
-s
 }
+
 
 function openBuildModal(slotIndex) {
   selectedSlotIndex = slotIndex;
   const list = document.getElementById('buildOptionsList');
-    const headerTitle = document.querySelector('#buildModal .modal-header h3, #buildModal .modal-header h4');
+  const headerTitle = document.querySelector('#buildModal .modal-header h3, #buildModal .modal-header h4');
   if (headerTitle) {
     headerTitle.textContent = 'Постройка отсека';
   }
@@ -313,13 +401,11 @@ function openBuildModal(slotIndex) {
                     (typeof getPowerUsed === 'function' ? getPowerUsed() : 0);
 
   Object.entries(ROOM_TYPES).forEach(([key, room]) => {
-    const locked = gameState.level < room.reqLevel;
-    const canAfford = gameState.resources.credits >= room.cost;
+    const canAfford = gameState.resources.credits >= room.buildCost;
     const noPower = (room.powerCost || 0) > freePower;
 
-    let btnText = `${room.cost} 💰`;
-    if (locked) btnText = `🔒 ${room.reqLevel} ур.`;
-    else if (noPower) btnText = `Нет ⚡ (${room.powerCost})`;
+    let btnText = `${room.buildCost} 💰`;
+    if (noPower) btnText = `Нет ⚡ (${room.powerCost})`;
 
     let powerText = '';
     if (room.powerGen) {
@@ -335,7 +421,7 @@ function openBuildModal(slotIndex) {
         <h4>${room.icon} ${room.title}</h4>
         <p>${powerText}${room.desc}</p>
       </div>
-      <button class="btn-buy" ${locked || !canAfford || noPower ? 'disabled' : ''}>
+      <button type="button" class="btn-buy" ${!canAfford || noPower ? 'disabled' : ''}>
         ${btnText}
       </button>
     `;
@@ -350,71 +436,228 @@ function openBuildModal(slotIndex) {
 function buildRoom(roomKey) {
   const room = ROOM_TYPES[roomKey];
   if (!room || selectedSlotIndex === null) return;
-  if (gameState.level < room.reqLevel || gameState.resources.credits < room.cost) return;
+  if (gameState.resources.credits < room.buildCost) return;
 
   const freePower = (typeof getPowerCapacity === 'function' ? getPowerCapacity() : 5) -
                     (typeof getPowerUsed === 'function' ? getPowerUsed() : 0);
   if ((room.powerCost || 0) > freePower) return;
 
-  addResource('credits', -room.cost);
+  addResource('credits', -room.buildCost);
   gameState.bunker[selectedSlotIndex] = {
     type: roomKey,
     level: 1,
-    lastCollect: Date.now()
+    lastCollect: room.mode === 'auto_timer' ? Date.now() : 0
   };
 
   saveGame();
   document.getElementById('buildModal').classList.add('hidden');
   renderBunker();
+  if (typeof renderStorage === 'function') renderStorage();
+}
+function startBatchRoomCycle(slotIndex) {
+  const slot = gameState.bunker[slotIndex];
+  if (!slot) return;
+  const lvl = slot.level || 1;
+
+  if (slot.type === 'enricher') {
+    const reqQty = lvl;
+    const tier1Keys = ['ferrous', 'nonferrous', 'oil'];
+    const labels = { ferrous: 'Чермет', nonferrous: 'Цветмет', oil: 'Нефть' };
+
+    const available = tier1Keys.filter(k => (Number(gameState.items?.[k]) || 0) >= reqQty);
+    if (available.length === 0) {
+      showGameAlert('⚗️', 'Нехватка сырья', `Для запуска Обогатителя (Ур. ${lvl}) нужно <b>${reqQty} ед.</b> любого ресурса 1-го уровня (Чермет, Цветмет или Нефть).`);
+      return;
+    }
+
+    const modal = document.getElementById('buildModal');
+    const list = document.getElementById('buildOptionsList');
+    if (!modal || !list) return;
+    const hTitle = modal.querySelector('.modal-header h3, .modal-header h4');
+    if (hTitle) hTitle.textContent = `Загрузка Обогатителя (${reqQty} ед.)`;
+
+    const luck = Math.max(1, Number(gameState.skills?.luck) || 1);
+    const tier3Pct = Math.round(Math.min(0.75, 0.12 + (lvl - 1) * 0.04 + (luck - 1) * 0.005) * 100);
+
+    list.innerHTML = `<p style="font-size:12px; color:#aaa; margin-bottom:8px;">Шанс редкого выхода 3-го ур.: <b style="color:#e879f9;">${tier3Pct}%</b> • Время: <b>${formatRoomDuration(getRoomCycleMs(slot))}</b></p>`;
+
+    available.forEach(key => {
+      const row = document.createElement('div');
+      row.className = 'build-option';
+      row.innerHTML = `
+        <div class="build-info">
+          <h4>${labels[key]} (на складе: ${gameState.items[key]})</h4>
+          <p>Загрузить ${reqQty} ед. на переработку</p>
+        </div>
+        <button type="button" class="btn-buy">Загрузить</button>
+      `;
+      row.querySelector('button').addEventListener('click', () => {
+        addItem(key, -reqQty);
+        slot.lastCollect = Date.now();
+        modal.classList.add('hidden');
+        saveGame();
+        renderBunker();
+      });
+      list.appendChild(row);
+    });
+    modal.classList.remove('hidden');
+    return;
+  }
+
+
+  if (slot.type === 'y_collider') {
+    const reqKeys = ['polymers', 'microchip', 'rareEarth'];
+    const hasAll = reqKeys.every(k => (Number(gameState.items?.[k]) || 0) >= 1);
+    if (!hasAll) {
+      showGameAlert('☢️', 'Нехватка компонентов', 'Для запуска Y-коллайдера требуется по <b>1 ед.</b> Полимеров, Микросхем и Редкозёмов.');
+      return;
+    }
+    reqKeys.forEach(k => addItem(k, -1));
+    slot.lastCollect = Date.now();
+    saveGame();
+    renderBunker();
+  }
+}
+function showFloatingRoomPopup(slotIndex, htmlText, color = '#8ac926') {
+  const grid = document.getElementById('bunkerGrid');
+  if (!grid) return;
+
+  // Верхние 3 карточки — служебные отсеки, строительные слоты идут со смещением TOP_BUNKER_ROOMS.length
+  const domIdx = (typeof TOP_BUNKER_ROOMS !== 'undefined' ? TOP_BUNKER_ROOMS.length : 3) + slotIndex;
+  const targetCell = grid.children[domIdx];
+  if (!targetCell) return;
+
+  const rect = targetCell.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.innerHTML = htmlText;
+  el.style.cssText = `
+    position: fixed;
+    left: ${rect.left + rect.width / 2}px;
+    top: ${rect.top + rect.height * 0.45}px;
+    transform: translate(-50%, -50%);
+    color: ${color};
+    font-weight: 800;
+    font-size: 14px;
+    text-align: center;
+    white-space: nowrap;
+    line-height: 1.25;
+    text-shadow: 0 2px 4px #000, 0 0 8px rgba(0, 0, 0, 0.9);
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.9s ease-out, opacity 0.9s ease-out;
+  `;
+  document.body.appendChild(el);
+
+  requestAnimationFrame(() => {
+    el.style.transform = 'translate(-50%, -62px) scale(1.12)';
+    el.style.opacity = '0';
+  });
+
+  setTimeout(() => el.remove(), 950);
 }
 
-function collectRoom(index) {
+function collectRoom(index, silent = false) {
   const slot = gameState.bunker[index];
-  if (!slot) return;
+  if (!slot) return false;
+
+  const def = ROOM_TYPES[slot.type];
+  if (!def || def.mode === 'passive') return false;
+
+  if (def.mode === 'batch_craft' && (!slot.lastCollect || slot.lastCollect <= 0)) {
+    if (!silent) startBatchRoomCycle(index);
+    return false;
+  }
 
   const now = Date.now();
-  if (now - slot.lastCollect < PRODUCTION_CYCLE_MS) return;
-
-  const room = ROOM_TYPES[slot.type];
-  const r = room.reward;
+  const cycleMs = getRoomCycleMs(slot);
+  if (now - (slot.lastCollect || 0) < cycleMs) return false;
 
   const lvl = slot.level || 1;
-  const mult = Math.pow(1.75, lvl - 1);
+  const effMult = Math.pow(1.75, lvl - 1);
 
-  if (r.credits) addResource('credits', Math.floor(r.credits * mult));
-  if (r.fuel) addResource('fuel', Math.floor(r.fuel * mult));
-  if (r.xp) addXp(Math.floor(r.xp * mult));
+  if (slot.type === 'server_room') {
+    const creditsGain = Math.floor(def.baseCredits * effMult);
+    const xpGain = Math.floor(def.baseXp * effMult);
+    slot.lastCollect = now;
+    addResource('credits', creditsGain);
+    addXp(xpGain);
+    showFloatingRoomPopup(index, `+${creditsGain} 💰<br><span style="font-size:12px; color:#8ac926;">+${xpGain} 🎖</span>`, '#ffca3a');
+  } else if (slot.type === 'oil_rig') {
+    const fuelGain = Math.floor(def.baseFuel * effMult);
+    const xpGain = Math.floor(def.baseXp * effMult);
+    slot.lastCollect = now;
+    addResource('fuel', fuelGain);
+    addXp(xpGain);
+    showFloatingRoomPopup(index, `+${fuelGain} ⛽<br><span style="font-size:12px; color:#8ac926;">+${xpGain} 🎖</span>`, '#ff924c');
+  } else if (slot.type === 'canteen') {
+    if (!gameState.rations) gameState.rations = { rusk: 0, ration: 0, potato: 0, choco: 0 };
 
-  if (r.itemDrop && typeof addItem === 'function') {
-    if (Math.random() < 0.5) {
-      addItem(r.itemDrop, 1);
+    const rareBoost = 1 + (lvl - 1) * 0.25;
+    const rationWeights = [
+      { key: 'rusk',   weight: Math.max(15, 45 - (lvl - 1) * 3) },
+      { key: 'potato', weight: 30 },
+      { key: 'ration', weight: 15 * rareBoost },
+      { key: 'choco',  weight: 10 * rareBoost }
+    ];
+
+    const totalW = rationWeights.reduce((sum, item) => sum + item.weight, 0);
+    let roll = Math.random() * totalW;
+    let picked = 'rusk';
+    for (let i = 0; i < rationWeights.length; i++) {
+      roll -= rationWeights[i].weight;
+      if (roll <= 0) {
+        picked = rationWeights[i].key;
+        break;
+      }
     }
+
+    gameState.rations[picked] = (Number(gameState.rations[picked]) || 0) + 1;
+    slot.lastCollect = now;
+    saveGame();
+    if (typeof renderStorage === 'function') renderStorage();
+    const rMeta = BATTLE_RATIONS_META[picked];
+    showFloatingRoomPopup(index, `${rMeta.icon} +1 ${rMeta.title}`, '#8ac926');
+  } else if (slot.type === 'enricher') {
+    const luck = Math.max(1, Number(gameState.skills?.luck) || 1);
+    const tier3Chance = Math.min(0.75, 0.12 + (lvl - 1) * 0.04 + (luck - 1) * 0.005);
+    const isTier3 = Math.random() < tier3Chance;
+
+
+    const pool = isTier3 ? ['polymers', 'microchip', 'rareEarth'] : ['zip', 'ecb', 'pol'];
+    const names = {
+      zip: 'ЗИП', ecb: 'ЭКБ', pol: 'ГСМ',
+      polymers: 'Полимеры', microchip: 'Микросхемы', rareEarth: 'Редкозёмы'
+    };
+    const resKey = pool[Math.floor(Math.random() * pool.length)];
+    const qty = Math.max(1, Math.floor(1 + (lvl - 1) * 0.5));
+
+    const added = addItem(resKey, qty);
+    if (!added) {
+      if (!silent) showGameAlert('📦', 'Склад переполнен', 'Освободите место на складе, чтобы забрать обогащённый материал!');
+      return false;
+    }
+    slot.lastCollect = 0;
+    saveGame();
+    showFloatingRoomPopup(
+      index,
+      `⚗️ +${qty} ${names[resKey]}`,
+      isTier3 ? '#e879f9' : '#3b82f6'
+    );
+  } else if (slot.type === 'y_collider') {
+    slot.lastCollect = 0;
+    addResource('isotope', 1);
+    addXp(500);
+    showFloatingRoomPopup(index, `+1 ☢️ Y-изотоп<br><span style="font-size:12px; color:#8ac926;">+500 🎖</span>`, '#ef4444');
   }
 
-  if (r.skill && gameState.skills[r.skill] !== undefined) {
-    const luckChance = 0.25 + (gameState.skills.luck - 1) * 0.05;
-    if (Math.random() < luckChance) {
-      gameState.skills[r.skill] += 1;
-      alert(`Навык повышен! Теперь у вас +1 к характеристике.`);
-    }
-  }
-
-  slot.lastCollect = now;
-  saveGame();
   renderBunker();
+  return true;
 }
 
 function collectAllRooms() {
-  let collectedAny = false;
   gameState.bunker.forEach((slot, idx) => {
-    if (slot && (Date.now() - slot.lastCollect >= PRODUCTION_CYCLE_MS)) {
-      collectRoom(idx);
-      collectedAny = true;
-    }
+    if (slot) collectRoom(idx, true);
   });
-  if (!collectedAny) {
-    alert('Пока нет готовых ресурсов для сбора.');
-  }
 }
 
 async function demolishRoom(index) {
@@ -431,7 +674,7 @@ async function demolishRoom(index) {
     const powerLoss = Math.floor(room.powerGen * mult);
     const powerAfter = getPowerCapacity() - powerLoss;
     if (getPowerUsed() > powerAfter) {
-      alert(`Нельзя снести «${room.title}»! Оставшимся модулям не хватит электроэнергии (${getPowerUsed()}/${powerAfter} ⚡).`);
+      showGameAlert('⚡', 'Нехватка энергии', `Нельзя снести «${room.title}»! Оставшимся модулям не хватит электроэнергии (${getPowerUsed()}/${powerAfter} ⚡).`);
       return;
     }
   }
@@ -440,13 +683,12 @@ async function demolishRoom(index) {
     const storageLoss = Math.floor(10 * mult);
     const storageAfter = getStorageCapacity() - storageLoss;
     if (getStorageUsed() > storageAfter) {
-      alert(`Нельзя снести «${room.title}»! На складе слишком много предметов (${getStorageUsed()}/${storageAfter}).`);
+      showGameAlert('📦', 'Склад заполнен', `Нельзя снести «${room.title}»! На складе слишком много предметов (${getStorageUsed()}/${storageAfter}).`);
       return;
     }
   }
 
-  // Возвращаем 50% от базовой стоимости (или с учетом вложенных улучшений)
-  const totalSpent = room.cost * (Math.pow(2, lvl) - 1);
+  const totalSpent = room.buildCost * (Math.pow(2, lvl) - 1);
   const refund = Math.floor(totalSpent * 0.5);
 
   const agreed = await showGameConfirm(
@@ -456,7 +698,6 @@ async function demolishRoom(index) {
     'Снести'
   );
   if (!agreed) return;
-
 
   gameState.bunker[index] = null;
   addResource('credits', refund);
@@ -472,14 +713,31 @@ async function upgradeRoom(index) {
   if (!room) return;
 
   const currentLvl = slot.level || 1;
-  const upgradeCost = room.cost * Math.pow(2, currentLvl);
+  const upgradeCost = getRoomUpgradeCost(slot);
 
   if (gameState.resources.credits < upgradeCost) {
-    alert(`Недостаточно кредитов для улучшения! Нужно: ${upgradeCost} 💰`);
+    showGameAlert('💰', 'Недостаточно кредитов', `Для улучшения нужно ${upgradeCost} 💰.`);
     return;
   }
 
-  const agreed = await showGameConfirm('⬆️', 'Улучшение отсека', `Улучшить «${room.title}» до ${currentLvl + 1} ур. за <b>${upgradeCost} 💰</b>?<br>Эффективность вырастет на +75%!`, 'Улучшить');
+  if (room.powerCost && typeof getRoomPowerCost === 'function') {
+    const curPower = getRoomPowerCost(slot);
+    const nextPower = getRoomPowerCost({ type: slot.type, level: currentLvl + 1 });
+    const extraPower = nextPower - curPower;
+    const freePower = (typeof getPowerCapacity === 'function' ? getPowerCapacity() : 5) -
+                      (typeof getPowerUsed === 'function' ? getPowerUsed() : 0);
+    if (extraPower > freePower) {
+      showGameAlert('⚡', 'Нехватка энергии', `После улучшения отсек потребует ещё <b>+${extraPower} ⚡</b> энергии (свободно: ${freePower} ⚡).`);
+      return;
+    }
+  }
+
+  const agreed = await showGameConfirm(
+    '⬆️',
+    'Улучшение отсека',
+    `Улучшить «${room.title}» до ${currentLvl + 1} ур. за <b>${upgradeCost} 💰</b>?`,
+    'Улучшить'
+  );
   if (!agreed) return;
 
   addResource('credits', -upgradeCost);
@@ -489,6 +747,7 @@ async function upgradeRoom(index) {
   renderBunker();
   if (typeof renderStorage === 'function') renderStorage();
 }
+
 function openTopRoomManageModal(topRoom) {
   const modal = document.getElementById('buildModal');
   const list = document.getElementById('buildOptionsList');
@@ -500,9 +759,9 @@ function openTopRoomManageModal(topRoom) {
   }
 
   const descriptions = {
-    gate: 'Выход на поверхность и отправка отряда в экспедиции. Боевые вылазки появятся в следующих обновлениях.',
-    top_hangar: 'Технический ангар для обслуживания и подготовки техники. Улучшение временно недоступно.',
-    cpu: 'Центральный процессорный узел управления системами бункера. Улучшение временно недоступно.'
+    gate: 'Выход на поверхность и отправка танка в боевые вылазки.',
+    top_hangar: 'Технический ангар для сборки и обслуживания танка.',
+    cpu: 'Центральный процессорный узел управления системами и способностями.'
   };
 
   const actionBtnHtml =
@@ -522,6 +781,7 @@ function openTopRoomManageModal(topRoom) {
 
   modal.classList.remove('hidden');
 }
+
 function openRoomManageModal(index) {
   const slot = gameState.bunker[index];
   if (!slot) return;
@@ -540,30 +800,36 @@ function openRoomManageModal(index) {
 
   const lvl = slot.level || 1;
   const mult = Math.pow(1.75, lvl - 1);
-  const upgCost = room.cost * Math.pow(2, lvl);
+  const upgCost = getRoomUpgradeCost(slot);
   const canUpgrade = gameState.resources.credits >= upgCost;
 
-  const totalSpent = room.cost * (Math.pow(2, lvl) - 1);
+  const totalSpent = room.buildCost * (Math.pow(2, lvl) - 1);
   const refund = Math.floor(totalSpent * 0.5);
 
   const statsLines = Array.of();
   if (room.powerGen) {
     statsLines.push(`⚡ Выработка энергии: +${Math.floor(room.powerGen * mult)}`);
   }
-  if (room.powerCost) {
-    statsLines.push(`⚡ Потребление энергии: ${room.powerCost}`);
+  if (room.powerCost && typeof getRoomPowerCost === 'function') {
+    statsLines.push(`⚡ Потребление энергии: ${getRoomPowerCost(slot)}`);
   }
-  if (room.reward?.credits) {
-    statsLines.push(`💰 Доход за цикл: +${Math.floor(room.reward.credits * mult)}`);
+  if (room.baseCredits) {
+    statsLines.push(`💰 Доход за цикл: +${Math.floor(room.baseCredits * mult)}`);
   }
-  if (room.reward?.fuel) {
-    statsLines.push(`⛽ Топливо за цикл: +${Math.floor(room.reward.fuel * mult)}`);
+  if (room.baseFuel) {
+    statsLines.push(`⛽ Топливо за цикл: +${Math.floor(room.baseFuel * mult)}`);
   }
-  if (room.reward?.xp) {
-    statsLines.push(`🎖 Опыт за цикл: +${Math.floor(room.reward.xp * mult)}`);
+  if (room.baseXp) {
+    statsLines.push(`🎖 Опыт за цикл: +${Math.floor(room.baseXp * mult)}`);
   }
   if (slot.type === 'storage') {
     statsLines.push(`📦 Вместимость склада: +${Math.floor(10 * mult)}`);
+  }
+  if (slot.type === 'enricher') {
+    statsLines.push(`⚗️ Сырьё за запуск: ${lvl} ед. (1-го ур.)`);
+  }
+  if (room.baseIntervalSec) {
+    statsLines.push(`⏱ Длительность цикла: ${formatRoomDuration(getRoomCycleMs(slot))}`);
   }
 
   list.innerHTML = `

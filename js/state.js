@@ -34,10 +34,10 @@ const defaultState = {
     4: 0,
     5: 0
   },
-    docs: {
-    techDoc: 0,
-    leninVol: 0
+  docs: {
+    techDoc: 0
   },
+
   tank: {
     chassis: null, hull: null, turret: null, gun: null,
     engine: null, battery: null, brainCase: null,
@@ -46,6 +46,13 @@ const defaultState = {
     subTurretGuns: {}, // { [uid_малой_башни]: uid_пушки }
     internal: []
   },
+    rations: {
+    rusk: 0,    // Сухарь (+25% ОЗ)
+    ration: 0,  // Сухпай (+50% ОЗ)
+    potato: 0,  // Картошка (ход 5с -> 6с)
+    choco: 0    // Шоколадка «Феликсовна» (ход 5с -> 7с)
+  },
+
   perks: {},
   unlockedBlueprints: Array.of('bp_chassis_t34obr41k'),
   craftedItems: [],                    // Собранные орудия и модули на складе
@@ -148,6 +155,7 @@ function applyParsedSave(parsed) {
     items: { ...defaultState.items, ...(parsed.items || {}) },
     crates: { ...defaultState.crates, ...(parsed.crates || {}) },
     docs: { ...defaultState.docs, ...(parsed.docs || {}) },
+    rations: { ...defaultState.rations, ...(parsed.rations || {}) },
     tank: {
       ...JSON.parse(JSON.stringify(defaultState.tank)),
       ...(parsed.tank || {}),
@@ -387,19 +395,27 @@ function getStorageCapacity() {
 }
 
 // Сколько электроэнергии сейчас потребляют все построенные модули
+function getRoomPowerCost(slot) {
+  if (!slot || typeof ROOM_TYPES === 'undefined' || !ROOM_TYPES[slot.type]) return 0;
+  const def = ROOM_TYPES[slot.type];
+  if (!def.powerCost) return 0;
+  const lvl = slot.level || 1;
+  if (def.powerScale === 'linear_15') {
+    return Math.ceil(def.powerCost * (1 + (lvl - 1) * 0.15));
+  }
+  return Math.floor(def.powerCost * Math.pow(1.75, lvl - 1));
+}
+
 function getPowerUsed() {
   let used = 0;
-  if (Array.isArray(gameState.bunker) && typeof ROOM_TYPES !== 'undefined') {
+  if (Array.isArray(gameState.bunker)) {
     gameState.bunker.forEach(slot => {
-      if (slot && ROOM_TYPES[slot.type] && ROOM_TYPES[slot.type].powerCost) {
-        used += ROOM_TYPES[slot.type].powerCost;
-      }
+      used += getRoomPowerCost(slot);
     });
   }
   return used;
 }
 
-// Общая выработка электроэнергии (база 5 + powerGen * 1.75^(ур-1))
 function getPowerCapacity() {
   let maxPower = 5;
   if (Array.isArray(gameState.bunker) && typeof ROOM_TYPES !== 'undefined') {

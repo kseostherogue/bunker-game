@@ -178,10 +178,11 @@ const LETTER_CODE = 109;
 
 function getLetterSpawnChance() {
   const moves = Math.max(0, Number(gameState.mergeMoves) || 0);
-  if (moves >= 1000) return 0.02;
-  if (moves >= 100) return 0.01;
+  if (moves >= 500) return 0.02;
+  if (moves >= 50) return 0.01;
   return 0;
 }
+
 
 function getWeightSpawnChance() {
   const count = Math.max(0, Number(gameState.shuffleCount) || 0);
@@ -716,14 +717,14 @@ function openMergeEnvelope(r, c) {
   }
 
 
-  // 4. Редкий приз: Тех. документация (10) или Томик Ленина
+  // 4. Редкий приз: Тех. документация (10)
   playCustomCellFx(r, c, 'sparks', 3.4);
-  const prizeCode = Math.random() < 0.35 ? LENIN_VOL_CODE : 10;
-  setCell(r, c, prizeCode);
+  setCell(r, c, 10);
   lastMergedCell = { r, c };
   selectedMergeCell = null;
   saveMergeBoardLocal();
   updateChangedCells();
+
 }
 function showComboPopup(r, c, multiplier, xpGained) {
   const grid = document.getElementById('mergeGrid');
@@ -811,14 +812,10 @@ function runCascadeStep(comboMultiplier, originCol) {
       vkBridge.send('VKWebAppTapticImpactOccurred', { style: 'medium' }).catch(() => {});
     }
 
-    const resultCode =
-      newLevel === 10 && Math.random() < LENIN_VOL_CHANCE
-        ? LENIN_VOL_CODE
-        : newLevel;
-
     // Записываем итоговый документ вниз стопки, а все верхние одинаковые клетки очищаем
-    setCell(group.dstR, group.col, resultCode);
+    setCell(group.dstR, group.col, newLevel);
     group.clearRows.forEach(rIdx => setCell(rIdx, group.col, 0));
+
 
     applyGravityAndRefill(group.dstR, group.col);
 
@@ -898,7 +895,7 @@ function handleMergeClick(r, c) {
     return;
   }
   if (lvl === LENIN_VOL_CODE) {
-    collectSpecialDocToStorage(r, c, 'leninVol');
+    collectSpecialDocToStorage(r, c, 'techDoc')
     return;
   }
   const crateTier = getCrateTierByCode(lvl);
@@ -946,12 +943,10 @@ function handleMergeClick(r, c) {
         const vibStyle = newLevel >= 8 ? 'medium' : 'light';
         vkBridge.send('VKWebAppTapticImpactOccurred', { style: vibStyle }).catch(() => {});
       }
-      const resultCode =
-        newLevel === 10 && Math.random() < LENIN_VOL_CHANCE
-          ? LENIN_VOL_CODE
-          : newLevel;
-      setCell(r, c, resultCode);
+      setCell(r, c, newLevel);
+      setCell(r, c, newLevel);
       setCell(srcR, srcC, 0);
+
       selectedMergeCell = null;
       applyGravityAndRefill(r, c);
       gameState.mergeMoves = (Number(gameState.mergeMoves) || 0) + 1;

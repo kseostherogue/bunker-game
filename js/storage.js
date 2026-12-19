@@ -8,28 +8,6 @@ const ITEMS_DB = [
   { id: 'microchip', title: 'Микросхемы', icon: '💻', desc: 'Логические платы и контроллеры для систем.' },
   { id: 'polymers', title: 'Полимеры', icon: '🧪', desc: 'Синтетические материалы, изоляция и уплотнители.' },
   { id: 'rareEarth', title: 'Редкоземы', icon: '💎', desc: 'Редкоземельные элементы для высокотехнологичных узлов.' },
-    {
-    id: 'condensed_milk',
-    title: 'Сгущёнка',
-    icon: '🥫',
-    desc: 'Восстанавливает 60 ОЗ танка/экипажа в бою.',
-    healHp: 60
-  },
-  {
-    id: 'choco_felixovna',
-    title: 'Шоколадка «Феликсовна»',
-    icon: '🍫',
-    desc: 'Бодрит экипаж в бою. Восстанавливает 120 ОЗ.',
-    healHp: 120
-  },
-  {
-    id: 'raw_potato',
-    title: 'Картошка',
-    icon: '🥔',
-    desc: 'Лучший продукт для танкового мозга. Восстанавливает +2.0 с (40% ОД) в бою.',
-    restoreSec: 2.0
-  }
-
 ];
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -89,7 +67,103 @@ function openTechDocFromStorage() {
     return;
   }
 
-  // 2. Собираем неизученные чертежи с учётом порога цены для уровня игрока
+  if (!gameState.skills) {
+    gameState.skills = { intelligence: 1, charisma: 1, luck: 1 };
+  }
+
+  // 2. Фиксированные 15% на редкие находки (ровно по 5% каждая, без модификаторов)
+  const specialRoll = Math.random();
+
+  // --- 5%: Томик Ленина (+1 Интеллект и цитата) ---
+  if (specialRoll < 0.05) {
+    const quote = LENIN_QUOTES[Math.floor(Math.random() * LENIN_QUOTES.length)];
+    gameState.skills.intelligence = (Number(gameState.skills.intelligence) || 1) + 1;
+    saveGame();
+    renderStorage();
+    showStorageModal(
+      '📚',
+      'Выпал томик!',
+      `Между чертежами обнаружился том трудов Ленина:\n«${quote}»\n\n🧠 Интеллект +1.`
+    );
+    return;
+  }
+
+  // --- 5%: Холст (новая раскраска с миниатюрой и +1 Реакция) ---
+  if (specialRoll < 0.10) {
+    gameState.skills.charisma = (Number(gameState.skills.charisma) || 1) + 1;
+
+    const lockedPics = (typeof DRAWINGS_DB !== 'undefined')
+      ? Object.entries(DRAWINGS_DB).filter(([id]) => !gameState.unlockedPictures.includes(id))
+      : [];
+
+    if (lockedPics.length > 0) {
+      const [picId, pic] = lockedPics[Math.floor(Math.random() * lockedPics.length)];
+      gameState.unlockedPictures.push(picId);
+      saveGame();
+      renderStorage();
+      if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
+      if (typeof renderShop === 'function') renderShop();
+
+      const thumbHtml = pic.img
+        ? `<div style="margin: 0 auto 8px; max-width: 140px; border: 2px solid #8c6d3f; border-radius: 6px; overflow: hidden; background: #141519;"><img src="${pic.img}" alt="${pic.title}" style="width: 100%; height: auto; display: block; image-rendering: pixelated;"></div>`
+        : '';
+
+      showStorageModal(
+        '🎨',
+        'Выпал «Холст»!',
+        `${thumbHtml}Открыт эскиз для мастерской: <b>${pic.title}</b>!\n\n⚡ Реакция +1.`
+      );
+    } else {
+      addResource('credits', 250);
+      saveGame();
+      renderStorage();
+      showStorageModal(
+        '🎨',
+        'Выпал «Холст»!',
+        `Все раскраски уже изучены, поэтому за дубликат начислено +250 💰 кредитов.\n\n⚡ Реакция +1.`
+      );
+    }
+    return;
+  }
+
+  // --- 5%: Плакат (карточка коллекции с миниатюрой и +1 Удача) ---
+  if (specialRoll < 0.15) {
+    gameState.skills.luck = (Number(gameState.skills.luck) || 1) + 1;
+
+    const lockedCards = (typeof CARDS_DB !== 'undefined')
+      ? CARDS_DB.filter(card => !gameState.collection.includes(card.id))
+      : [];
+
+    if (lockedCards.length > 0) {
+      const card = lockedCards[Math.floor(Math.random() * lockedCards.length)];
+      gameState.collection.push(card.id);
+      saveGame();
+      renderStorage();
+      if (typeof renderCollection === 'function') renderCollection();
+
+      const thumbHtml = card.img
+        ? `<div style="margin: 0 auto 8px; max-width: 140px; border: 2px solid #8c6d3f; border-radius: 6px; overflow: hidden; background: #141519;"><img src="${card.img}" alt="${card.title}" style="width: 100%; height: auto; display: block; image-rendering: pixelated;"></div>`
+        : '';
+
+      showStorageModal(
+        '🖼️',
+        'Выпал «Плакат»!',
+        `${thumbHtml}В коллекцию добавлен экземпляр: <b>${card.title}</b>!\n\n🍀 Удача +1.`
+      );
+    } else {
+      addResource('credits', 250);
+      saveGame();
+      renderStorage();
+      showStorageModal(
+        '🖼️',
+        'Выпал «Плакат»!',
+        `Вся коллекция уже собрана, поэтому за дубликат начислено +250 💰 кредитов.\n\n🍀 Удача +1.`
+      );
+    }
+    return;
+  }
+
+  // 3. Остальные 85%: поиск чертежа с учётом порога цены для уровня игрока
   const maxPrice = getMaxBlueprintPriceForLevel(gameState.level);
   const allUnlearnedBps = Array.of();
   const levelTierBps = Array.of();
@@ -102,7 +176,6 @@ function openTechDocFromStorage() {
           : bp.id;
         const bpPrice = Number(bp.price) || 0;
         const entry = {
-          type: 'blueprint',
           id: bp.id,
           title: `Чертеж: ${modTitle}`
         };
@@ -114,7 +187,6 @@ function openTechDocFromStorage() {
     });
   }
 
-  // Если все чертежи уже открыты — даём дубликат с опытом и кредитами
   if (allUnlearnedBps.length === 0) {
     addXp(1000);
     addResource('credits', 500);
@@ -128,110 +200,18 @@ function openTechDocFromStorage() {
     return;
   }
 
-  // Если есть чертежи подходящего ценового порога — 85% шанс выбрать из них, 15% из более дорогих
-  const chosenBps = (levelTierBps.length > 0 && Math.random() < 0.85)
+  const chosenPool = (levelTierBps.length > 0 && Math.random() < 0.85)
     ? levelTierBps
     : allUnlearnedBps;
+  const pickedBp = chosenPool[Math.floor(Math.random() * chosenPool.length)];
 
-  const weightedPool = chosenBps.map(item => ({ ...item, weight: 3 }));
-
-  // 3. Добавляем случайную цитату из «Томика» (+1 Интеллект)
-  weightedPool.push({
-    type: 'quote',
-    title: 'Том трудов Ленина',
-    weight: 1
-  });
-
-  // 4. Добавляем неизученные раскраски (+1 Скорость)
-  if (typeof DRAWINGS_DB !== 'undefined') {
-    Object.entries(DRAWINGS_DB).forEach(([id, pic]) => {
-      if (!gameState.unlockedPictures.includes(id)) {
-        weightedPool.push({
-          type: 'picture',
-          id: id,
-          title: `Раскраска: ${pic.title}`,
-          weight: 1
-        });
-      }
-    });
-  }
-
-  // 5. Добавляем неизученные карточки коллекции (+1 Удача)
-  if (typeof CARDS_DB !== 'undefined') {
-    CARDS_DB.forEach(card => {
-      if (!gameState.collection.includes(card.id)) {
-        weightedPool.push({
-          type: 'card',
-          id: card.id,
-          title: `Карточка: ${card.title}`,
-          weight: 1
-        });
-      }
-    });
-  }
-
-  const totalWeight = weightedPool.reduce((sum, item) => sum + item.weight, 0);
-  let roll = Math.random() * totalWeight;
-  let prize = weightedPool[0];
-  for (let i = 0; i < weightedPool.length; i++) {
-    roll -= weightedPool[i].weight;
-    if (roll <= 0) {
-      prize = weightedPool[i];
-      break;
-    }
-  }
-
-  if (!gameState.skills) {
-    gameState.skills = { intelligence: 1, charisma: 1, luck: 1 };
-  }
-
-  let rewardText = `Получена награда:\n${prize.title}`;
-
-  if (prize.type === 'blueprint') {
-    gameState.unlockedBlueprints.push(prize.id);
-  } else if (prize.type === 'quote') {
-    const quote = LENIN_QUOTES[Math.floor(Math.random() * LENIN_QUOTES.length)];
-    gameState.skills.intelligence = (Number(gameState.skills.intelligence) || 0) + 1;
-    rewardText = `Найден том с цитатой:\n«${quote}»\n\n🧠 Интеллект +1.`;
-  } else if (prize.type === 'picture') {
-    gameState.unlockedPictures.push(prize.id);
-    gameState.skills.charisma = (Number(gameState.skills.charisma) || 0) + 1;
-    rewardText = `Получена награда:\n${prize.title}\n\n⚡ Скорость +1.`;
-  } else if (prize.type === 'card') {
-    gameState.collection.push(prize.id);
-    gameState.skills.luck = (Number(gameState.skills.luck) || 0) + 1;
-    rewardText = `Получена награда:\n${prize.title}\n\n🍀 Удача +1.`;
-  }
-
+  gameState.unlockedBlueprints.push(pickedBp.id);
   saveGame();
   renderStorage();
-  if (typeof renderCollection === 'function') renderCollection();
-  if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
-  if (typeof renderShop === 'function') renderShop();
+  if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
 
-  showStorageModal('📕', 'Тех. документация изучена', rewardText);
+  showStorageModal('📐', 'Расшифрован чертёж!', `Получена награда:\n<b>${pickedBp.title}</b>`);
 }
-
-function openLeninVolumeFromStorage() {
-  if (!gameState.docs || (Number(gameState.docs.leninVol) || 0) <= 0) return;
-  gameState.docs.leninVol = Number(gameState.docs.leninVol) - 1;
-
-  if (!gameState.skills) {
-    gameState.skills = { intelligence: 1, charisma: 1, luck: 1 };
-  }
-
-  gameState.skills.intelligence = (Number(gameState.skills.intelligence) || 0) + 1;
-  const quote = LENIN_QUOTES[Math.floor(Math.random() * LENIN_QUOTES.length)];
-  saveGame();
-  renderStorage();
-
-  showStorageModal(
-    '📚',
-    'Том трудов Ленина',
-    `«${quote}»\n\n🧠 Интеллект +1.`
-  );
-}
-
 
 function getItemTitleById(itemId) {
   const found = ITEMS_DB.find(item => item.id === itemId);
@@ -331,6 +311,7 @@ function renderStorage() {
     countEl.textContent = `${used}/${cap}`;
     countEl.style.color = used > cap ? '#ff595e' : '';
   }
+  
   grid.innerHTML = '';
     const crates = gameState.crates || {};
   for (let tier = 1; tier <= 5; tier++) {
@@ -365,15 +346,34 @@ function renderStorage() {
       title: 'Тех. документация',
       desc: `Шанс провала: ${Math.round(getTechDocFailChance() * 100)}%. Место не занимает.`,
       onOpen: openTechDocFromStorage
-    },
-    {
-      key: 'leninVol',
-      frameIdx: 15,
-      title: 'Том трудов Ленина',
-      desc: 'Повышает Инт, Скор или Удачу на +1. Место не занимает.',
-      onOpen: openLeninVolumeFromStorage
     }
   );
+  // Боевые пайки из Пищеблока (место на складе не занимают)
+  if (typeof BATTLE_RATIONS_META !== 'undefined' && gameState.rations) {
+    Object.entries(BATTLE_RATIONS_META).forEach(([rKey, meta]) => {
+      const qty = Number(gameState.rations[rKey]) || 0;
+      if (qty <= 0) return;
+
+      const card = document.createElement('div');
+      card.className = 'shop-item';
+      card.innerHTML = `
+        <div>
+          <div class="shop-item-icon">${meta.icon}</div>
+          <div class="shop-item-title">${meta.title}</div>
+          <div class="shop-item-type">В наличии: <b>${qty}</b><br><span style="color:#8ac926; font-size:11px;">Боевой паёк (0 места)</span></div>
+        </div>
+        <button type="button" class="btn-small">Инфо</button>
+      `;
+
+      card.querySelector('button').addEventListener('click', () => {
+        if (typeof showGameAlert === 'function') {
+          showGameAlert(meta.icon, meta.title, `${meta.desc}\n\nИспользуется в бою из меню «Способности».`);
+        }
+      });
+
+      grid.appendChild(card);
+    });
+  }
 
   specialDocCards.forEach(docItem => {
     const qty = Number(docs[docItem.key]) || 0;
