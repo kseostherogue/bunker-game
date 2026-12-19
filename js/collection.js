@@ -302,6 +302,13 @@ function executeCraftBlueprint(bpId, useIsotopeBoost = false) {
   if (typeof renderStorage === 'function') renderStorage();
 
   const rInfo = instanceData.rarityInfo;
+
+  // Начисляем опыт: половина от итоговой стоимости изготовленного модуля
+  const xpGain = Math.max(1, Math.round((Number(instanceData.price) || Number(mod.price) || 0) * 0.5));
+  if (typeof addXp === 'function') {
+    addXp(xpGain);
+  }
+
   let boostNote = '';
   if (useIsotopeBoost) {
     const baseName = (typeof MODULE_RARITIES !== 'undefined' && MODULE_RARITIES[baseRarityId])
@@ -312,7 +319,9 @@ function executeCraftBlueprint(bpId, useIsotopeBoost = false) {
       : `\n☢️ Изотоп применён (достигнут потолок: <b>${rInfo.title}</b>).`;
   }
 
-  const successMsg = `Изготовлен модуль: <b>${mod.title}</b>\nКачество: <b style="color: ${rInfo.color};">${rInfo.title}</b>!${boostNote}`;
+  const successMsg = `Изготовлен модуль: <b>${mod.title}</b>\nКачество: <b style="color: ${rInfo.color};">${rInfo.title}</b>!\nПолучено опыта: <b>+${xpGain} 🎖</b>${boostNote}`;
+
+
   if (typeof showGameAlert === 'function') {
     showGameAlert('🔧', 'Сборка завершена', successMsg);
   } else {

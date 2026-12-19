@@ -46,6 +46,13 @@ function getCellSpriteMeta(lvl) {
       extraClass: 'weight-cell'
     };
   }
+    if (lvl === LETTER_CODE) {
+    return {
+      frameIdx: EXTRA_SPRITE_FRAMES.letter, // 18
+      title: 'Запечатанный конверт (нажмите, чтобы вскрыть)',
+      extraClass: 'loot-crate letter-cell'
+    };
+  }
 
   const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
   const clampedLvl = Math.min(10, Math.max(1, Number(lvl) || 1));
@@ -160,6 +167,16 @@ const WEIGHT_CODE = 108;
 const WEIGHT_MIN_SHUFFLES = 10;
 const WEIGHT_CHANCE = 0.01;
 
+const LETTER_CODE = 109;
+
+function getLetterSpawnChance() {
+  const moves = Math.max(0, Number(gameState.mergeMoves) || 0);
+  if (moves >= 1000) return 0.02;
+  if (moves >= 100) return 0.01;
+  return 0;
+}
+
+
 function getTrashSpawnChance() {
   const count = Math.max(0, Number(gameState.shuffleCount) || 0);
   return Math.min(TRASH_CHANCE_MAX, count * TRASH_CHANCE_STEP);
@@ -176,6 +193,11 @@ function randomStartDoc(allowCrate = true) {
     if (weightChance > 0 && Math.random() < weightChance) {
       return WEIGHT_CODE;
     }
+        const letterChance = getLetterSpawnChance();
+    if (letterChance > 0 && Math.random() < letterChance) {
+      return LETTER_CODE;
+    }
+
     const trashChance = getTrashSpawnChance();
     if (trashChance > 0 && Math.random() < trashChance) {
       return TRASH_CODE;
@@ -538,6 +560,121 @@ function toggleEraserMode() {
   if (typeof showGameAlert === 'function') showGameAlert('🔦', 'Выжигатель', msg);
   else alert(msg);
 }
+function showFloatingCreditsPopup(r, c, amount) {
+  const grid = document.getElementById('mergeGrid');
+  if (!grid) return;
+  const targetCell = grid.children[r * MERGE_COLS + c];
+  if (!targetCell) return;
+
+  const rect = targetCell.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.textContent = `+${amount} 💰`;
+  el.style.cssText = `
+    position: fixed;
+    left: ${rect.left + rect.width / 2}px;
+    top: ${rect.top + rect.height / 2}px;
+    transform: translate(-50%, -50%);
+    color: #ffca3a;
+    font-weight: 800;
+    font-size: 16px;
+    text-shadow: 0 2px 4px #000, 0 0 8px rgba(255, 202, 58, 0.7);
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.85s ease-out, opacity 0.85s ease-out;
+  `;
+  document.body.appendChild(el);
+
+  requestAnimationFrame(() => {
+    el.style.transform = 'translate(-50%, -56px) scale(1.15)';
+    el.style.opacity = '0';
+  });
+
+  setTimeout(() => el.remove(), 900);
+}
+
+function openMergeEnvelope(r, c) {
+  const luck = Math.max(1, Number(gameState.skills?.luck) || 1);
+  const reaction = Math.max(1, Number(gameState.skills?.charisma) || 1);
+  const luckMult = 1 + (luck - 1) * 0.02; // +2% к весу ценного лута за единицу удачи
+
+  const wBoom = 16;
+  const wCredits = 32;
+  const wDoc = 44;
+  const wRare = 8 * luckMult;
+  const totalW = wBoom + wCredits + wDoc + wRare;
+  const roll = Math.random() * totalW;
+
+  // 1. Взрыв конверта (превращает в мусор себя и часть соседних листиков 1-9 ур.)
+  if (roll < wBoom) {
+    playCustomCellFx(r, c, 'boom', 3.4);
+    setCell(r, c, TRASH_CODE);
+
+    // Чем выше реакция, тем меньше шанс зацепить соседние документы
+    const spreadChance = Math.max(0.15, 0.55 - (reaction - 1) * 0.015);
+    const neighbors = [
+      [r - 1, c],
+      [r + 1, c],
+      [r, c - 1],
+      [r, c + 1]
+    ];
+
+    neighbors.forEach(([nr, nc]) => {
+      if (nr >= 0 && nr < MERGE_ROWS && nc >= 0 && nc < MERGE_COLS) {
+        const nVal = getCell(nr, nc);
+        if (nVal >= 1 && nVal <= 9 && Math.random() < spreadChance) {
+          setCell(nr, nc, TRASH_CODE);
+        }
+      }
+    });
+
+    if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
+      vkBridge.send('VKWebAppTapticNotificationOccurred', { type: 'error' }).catch(() => {});
+    }
+
+    selectedMergeCell = null;
+    saveMergeBoardLocal();
+    updateChangedCells();
+    return;
+  }
+
+  // 2. Деньги (100 - 500 кредитов, вылетает цифра, клетка схлопывается)
+  if (roll < wBoom + wCredits) {
+    const baseCredits = 100 + Math.floor(Math.random() * 401);
+    const finalCredits = Math.min(500, Math.round(baseCredits * (1 + (luck - 1) * 0.005)));
+
+    showFloatingCreditsPopup(r, c, finalCredits);
+    setCell(r, c, 0);
+    selectedMergeCell = null;
+    applyGravityAndRefill();
+    saveMergeBoardLocal();
+    updateChangedCells();
+    addResource('credits', finalCredits);
+    return;
+  }
+
+  // 3. Обычный документ 1-9 уровня (удача смещает выпадение к старшим уровням)
+  if (roll < wBoom + wCredits + wDoc) {
+    const maxDocLvl = Math.min(9, 4 + Math.floor(luck / 5));
+    const docLvl = 1 + Math.floor(Math.random() * maxDocLvl);
+
+    playCustomCellFx(r, c, 'low', 2.4);
+    setCell(r, c, docLvl);
+    lastMergedCell = { r, c };
+    selectedMergeCell = null;
+    saveMergeBoardLocal();
+    updateChangedCells();
+    return;
+  }
+
+  // 4. Редкий приз: Тех. документация (10) или Томик Ленина
+  playCustomCellFx(r, c, 'sparks', 3.4);
+  const prizeCode = Math.random() < 0.35 ? LENIN_VOL_CODE : 10;
+  setCell(r, c, prizeCode);
+  lastMergedCell = { r, c };
+  selectedMergeCell = null;
+  saveMergeBoardLocal();
+  updateChangedCells();
+}
 
 function handleMergeClick(r, c) {
   if (isMergingAnim) return;
@@ -546,7 +683,7 @@ function handleMergeClick(r, c) {
     const isBurnableDoc = lvl >= 1 && lvl <= 10;
     const isTrash = lvl === TRASH_CODE;
 
-    if (isBurnableDoc || isTrash) {
+    if (isBurnableDoc || isTrash || lvl === LETTER_CODE) {
       const charges = getEraserCharges();
       if (charges > 0) {
         gameState.eraserCharges = Math.max(0, charges - 1);
@@ -594,6 +731,11 @@ function handleMergeClick(r, c) {
     collectLootCrate(r, c, crateTier);
     return;
   }
+    if (lvl === LETTER_CODE) {
+    openMergeEnvelope(r, c);
+    return;
+  }
+
   if (lvl === TRASH_CODE || lvl === WEIGHT_CODE) {
     return;
   }
@@ -922,9 +1064,11 @@ function playShuffleBoardAnim() {
 
 // Конфигурация файлов анимации слияния
 const MERGE_FX_FILES = {
-  low: 'img/merge_fx_7.png',   // Для результата 2-7 уровней
-  mid: 'img/merge_fx_9.png',   // Для результата 8-9 уровней
-  max: 'img/merge_fx_10.png'   // Для результата 10 уровня
+  low: 'img/merge_fx_7.png',
+  mid: 'img/merge_fx_9.png',
+  max: 'img/merge_fx_10.png',
+  sparks: 'img/fx_sparks.png',
+  boom: 'img/fx_boom.png'
 };
 
 const fxCache = {};
@@ -989,6 +1133,61 @@ function playMergeEffect(r, c, newLevel) {
 
   let currentFrame = 0;
   const frameDuration = 35;
+  let lastTime = performance.now();
+
+  function step(now) {
+    if (now - lastTime >= frameDuration) {
+      currentFrame++;
+      lastTime = now;
+
+      if (currentFrame >= fxData.frames) {
+        sharedFxEl.style.display = 'none';
+        fxAnimId = null;
+        return;
+      }
+
+      const posPercent = fxData.frames > 1 ? (currentFrame / (fxData.frames - 1)) * 100 : 0;
+      sharedFxEl.style.backgroundPosition = `${posPercent}% 0`;
+    }
+    fxAnimId = requestAnimationFrame(step);
+  }
+
+  fxAnimId = requestAnimationFrame(step);
+}
+function playCustomCellFx(r, c, fxKey, scaleMultiplier = 3.0) {
+  const grid = document.getElementById('mergeGrid');
+  if (!grid) return;
+
+  const fxData = fxCache[fxKey];
+  if (!fxData || !fxData.loaded) return;
+
+  const targetCell = grid.children[r * MERGE_COLS + c];
+  if (!targetCell) return;
+
+  if (!sharedFxEl) {
+    sharedFxEl = document.createElement('div');
+    sharedFxEl.className = 'merge-fx-overlay';
+    document.body.appendChild(sharedFxEl);
+  }
+
+  if (fxAnimId) cancelAnimationFrame(fxAnimId);
+
+  const rect = targetCell.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const fxSize = rect.width * scaleMultiplier;
+
+  sharedFxEl.style.display = 'block';
+  sharedFxEl.style.left = `${centerX}px`;
+  sharedFxEl.style.top = `${centerY}px`;
+  sharedFxEl.style.width = `${fxSize}px`;
+  sharedFxEl.style.height = `${fxSize}px`;
+  sharedFxEl.style.backgroundImage = `url('${fxData.src}')`;
+  sharedFxEl.style.backgroundSize = `${fxData.frames * 100}% 100%`;
+  sharedFxEl.style.backgroundPosition = '0% 0';
+
+  let currentFrame = 0;
+  const frameDuration = 40;
   let lastTime = performance.now();
 
   function step(now) {
