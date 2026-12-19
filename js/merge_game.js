@@ -110,7 +110,7 @@ function loadMergeBoardLocal() {
 
     // Обратная совместимость: если раньше был сохранён просто массив
     if (Array.isArray(parsed)) {
-      return { board: parsed, shuffles: 0, moves: 0, eraser: 0 };
+      return { board: parsed, shuffles: 0, moves: 0, eraser: 1 };
     }
     if (parsed && Array.isArray(parsed.board)) {
       return {
@@ -139,7 +139,7 @@ function initMergeGame() {
     gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc(false));
     gameState.shuffleCount = 0;
     gameState.mergeMoves = 0;
-    gameState.eraserCharges = 0;
+    gameState.eraserCharges = 1;
     saveMergeBoardLocal();
   }
   renderMergeBoard();
@@ -160,8 +160,15 @@ const CRATE_DEFS = {
 };
 // Константы мусора и гири
 const TRASH_CODE = 107;
-const TRASH_CHANCE_STEP = 0.01;
-const TRASH_CHANCE_MAX = 0.25;
+const TRASH_CHANCE_STEP = 0.0025; // +0.25% за каждое перемешивание (очень плавный рост)
+const TRASH_CHANCE_MAX = 0.18;
+
+function getTrashSpawnChance() {
+  const count = Math.max(0, Number(gameState.shuffleCount) || 0);
+  if (count <= 0) return 0;
+  return Math.min(TRASH_CHANCE_MAX, 0.0025 + count * TRASH_CHANCE_STEP);
+}
+
 
 const WEIGHT_CODE = 108;
 const WEIGHT_MIN_SHUFFLES = 10;
@@ -174,12 +181,6 @@ function getLetterSpawnChance() {
   if (moves >= 1000) return 0.02;
   if (moves >= 100) return 0.01;
   return 0;
-}
-
-
-function getTrashSpawnChance() {
-  const count = Math.max(0, Number(gameState.shuffleCount) || 0);
-  return Math.min(TRASH_CHANCE_MAX, count * TRASH_CHANCE_STEP);
 }
 
 function getWeightSpawnChance() {
@@ -237,11 +238,50 @@ function rollCrateCode() {
   return CRATE_DEFS[1].code;
 }
 
+function showFloatingCratePopup(r, c, crateName) {
+  const grid = document.getElementById('mergeGrid');
+  if (!grid) return;
+  const targetCell = grid.children[r * MERGE_COLS + c];
+  if (!targetCell) return;
+
+  const rect = targetCell.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.textContent = `📦 +1 ${crateName}`;
+  el.style.cssText = `
+    position: fixed;
+    left: ${rect.left + rect.width / 2}px;
+    top: ${rect.top + rect.height / 2}px;
+    transform: translate(-50%, -50%);
+    color: #8ac926;
+    font-weight: 800;
+    font-size: 14px;
+    white-space: nowrap;
+    text-shadow: 0 2px 4px #000, 0 0 8px rgba(138, 201, 38, 0.7);
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.85s ease-out, opacity 0.85s ease-out;
+  `;
+  document.body.appendChild(el);
+
+  requestAnimationFrame(() => {
+    el.style.transform = 'translate(-50%, -58px) scale(1.12)';
+    el.style.opacity = '0';
+  });
+
+  setTimeout(() => el.remove(), 900);
+}
+
 function collectLootCrate(r, c, tier) {
   if (!gameState.crates) {
     gameState.crates = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   }
   gameState.crates[tier] = (Number(gameState.crates[tier]) || 0) + 1;
+
+  const def = CRATE_DEFS[tier];
+  const crateName = def ? def.name : `Ящик ${tier} ур.`;
+
+  playCustomCellFx(r, c, 'open', 2.8);
+  showFloatingCratePopup(r, c, crateName);
 
   setCell(r, c, 0);
   selectedMergeCell = null;
@@ -254,18 +294,8 @@ function collectLootCrate(r, c, tier) {
   if (typeof renderStorage === 'function') {
     renderStorage();
   }
-
-  const def = CRATE_DEFS[tier];
-  const crateName = def ? def.name : `Ящик ${tier} ур.`;
-  const msg = `${crateName} получен и добавлен на склад!`;
-
-  if (typeof showGameAlert === 'function') {
-    showGameAlert('📦', 'Ящик получен', msg);
-  } else {
-    alert(`📦 ${msg}`);
-  }
-
 }
+
 // Код 106 для «Тома трудов Ленина» и перенос на склад
 const LENIN_VOL_CODE = 106;
 const LENIN_VOL_CHANCE = 0.12; // 12% шанс при сборке документа 10 ур.
@@ -300,7 +330,7 @@ function collectSpecialDocToStorage(r, c, docKey) {
     alert(`${icon} ${msg}`);
   }
 }
-let isCascadeMode = false;
+let isCascadeMode = true;
 
 document.addEventListener('DOMContentLoaded', () => {
   initMergeGame();
@@ -317,12 +347,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (openBtn && menuView && mergeView) {
     openBtn.addEventListener('click', () => {
-      isCascadeMode = false;
+      isCascadeMode = true;
       menuView.classList.add('hidden');
       mergeView.classList.remove('hidden');
       renderMergeBoard();
     });
   }
+
 
   if (openCascadeBtn && menuView && mergeView) {
     openCascadeBtn.addEventListener('click', () => {
@@ -563,8 +594,8 @@ function toggleEraserMode() {
     return;
   }
 
-  const movesLeft = 500 - ((Number(gameState.mergeMoves) || 0) % 500);
-  const msg = `Нет зарядов выжигателя и Y-изотопа!\nБесплатный заряд выдаётся каждые 500 ходов (осталось: ${movesLeft}).`;
+  const movesLeft = 100 - ((Number(gameState.mergeMoves) || 0) % 100);
+  const msg = `Нет зарядов выжигателя и Y-изотопа!\nБесплатный заряд выдаётся каждые 100 ходов (осталось: ${movesLeft}).`;
   if (typeof showGameAlert === 'function') showGameAlert('🔦', 'Выжигатель', msg);
   else alert(msg);
 }
@@ -615,6 +646,14 @@ function openMergeEnvelope(r, c) {
   // 1. Взрыв конверта (превращает в мусор себя и часть соседних листиков 1-9 ур.)
   if (roll < wBoom) {
     playCustomCellFx(r, c, 'boom', 3.4);
+    const gridEl = document.getElementById('mergeGrid');
+    if (gridEl) {
+      gridEl.classList.remove('board-boom-shake');
+      void gridEl.offsetWidth;
+      gridEl.classList.add('board-boom-shake');
+      setTimeout(() => gridEl.classList.remove('board-boom-shake'), 380);
+    }
+
     setCell(r, c, TRASH_CODE);
 
     // Чем выше реакция, тем меньше шанс зацепить соседние документы
@@ -662,10 +701,10 @@ function openMergeEnvelope(r, c) {
 
   }
 
-  // 3. Обычный документ 1-9 уровня (удача смещает выпадение к старшим уровням)
+  // 3. Документ 4-9 уровня (листы 1-3 ур. из конверта исключены)
   if (roll < wBoom + wCredits + wDoc) {
-    const maxDocLvl = Math.min(9, 4 + Math.floor(luck / 5));
-    const docLvl = 1 + Math.floor(Math.random() * maxDocLvl);
+    const maxDocLvl = Math.min(9, 6 + Math.floor(luck / 6));
+    const docLvl = 4 + Math.floor(Math.random() * (maxDocLvl - 4 + 1));
 
     playCustomCellFx(r, c, 'low', 2.4);
     setCell(r, c, docLvl);
@@ -675,6 +714,7 @@ function openMergeEnvelope(r, c) {
     updateChangedCells();
     return;
   }
+
 
   // 4. Редкий приз: Тех. документация (10) или Томик Ленина
   playCustomCellFx(r, c, 'sparks', 3.4);
@@ -915,18 +955,18 @@ function handleMergeClick(r, c) {
       selectedMergeCell = null;
       applyGravityAndRefill(r, c);
       gameState.mergeMoves = (Number(gameState.mergeMoves) || 0) + 1;
-      if (gameState.mergeMoves % 500 === 0) {
+      if (gameState.mergeMoves % 100 === 0) {
         gameState.eraserCharges = getEraserCharges() + 1;
         updateMergeActionButtons();
         if (typeof showGameAlert === 'function') {
-          showGameAlert('🔦', 'Заряд выжигателя!', 'Вы сделали 500 ходов и получили +1 заряд выжигателя.');
+          showGameAlert('🔦', 'Заряд выжигателя!', 'Вы сделали 100 ходов и получили +1 заряд выжигателя.');
         }
       }
       updateMergeMovesUI();
       saveMergeBoardLocal();
       // 2. Обновляем только изменившиеся ячейки без полного пересоздания всей сетки 8x12
       updateChangedCells();
-      
+
       addXp(getMergeXpReward(lvl));
       if (isCascadeMode) {
         runCascadeStep(2, srcC);
@@ -1133,7 +1173,7 @@ function executeBurnMergeBoard() {
 
   gameState.shuffleCount = 0;
   gameState.mergeMoves = 0;
-  gameState.eraserCharges = 0;
+  gameState.eraserCharges = 1;
   setEraserMode(false);
   updateMergeMovesUI();
   updateMergeActionButtons();
@@ -1205,14 +1245,15 @@ function playShuffleBoardAnim() {
 }
 
 
-// Конфигурация файлов анимации слияния
 const MERGE_FX_FILES = {
   low: 'img/merge_fx_7.png',
   mid: 'img/merge_fx_9.png',
   max: 'img/merge_fx_10.png',
   sparks: 'img/fx_sparks.png',
-  boom: 'img/fx_boom.png'
+  boom: 'img/fx_boom.png',
+  open: 'img/fx_open.png'
 };
+
 
 const fxCache = {};
 
