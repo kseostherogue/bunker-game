@@ -353,7 +353,7 @@ function showModuleDetailsModal(mod, currentRaids) {
     const meta = MODULE_STAT_META[key] || { label: key, unit: '' };
     const sign = (key === 'armorBonus' || key === 'hpBonus' || key === 'accuracy') && val > 0 ? '+' : '';
     return `
-      <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
+      <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
         <span style="color: #bbb;">${meta.label}:</span>
         <b style="color: #fff;">${sign}${val} ${meta.unit}</b>
       </div>
@@ -362,26 +362,31 @@ function showModuleDetailsModal(mod, currentRaids) {
 
   const frameClass = currentRaids !== undefined ? `shop-item-art ${rClass}` : 'bp-paper-art';
   const iconHtml = artUrl
-    ? `<div class="${frameClass}" style="margin: 0 auto 10px; cursor: default;"><img src="${artUrl}" alt="${mod.title}"></div>`
-    : `<div class="${frameClass}" style="margin: 0 auto 10px; cursor: default;"><span style="font-size: 26px;">⚙️</span></div>`;
+    ? `<div class="${frameClass}" style="margin: 0; flex-shrink: 0; cursor: default;"><img src="${artUrl}" alt="${mod.title}"></div>`
+    : `<div class="${frameClass}" style="margin: 0; flex-shrink: 0; cursor: default;"><span style="font-size: 26px;">⚙️</span></div>`;
 
   const subHeader = currentRaids !== undefined
     ? `${catTitle} • Качество: <b style="color: ${rInfo.color};">${rInfo.title}</b>`
     : `${catTitle} • <b style="color: #d4bc8b;">📐 Базовый чертёж</b>`;
 
+  const titleColor = currentRaids !== undefined ? rInfo.color : '#ffca3a';
+
   const html = `
-    ${iconHtml}
-    <div style="font-size: 12px; color: #aaa; margin-bottom: 6px;">
-      ${subHeader}
+    <div style="display: flex; align-items: center; gap: 10px; text-align: left; margin-bottom: 8px;">
+      ${iconHtml}
+      <div style="flex: 1; min-width: 0;">
+        <div style="font-size: 15px; font-weight: 800; color: ${titleColor}; line-height: 1.25; margin-bottom: 4px; word-wrap: break-word;">${mod.title}</div>
+        <div style="font-size: 12px; color: #aaa; line-height: 1.3;">${subHeader}</div>
+      </div>
     </div>
-    ${mod.desc ? `<p style="font-size: 12px; color: #ccc; margin-bottom: 10px; line-height: 1.35;">${mod.desc}</p>` : ''}
-    <div style="text-align: left; font-size: 12px; background: rgba(0,0,0,0.28); padding: 8px 10px; border-radius: 8px;">
-      <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
+    ${mod.desc ? `<p style="font-size: 12px; color: #ccc; text-align: left; margin-bottom: 8px; line-height: 1.35;">${mod.desc}</p>` : ''}
+    <div style="text-align: left; font-size: 12px; background: rgba(0,0,0,0.28); padding: 6px 10px; border-radius: 8px;">
+      <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
         <span style="color: #bbb;">Состояние:</span>
         <b style="color: #8ac926;">${raidsText}</b>
       </div>
       ${statsRowsHtml}
-      <div style="display: flex; justify-content: space-between; padding: 4px 0;">
+      <div style="display: flex; justify-content: space-between; padding: 2px 0;">
         <span style="color: #bbb;">Оценочная стоимость:</span>
         <b style="color: #ffca3a;">${mod.price || 0} 💰</b>
       </div>
@@ -389,12 +394,9 @@ function showModuleDetailsModal(mod, currentRaids) {
   `;
 
   if (typeof showGameAlert === 'function') {
-    showGameAlert('', mod.title, html);
-    const titleEl = document.getElementById('gameAlertTitle');
-    if (titleEl) titleEl.style.color = rInfo.color;
-  } else {
-    alert(`${mod.title} (${rInfo.title})`);
+    showGameAlert('', '', html);
   }
+ 
 }
 const RARITY_UPGRADE_ORDER = Array.of('trash', 'common', 'rare', 'epic', 'legendary');
 

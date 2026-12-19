@@ -101,10 +101,26 @@ function initColoringModule() {
     });
   }
 
-  const coloringTabBtn = document.querySelector('[data-target="coloringGalleryView"]');
-  if (coloringTabBtn) {
-    coloringTabBtn.addEventListener('click', renderUnlockedGallery);
+  const workNavBtn = document.querySelector('.nav-btn[data-target="tabWork"]');
+  if (workNavBtn) {
+    workNavBtn.addEventListener('click', () => {
+      zoomScale = 1;
+      panX = 0;
+      panY = 0;
+      applyCanvasTransform();
+
+      const menuView = document.getElementById('workMenuView');
+      const mergeView = document.getElementById('workMergeView');
+      const galleryView = document.getElementById('coloringGalleryView');
+      const editorView = document.getElementById('coloringEditorView');
+
+      if (menuView) menuView.classList.remove('hidden');
+      if (mergeView) mergeView.classList.add('hidden');
+      if (galleryView) galleryView.classList.add('hidden');
+      if (editorView) editorView.classList.add('hidden');
+    });
   }
+
 
   // Зум колесиком на ПК
   if (wrapper) {

@@ -8,10 +8,24 @@ function showGameAlert(icon, title, htmlText, btnText = 'Понятно') {
   const okBtn = document.getElementById('gameModalOkBtn');
   const cancelBtn = document.getElementById('gameModalCancelBtn');
 
-  iconEl.textContent = icon || '💬';
-  titleEl.textContent = title || 'Сообщение';
+  if (icon) {
+    iconEl.textContent = icon;
+    iconEl.style.display = '';
+  } else {
+    iconEl.textContent = '';
+    iconEl.style.display = 'none';
+  }
+
+  if (title) {
+    titleEl.textContent = title;
+    titleEl.style.display = '';
+  } else {
+    titleEl.textContent = '';
+    titleEl.style.display = 'none';
+  }
+
   titleEl.style.color = '';
-  textEl.innerHTML = htmlText.replace(/\n/g, '<br>');
+  textEl.innerHTML = htmlText.includes('<') ? htmlText : htmlText.replace(/\n/g, '<br>');
 
   okBtn.textContent = btnText;
   cancelBtn.classList.add('hidden');
@@ -19,14 +33,18 @@ function showGameAlert(icon, title, htmlText, btnText = 'Понятно') {
   modal.classList.remove('hidden');
 
   return new Promise((resolve) => {
-    okBtn.onclick = () => {
+    const finish = () => {
       modal.classList.add('hidden');
+      modal.onclick = null;
       resolve(true);
+    };
+    okBtn.onclick = finish;
+    modal.onclick = (e) => {
+      if (e.target === modal) finish();
     };
   });
 }
-// Универсальное окно подтверждения (с кнопками "Да" и "Отмена")
-// В showGameConfirm (js/ui_modal.js) замените заголовок функции и блок кнопок:
+
 function showGameConfirm(icon, title, htmlText, confirmText = 'Подтвердить', cancelText = 'Отмена') {
   const modal = document.getElementById('gameAlertModal');
   if (!modal) return Promise.resolve(false);
@@ -37,10 +55,24 @@ function showGameConfirm(icon, title, htmlText, confirmText = 'Подтверд�
   const okBtn = document.getElementById('gameModalOkBtn');
   const cancelBtn = document.getElementById('gameModalCancelBtn');
 
-  iconEl.textContent = icon || '❓';
-  titleEl.textContent = title || 'Подтверждение';
+  if (icon) {
+    iconEl.textContent = icon;
+    iconEl.style.display = '';
+  } else {
+    iconEl.textContent = '';
+    iconEl.style.display = 'none';
+  }
+
+  if (title) {
+    titleEl.textContent = title;
+    titleEl.style.display = '';
+  } else {
+    titleEl.textContent = '';
+    titleEl.style.display = 'none';
+  }
+
   titleEl.style.color = '';
-  textEl.innerHTML = htmlText.replace(/\n/g, '<br>');
+  textEl.innerHTML = htmlText.includes('<') ? htmlText : htmlText.replace(/\n/g, '<br>');
 
   okBtn.textContent = confirmText;
   cancelBtn.textContent = cancelText;
@@ -49,16 +81,19 @@ function showGameConfirm(icon, title, htmlText, confirmText = 'Подтверд�
   modal.classList.remove('hidden');
 
   return new Promise((resolve) => {
-    okBtn.onclick = () => {
+    const finish = (res) => {
       modal.classList.add('hidden');
-      resolve(true);
+      modal.onclick = null;
+      resolve(res);
     };
-    cancelBtn.onclick = () => {
-      modal.classList.add('hidden');
-      resolve(false);
+    okBtn.onclick = () => finish(true);
+    cancelBtn.onclick = () => finish(false);
+    modal.onclick = (e) => {
+      if (e.target === modal) finish(false);
     };
   });
 }
+
 
 // Перехватываем стандартный window.alert, чтобы все старые сообщения сразу стали красивыми
 window.alert = function(message) {
@@ -85,3 +120,11 @@ window.alert = function(message) {
   }
   showGameAlert(icon, title, msgStr);
 };
+document.addEventListener('DOMContentLoaded', () => {
+  const buildModal = document.getElementById('buildModal');
+  if (buildModal) {
+    buildModal.addEventListener('click', (e) => {
+      if (e.target === buildModal) buildModal.classList.add('hidden');
+    });
+  }
+});

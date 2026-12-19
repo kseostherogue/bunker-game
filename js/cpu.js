@@ -246,35 +246,42 @@ function openPerkDetailsModal(perk) {
   const st = getPerkNextState(perk);
   const freePts = getAvailablePerkPoints();
   const canBuy = st.meetsReq && freePts >= st.cost;
+  const rClass = st.rank > 0 ? 'rarity-rare' : 'rarity-common';
 
   const html = `
-    <div class="shop-item-art ${st.rank > 0 ? 'rarity-rare' : 'rarity-common'}" style="margin: 0 auto 10px;">
-      <img src="${perk.icon}" alt="${perk.title}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
-      <span style="display:none; font-size: 28px;">${perk.fallbackEmoji}</span>
+    <div style="display: flex; align-items: center; gap: 10px; text-align: left; margin-bottom: 8px;">
+      <div class="shop-item-art ${rClass}" style="margin: 0; flex-shrink: 0; cursor: default;">
+        <img src="${perk.icon}" alt="${perk.title}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+        <span style="display:none; font-size: 28px;">${perk.fallbackEmoji}</span>
+      </div>
+      <div style="flex: 1; min-width: 0;">
+        <div style="font-size: 15px; font-weight: 800; color: #ffca3a; line-height: 1.25; margin-bottom: 4px;">${perk.title}</div>
+        <div style="font-size: 12px; color: #aaa;">Текущий ранг: <b style="color:#8ac926;">${st.rank}</b></div>
+      </div>
     </div>
-    <div style="font-size: 12px; color: #aaa; margin-bottom: 6px;">Текущий ранг: <b style="color:#8ac926;">${st.rank}</b></div>
-    <p style="font-size: 12px; color: #ddd; margin-bottom: 10px; line-height: 1.4;">${perk.desc}</p>
-    <div style="text-align: left; font-size: 12px; background: rgba(0,0,0,0.28); padding: 8px 10px; border-radius: 8px;">
-      <div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+    <p style="font-size: 12px; color: #ccc; text-align: left; margin-bottom: 8px; line-height: 1.35;">${perk.desc}</p>
+    <div style="text-align: left; font-size: 12px; background: rgba(0,0,0,0.28); padding: 6px 10px; border-radius: 8px;">
+      <div style="display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
         <span style="color:#bbb;">Эффект:</span><b style="color:#8ac926;">${perk.bonusLabel}</b>
       </div>
-      <div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+      <div style="display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
         <span style="color:#bbb;">Требование:</span><b style="color:${st.meetsReq ? '#fff' : '#ff595e'};">${st.reqLabel}</b>
       </div>
-      <div style="display:flex; justify-content:space-between; padding:3px 0;">
+      <div style="display:flex; justify-content:space-between; padding:2px 0;">
         <span style="color:#bbb;">Стоимость:</span><b style="color:${freePts >= st.cost ? '#ffca3a' : '#ff595e'};">${st.cost} очк. (есть: ${freePts})</b>
       </div>
     </div>
   `;
 
   if (canBuy && typeof showGameConfirm === 'function') {
-    showGameConfirm('', perk.title, html, `Применить (${st.cost} очк.)`, 'Закрыть').then(ok => {
+    showGameConfirm('', '', html, `Применить (${st.cost} очк.)`, 'Закрыть').then(ok => {
       if (ok) upgradePerk(perk.id);
     });
   } else if (typeof showGameAlert === 'function') {
-    showGameAlert('', perk.title, html);
+    showGameAlert('', '', html, 'Закрыть');
   }
 }
+
 
 function upgradePerk(perkId) {
   const perk = PERKS_DB.find(p => p.id === perkId);

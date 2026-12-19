@@ -1288,3 +1288,44 @@ html, body {
   color: #8ac926;
   font-weight: 700;
 }
+/* Кастомный тонкий скроллбар в стиле бункера */
+#gameModalText,
+#buildOptionsList,
+.modal-body,
+.modal-content {
+  scrollbar-width: thin;
+  scrollbar-color: #6b5b3e rgba(15, 16, 22, 0.6);
+}
+
+#gameModalText::-webkit-scrollbar,
+#buildOptionsList::-webkit-scrollbar,
+.modal-body::-webkit-scrollbar,
+.modal-content::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+#gameModalText::-webkit-scrollbar-track,
+#buildOptionsList::-webkit-scrollbar-track,
+.modal-body::-webkit-scrollbar-track,
+.modal-content::-webkit-scrollbar-track {
+  background: rgba(15, 16, 22, 0.6);
+  border-radius: 4px;
+}
+
+#gameModalText::-webkit-scrollbar-thumb,
+#buildOptionsList::-webkit-scrollbar-thumb,
+.modal-body::-webkit-scrollbar-thumb,
+.modal-content::-webkit-scrollbar-thumb {
+  background: #6b5b3e;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+}
+
+#gameModalText::-webkit-scrollbar-thumb:hover,
+#buildOptionsList::-webkit-scrollbar-thumb:hover,
+.modal-body::-webkit-scrollbar-thumb:hover,
+.modal-content::-webkit-scrollbar-thumb:hover {
+  background: #ffca3a;
+}
+
