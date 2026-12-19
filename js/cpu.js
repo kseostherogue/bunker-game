@@ -98,26 +98,39 @@ function submitCpuConsoleCode() {
 
 document.addEventListener('DOMContentLoaded', () => {
   const paramsBtn = document.getElementById('cpuSubParamsBtn');
+  const perksBtn = document.getElementById('cpuSubPerksBtn');
   const consoleBtn = document.getElementById('cpuSubConsoleBtn');
   const paramsView = document.getElementById('cpuParamsView');
+  const perksView = document.getElementById('cpuSubPerks');
   const consoleView = document.getElementById('cpuConsoleView');
 
-  if (paramsBtn && consoleBtn && paramsView && consoleView) {
-    paramsBtn.addEventListener('click', () => {
-      paramsBtn.classList.add('active');
-      consoleBtn.classList.remove('active');
-      paramsView.classList.remove('hidden');
-      consoleView.classList.add('hidden');
-      renderCpuStats();
-    });
+  function switchCpuSubtab(activeTab) {
+    [paramsBtn, perksBtn, consoleBtn].forEach(b => { if (b) b.classList.remove('active'); });
+    [paramsView, perksView, consoleView].forEach(v => { if (v) v.classList.add('hidden'); });
 
-    consoleBtn.addEventListener('click', () => {
-      consoleBtn.classList.add('active');
-      paramsBtn.classList.remove('active');
-      consoleView.classList.remove('hidden');
-      paramsView.classList.add('hidden');
-    });
+    if (activeTab === 'params') {
+      if (paramsBtn) paramsBtn.classList.add('active');
+      if (paramsView) paramsView.classList.remove('hidden');
+      renderCpuStats();
+    } else if (activeTab === 'perks') {
+      if (perksBtn) perksBtn.classList.add('active');
+      if (perksView) perksView.classList.remove('hidden');
+      renderCpuPerks();
+    } else if (activeTab === 'console') {
+      if (consoleBtn) consoleBtn.classList.add('active');
+      if (consoleView) consoleView.classList.remove('hidden');
+    }
   }
+
+  if (paramsBtn) paramsBtn.addEventListener('click', () => switchCpuSubtab('params'));
+  if (perksBtn) perksBtn.addEventListener('click', () => switchCpuSubtab('perks'));
+  if (consoleBtn) consoleBtn.addEventListener('click', () => switchCpuSubtab('console'));
+
+  const resetPerksBtn = document.getElementById('resetPerksBtn');
+  if (resetPerksBtn) {
+    resetPerksBtn.addEventListener('click', resetAllPerks);
+  }
+
 
   const input = document.getElementById('cpuConsoleInput');
   if (input) {
@@ -176,3 +189,149 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+function renderCpuPerks() {
+  const grid = document.getElementById('cpuPerksGrid');
+  const pointsEl = document.getElementById('cpuFreePerkPoints');
+  const resetBtn = document.getElementById('resetPerksBtn');
+  if (!grid || typeof PERKS_DB === 'undefined') return;
+
+  const freePts = getAvailablePerkPoints();
+  const spentPts = getSpentPerkPoints();
+  if (pointsEl) pointsEl.textContent = freePts;
+  if (resetBtn) {
+    resetBtn.disabled = spentPts <= 0;
+  }
+
+  grid.innerHTML = '';
+  PERKS_DB.forEach(perk => {
+    const st = getPerkNextState(perk);
+    const canBuy = st.meetsReq && freePts >= st.cost;
+
+    const card = document.createElement('div');
+    card.className = 'shop-item';
+    card.style.cursor = 'pointer';
+
+    const rClass = st.rank > 0 ? 'rarity-rare' : 'rarity-common';
+    card.innerHTML = `
+      <div>
+        <div class="shop-item-art ${rClass}" style="position: relative;">
+          <img src="${perk.icon}" alt="${perk.title}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+          <span style="display:none; font-size: 26px;">${perk.fallbackEmoji}</span>
+          ${st.rank > 0 ? `<span style="position:absolute; bottom:2px; right:4px; font-size:10px; font-weight:800; color:#8ac926; text-shadow:0 1px 2px #000;">Ур.${st.rank}</span>` : ''}
+        </div>
+        <div class="shop-item-title">${perk.title}</div>
+        <div class="shop-item-type">
+          Цена: <b style="color:${freePts >= st.cost ? '#8ac926' : '#ff595e'};">${st.cost} очк.</b><br>
+          <span style="color:${st.meetsReq ? '#aaa' : '#ff595e'};">${st.reqLabel}</span>
+        </div>
+      </div>
+      <button type="button" class="btn-buy" ${canBuy ? '' : 'disabled'}>Изучить</button>
+    `;
+
+    card.addEventListener('click', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      openPerkDetailsModal(perk);
+    });
+
+    card.querySelector('button').addEventListener('click', (e) => {
+      e.stopPropagation();
+      upgradePerk(perk.id);
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+function openPerkDetailsModal(perk) {
+  const st = getPerkNextState(perk);
+  const freePts = getAvailablePerkPoints();
+  const canBuy = st.meetsReq && freePts >= st.cost;
+
+  const html = `
+    <div class="shop-item-art ${st.rank > 0 ? 'rarity-rare' : 'rarity-common'}" style="margin: 0 auto 10px;">
+      <img src="${perk.icon}" alt="${perk.title}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+      <span style="display:none; font-size: 28px;">${perk.fallbackEmoji}</span>
+    </div>
+    <div style="font-size: 12px; color: #aaa; margin-bottom: 6px;">Текущий ранг: <b style="color:#8ac926;">${st.rank}</b></div>
+    <p style="font-size: 12px; color: #ddd; margin-bottom: 10px; line-height: 1.4;">${perk.desc}</p>
+    <div style="text-align: left; font-size: 12px; background: rgba(0,0,0,0.28); padding: 8px 10px; border-radius: 8px;">
+      <div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+        <span style="color:#bbb;">Эффект:</span><b style="color:#8ac926;">${perk.bonusLabel}</b>
+      </div>
+      <div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+        <span style="color:#bbb;">Требование:</span><b style="color:${st.meetsReq ? '#fff' : '#ff595e'};">${st.reqLabel}</b>
+      </div>
+      <div style="display:flex; justify-content:space-between; padding:3px 0;">
+        <span style="color:#bbb;">Стоимость:</span><b style="color:${freePts >= st.cost ? '#ffca3a' : '#ff595e'};">${st.cost} очк. (есть: ${freePts})</b>
+      </div>
+    </div>
+  `;
+
+  if (canBuy && typeof showGameConfirm === 'function') {
+    showGameConfirm('', perk.title, html, `Применить (${st.cost} очк.)`, 'Закрыть').then(ok => {
+      if (ok) upgradePerk(perk.id);
+    });
+  } else if (typeof showGameAlert === 'function') {
+    showGameAlert('', perk.title, html);
+  }
+}
+
+function upgradePerk(perkId) {
+  const perk = PERKS_DB.find(p => p.id === perkId);
+  if (!perk) return;
+
+  const st = getPerkNextState(perk);
+  if (!st.meetsReq || getAvailablePerkPoints() < st.cost) return;
+
+  if (!gameState.perks) gameState.perks = {};
+  gameState.perks[perk.id] = st.rank + 1;
+
+  if (typeof perk.applyImmediate === 'function') {
+    perk.applyImmediate(gameState);
+  }
+
+  saveGame();
+  renderCpuPerks();
+  if (typeof renderCpuParams === 'function') renderCpuParams();
+  if (typeof renderHangar === 'function') renderHangar();
+  if (typeof updateUI === 'function') updateUI();
+}
+
+async function resetAllPerks() {
+  const spent = getSpentPerkPoints();
+  if (spent <= 0) return;
+
+  const iso = Number(gameState.resources?.isotope) || 0;
+  if (iso < 1) {
+    if (typeof showGameAlert === 'function') {
+      showGameAlert('☢️', 'Нехватка Y-изотопа', 'Для сброса способностей требуется 1 ☢️ Y-изотоп.');
+    }
+    return;
+  }
+
+  if (typeof showGameConfirm === 'function') {
+    const ok = await showGameConfirm(
+      '☢️',
+      'Забыть все способности?',
+      `Потратить <b>1 ☢️ Y-изотоп</b> и вернуть все <b>${spent}</b> вложенных очков навыков?`,
+      'Сбросить (1 ☢️)',
+      'Отмена'
+    );
+    if (!ok) return;
+  }
+
+  addResource('isotope', -1);
+  PERKS_DB.forEach(p => {
+    const rank = getPerkRank(p.id);
+    if (rank > 0 && typeof p.revertAll === 'function') {
+      p.revertAll(gameState, rank);
+    }
+  });
+
+  gameState.perks = {};
+  saveGame();
+  renderCpuPerks();
+  if (typeof renderCpuParams === 'function') renderCpuParams();
+  if (typeof renderHangar === 'function') renderHangar();
+  if (typeof updateUI === 'function') updateUI();
+}

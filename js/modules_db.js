@@ -108,7 +108,6 @@ const TANK_MODULES_DB = {
     category: 'chassis',
     title: 'Ходовая «Т-34к обр. 41»',
     desc: 'Кустарно изготовленная по чертежам подвески танка «Т-34». Индивидуальная свечная пружинная подвеска Кристи со сдвоенными опорными катками на борт.',
-    rarity: 'trash',
     price: 600,
     craftCost: { ferrous: 5, nonferrous: 1, pol: 5, zip: 3 },
     art: {

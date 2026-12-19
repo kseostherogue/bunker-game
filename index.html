@@ -79,11 +79,22 @@
 
         <div class="cpu-subtabs" style="display: flex; gap: 8px; margin-bottom: 12px;">
           <button type="button" id="cpuSubParamsBtn" class="btn-tool active" style="flex: 1;">📊 Параметры</button>
+          <button type="button" id="cpuSubPerksBtn" class="btn-tool" style="flex: 1;">🧬 Способности</button>
           <button type="button" id="cpuSubConsoleBtn" class="btn-tool" style="flex: 1;">⌨️ Консоль</button>
         </div>
 
         <div id="cpuParamsView">
           <div id="cpuStatsContainer" class="work-card" style="text-align: left; margin-top: 0;"></div>
+        </div>
+
+        <div id="cpuSubPerks" class="cpu-subview hidden">
+          <div class="work-card" style="display: flex; justify-content: space-between; align-items: center; margin-top: 0; margin-bottom: 10px; padding: 10px 12px;">
+            <div style="font-size: 13px;">Свободные очки: <b id="cpuFreePerkPoints" style="color: #8ac926; font-size: 15px;">0</b></div>
+            <button type="button" id="resetPerksBtn" class="btn-small" style="background: rgba(255, 89, 94, 0.18); color: #ff595e; border: 1px solid #ff595e;">
+              ☢️ Сбросить (1 изотоп)
+            </button>
+          </div>
+          <div id="cpuPerksGrid" class="cards-grid"></div>
         </div>
 
         <div id="cpuConsoleView" class="hidden">
@@ -226,9 +237,9 @@
 
   <script src="js/ui_modal.js?v=0.002"></script>
   <script src="js/vk.js?v=0.003"></script>
-  <script src="js/state.js?v=0.09"></script>
-  <script src="js/modules_db.js?v=0.018"></script>
-  <script src="js/hangar.js?v=0.004"></script>
+  <script src="js/state.js?v=0.091"></script>
+  <script src="js/modules_db.js?v=0.019"></script>
+  <script src="js/hangar.js?v=0.005"></script>
   <script src="js/blueprints_db.js?v=0.004""></script>
   <script src="js/shop_work.js"></script>
   <script src="js/coloring.js?v=0.04"></script>
@@ -236,7 +247,8 @@
   <script src="js/collection.js?v=0.005"></script>
   <script src="js/storage.js?v=0.08"></script>
   <script src="js/merge_game.js?v=0.03"></script>
-  <script src="js/cpu.js?v=0.002"></script>
+  <script src="js/perks_db.js?v=0.001"></script>
+  <script src="js/cpu.js?v=0.003"></script>
   <script src="js/main.js?v=0.04"></script>
 
     <!-- Официальный SDK ВКонтакте -->

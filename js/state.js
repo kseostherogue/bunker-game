@@ -46,7 +46,7 @@ const defaultState = {
     subTurretGuns: {}, // { [uid_малой_башни]: uid_пушки }
     internal: []
   },
-
+  perks: {},
   unlockedBlueprints: Array.of('bp_chassis_t34obr41k'),
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
@@ -159,7 +159,7 @@ function applyParsedSave(parsed) {
     unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
       ? parsed.unlockedBlueprints
       : Array.of('bp_chassis_t34obr41k'),
-
+    perks: parsed.perks || {},
     craftedItems: Array.isArray(parsed.craftedItems) ? parsed.craftedItems : Array.of(),
     usedPromoCodes: Array.isArray(parsed.usedPromoCodes) ? parsed.usedPromoCodes : Array.of(),
     bunker:

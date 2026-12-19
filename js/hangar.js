@@ -925,22 +925,28 @@ function getPlayerTankCombatStats() {
   const maxHp = Math.round(baseHp + baseHp * (totalHpBonusPct / 100));
 
   // Скорость (км/ч и м/с) через удельную мощность
-  const isOverweight = totalMass > loadCapacity && totalMass > 0;
+    const isOverweight = totalMass > loadCapacity && totalMass > 0;
   const pilotSpeedSkill = Math.max(0, Number(gameState?.skills?.charisma) || 0);
+  const perksSpeedBonus = typeof getTankPerksSpeedBonus === 'function' ? getTankPerksSpeedBonus() : 0;
   let finalSpeedKmh = 0;
 
   if (baseSpeed > 0 && enginePower > 0 && totalMass > 0) {
     const hpPerTon = enginePower / totalMass;
     const powerFactor = Math.min(1.2, Math.max(0.4, hpPerTon / 25));
-    const rawSpeedKmh = baseSpeed * powerFactor + pilotSpeedSkill * 0.2;
+    const rawSpeedKmh = baseSpeed * powerFactor + pilotSpeedSkill * 0.2 + perksSpeedBonus;
     finalSpeedKmh = Number((isOverweight ? rawSpeedKmh * 0.7 : rawSpeedKmh).toFixed(1));
   }
   const finalSpeedMs = Number((finalSpeedKmh / 3.6).toFixed(2));
 
-  // Вместимость лута
+  // Вместимость лута (+ бонус перка «Авоська»)
+  const perksLootBonus = typeof getTankPerksLootBonus === 'function' ? getTankPerksLootBonus() : 0;
   const lootCapacity = equipped.chassis
-    ? Number((Math.max(5, loadCapacity - totalMass) + extraLootBonus).toFixed(2))
+    ? Number((Math.max(5, loadCapacity - totalMass) + extraLootBonus + perksLootBonus).toFixed(2))
     : 0;
+
+  // Бонусы перков на точность («Зоркий Сокол») и шанс крита («6-7»)
+  const perksAccBonus = typeof getTankPerksAccuracyBonus === 'function' ? getTankPerksAccuracyBonus() : 0;
+  const perksCritBonus = typeof getTankPerksCritBonus === 'function' ? getTankPerksCritBonus() : 0;
 
   // Формируем список всех установленных орудий для залпа
   const allGuns = [equipped.gun, ...subGuns].filter(Boolean);
@@ -957,11 +963,12 @@ function getPlayerTankCombatStats() {
       penetration: Number(g.stats?.penetration) || 0,
       range: Number(g.stats?.range) || 400,
       reloadTime: Number(Math.max(0.5, (Number(g.stats?.reloadTime) || 3) + reloadModifier).toFixed(2)),
-      totalAccuracy: Math.min(99, baseGunAcc + gunAccBonus + accuracyBonus),
-      totalCritChance: critChance + (Number(g.stats?.critChance) || 0),
+      totalAccuracy: Math.min(99, baseGunAcc + gunAccBonus + accuracyBonus + perksAccBonus),
+      totalCritChance: critChance + perksCritBonus + (Number(g.stats?.critChance) || 0),
       critDamage: Number(g.stats?.critDamage) || 130
     };
   });
+
 
   // Сводные показатели по вооружению (перезарядка по самой долгой пушке)
   const primaryWeapon = weapons[0] || null;
@@ -974,7 +981,7 @@ function getPlayerTankCombatStats() {
   const range = weapons.length > 0 ? Math.max(...weapons.map(w => w.range)) : 400;
   const reloadTime = weapons.length > 0 ? Math.max(...weapons.map(w => w.reloadTime)) : 0;
   const totalAccuracy = primaryWeapon ? primaryWeapon.totalAccuracy : 0;
-  const totalCritChance = primaryWeapon ? primaryWeapon.totalCritChance : critChance;
+  const totalCritChance = primaryWeapon ? primaryWeapon.totalCritChance : critChance + perksCritBonus;
   const critDamage = primaryWeapon ? primaryWeapon.critDamage : 130;
 
   const hasBrokenModule = [
