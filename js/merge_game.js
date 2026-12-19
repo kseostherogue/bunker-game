@@ -249,6 +249,7 @@ function collectLootCrate(r, c, tier) {
   saveMergeBoardLocal();
   updateChangedCells();
   saveGame();
+  triggerColumnCascadeIfNeeded(c);
 
   if (typeof renderStorage === 'function') {
     renderStorage();
@@ -281,6 +282,8 @@ function collectSpecialDocToStorage(r, c, docKey) {
   saveMergeBoardLocal();
   updateChangedCells();
   saveGame();
+  triggerColumnCascadeIfNeeded(c);
+
 
   if (typeof renderStorage === 'function') {
     renderStorage();
@@ -297,6 +300,7 @@ function collectSpecialDocToStorage(r, c, docKey) {
     alert(`${icon} ${msg}`);
   }
 }
+let isCascadeMode = false;
 
 document.addEventListener('DOMContentLoaded', () => {
   initMergeGame();
@@ -309,22 +313,26 @@ document.addEventListener('DOMContentLoaded', () => {
     eraserBtn.addEventListener('click', toggleEraserMode);
   }
 
+  const openCascadeBtn = document.getElementById('openMergeGameCascadeBtn');
+
   if (openBtn && menuView && mergeView) {
     openBtn.addEventListener('click', () => {
+      isCascadeMode = false;
       menuView.classList.add('hidden');
       mergeView.classList.remove('hidden');
       renderMergeBoard();
     });
-
-    // При нажатии на нижнюю кнопку "Работа" всегда показываем главное меню заданий
-    const workTabBtn = document.querySelector('[data-target="tabWork"]');
-    if (workTabBtn) {
-      workTabBtn.addEventListener('click', () => {
-        mergeView.classList.add('hidden');
-        menuView.classList.remove('hidden');
-      });
-    }
   }
+
+  if (openCascadeBtn && menuView && mergeView) {
+    openCascadeBtn.addEventListener('click', () => {
+      isCascadeMode = true;
+      menuView.classList.add('hidden');
+      mergeView.classList.remove('hidden');
+      renderMergeBoard();
+    });
+  }
+
 
 
   const shuffleBtn = document.getElementById('shuffleMergeBtn');
@@ -649,7 +657,9 @@ function openMergeEnvelope(r, c) {
     saveMergeBoardLocal();
     updateChangedCells();
     addResource('credits', finalCredits);
+    triggerColumnCascadeIfNeeded(c);
     return;
+
   }
 
   // 3. Обычный документ 1-9 уровня (удача смещает выпадение к старшим уровням)
@@ -674,6 +684,129 @@ function openMergeEnvelope(r, c) {
   selectedMergeCell = null;
   saveMergeBoardLocal();
   updateChangedCells();
+}
+function showComboPopup(r, c, multiplier, xpGained) {
+  const grid = document.getElementById('mergeGrid');
+  if (!grid) return;
+  const targetCell = grid.children[r * MERGE_COLS + c];
+  if (!targetCell) return;
+
+  const rect = targetCell.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.innerHTML = `КОМБО ×${multiplier}!<br><span style="font-size:12px; color:#8ac926;">+${xpGained} 🎖</span>`;
+  el.style.cssText = `
+    position: fixed;
+    left: ${rect.left + rect.width / 2}px;
+    top: ${rect.top}px;
+    transform: translate(-50%, -20%);
+    color: #ff595e;
+    font-weight: 900;
+    font-size: 15px;
+    text-align: center;
+    line-height: 1.15;
+    text-shadow: 0 2px 4px #000, 0 0 10px rgba(255, 89, 94, 0.8);
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.9s ease-out, opacity 0.9s ease-out;
+  `;
+  document.body.appendChild(el);
+
+  requestAnimationFrame(() => {
+    el.style.transform = 'translate(-50%, -52px) scale(1.2)';
+    el.style.opacity = '0';
+  });
+
+  setTimeout(() => el.remove(), 950);
+}
+
+// Ищет непрерывную вертикальную группу из 2 и более одинаковых документов (1-9 ур.) в столбце originCol
+function findCascadeGroupInColumn(originCol) {
+  if (originCol < 0 || originCol >= MERGE_COLS) return null;
+
+  for (let r = MERGE_ROWS - 1; r >= 1; r--) {
+    const val = getCell(r, originCol);
+    if (val < 1 || val >= 10) continue;
+
+    // Считаем сколько одинаковых листиков подряд идёт вверх от r
+    const rows = [r];
+    let topR = r - 1;
+    while (topR >= 0 && getCell(topR, originCol) === val) {
+      rows.push(topR);
+      topR--;
+    }
+
+    if (rows.length >= 2) {
+      return {
+        dstR: r,          // Нижняя клетка группы, куда схлопнется вся стопка
+        col: originCol,
+        clearRows: rows.slice(1), // Все верхние клетки группы, которые исчезнут
+        count: rows.length,
+        lvl: val
+      };
+    }
+  }
+  return null;
+}
+
+function runCascadeStep(comboMultiplier, originCol) {
+  if (!isCascadeMode) {
+    isMergingAnim = false;
+    return;
+  }
+
+  const group = findCascadeGroupInColumn(originCol);
+  if (!group) {
+    isMergingAnim = false;
+    return;
+  }
+
+  setTimeout(() => {
+    // 2 листика -> +1 ур., 3 листика -> +2 ур., 4 листика -> +3 ур., но не выше 10 ур.
+    const levelGain = group.count - 1;
+    const newLevel = Math.min(10, group.lvl + levelGain);
+
+    playMergeEffect(group.dstR, group.col, newLevel);
+
+    if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
+      vkBridge.send('VKWebAppTapticImpactOccurred', { style: 'medium' }).catch(() => {});
+    }
+
+    const resultCode =
+      newLevel === 10 && Math.random() < LENIN_VOL_CHANCE
+        ? LENIN_VOL_CODE
+        : newLevel;
+
+    // Записываем итоговый документ вниз стопки, а все верхние одинаковые клетки очищаем
+    setCell(group.dstR, group.col, resultCode);
+    group.clearRows.forEach(rIdx => setCell(rIdx, group.col, 0));
+
+    applyGravityAndRefill(group.dstR, group.col);
+
+    // Бонус опыта умножается на комбо и на размер схлопнувшейся стопки (count - 1)
+    const xpEarned = getMergeXpReward(group.lvl) * levelGain * comboMultiplier;
+    addXp(xpEarned);
+    showComboPopup(group.dstR, group.col, comboMultiplier, xpEarned);
+
+    saveMergeBoardLocal();
+    updateChangedCells();
+
+    // Проверяем, не образовалась ли новая группа после падения в этом же столбце
+    runCascadeStep(comboMultiplier + 1, originCol);
+  }, 240);
+}
+function triggerColumnCascadeIfNeeded(col) {
+  if (!isCascadeMode) return;
+  if (findCascadeGroupInColumn(col)) {
+    isMergingAnim = true;
+    runCascadeStep(1, col);
+  }
+}
+
+
+function getMergeXpReward(sourceLvl) {
+  if (sourceLvl >= 8) return 5; // Объединение 8-8 или 9-9
+  if (sourceLvl >= 4) return 2; // Объединение 4-4 .. 7-7
+  return 1;                     // Объединение 1-1 .. 3-3
 }
 
 function handleMergeClick(r, c) {
@@ -702,6 +835,8 @@ function handleMergeClick(r, c) {
       saveMergeBoardLocal();
       updateChangedCells();
       updateMergeActionButtons();
+      triggerColumnCascadeIfNeeded(c);
+
     } else {
       const grid = document.getElementById('mergeGrid');
       const targetCell = grid ? grid.children[r * MERGE_COLS + c] : null;
@@ -791,8 +926,16 @@ function handleMergeClick(r, c) {
       saveMergeBoardLocal();
       // 2. Обновляем только изменившиеся ячейки без полного пересоздания всей сетки 8x12
       updateChangedCells();
-      addXp(2);
-      isMergingAnim = false;
+      
+      addXp(getMergeXpReward(lvl));
+      if (isCascadeMode) {
+        runCascadeStep(2, srcC);
+      } else {
+        isMergingAnim = false;
+      }
+
+
+
     };
     // Если обе ячейки найдены на экране — запускаем плавное скольжение
     if (srcCell && dstCell) {
