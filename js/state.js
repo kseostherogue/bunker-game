@@ -249,9 +249,11 @@ async function loadGame() {
       isSaveLoaded = true;
       setEnterGateState('ready', '📱 Локальный режим готов');
     }
-
+    
+    if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
     updateUI();
     return true;
+
   } catch (e) {
     console.error('Ошибка синхронизации с облаком:', e);
     isSaveLoaded = false;

@@ -130,7 +130,15 @@ function initColoringModule() {
       renderUnlockedGallery();
     });
   }
-
+  const galleryViewEl = document.getElementById('coloringGalleryView');
+  if (galleryViewEl) {
+    const obs = new MutationObserver(() => {
+      if (!galleryViewEl.classList.contains('hidden')) {
+        renderUnlockedGallery();
+      }
+    });
+    obs.observe(galleryViewEl, { attributes: true, attributeFilter: ['class'] });
+  }
 
   // Зум колесиком на ПК
   if (wrapper) {
@@ -261,13 +269,11 @@ function renderUnlockedGallery() {
   if (!grid) return;
   grid.innerHTML = '';
 
-  const pics = Array.isArray(gameState.unlockedPictures) ? gameState.unlockedPictures : [];
-  if (pics.length === 0) {
-    grid.innerHTML = '<p style="color: #aaa; font-size: 13px; text-align: center; grid-column: 1 / -1; padding: 20px 0;">У вас пока нет открытых раскрасок.<br>Их можно найти при изучении Тех. документации («Холст»).</p>';
-    return;
+  if (!Array.isArray(gameState.unlockedPictures) || gameState.unlockedPictures.length === 0) {
+    gameState.unlockedPictures = ['pic_c0001'];
   }
 
-  pics.forEach(picId => {
+  gameState.unlockedPictures.forEach(picId => {
     const pic = DRAWINGS_DB[picId];
     if (!pic) return;
 
@@ -282,6 +288,7 @@ function renderUnlockedGallery() {
     grid.appendChild(card);
   });
 }
+
 
 function openDrawingEditor(picId) {
   const pic = DRAWINGS_DB[picId];
@@ -413,15 +420,19 @@ function evaluateArtwork(pCtx) {
   addResource('credits', earnedCredits);
   addXp(earnedXp);
 
-  if (typeof showGameAlert === 'function') showGameAlert(
-    `Работа оценена!\n` +
-    `• Заполнено: ${coveragePercent}%\n` +
-    `• Гармония: ${harmonyText}\n` +
-    `• Награда: +${earnedCredits} 💰 и +${earnedXp} 🎖 опыта`
-  );
+  if (typeof showGameAlert === 'function') {
+    showGameAlert(
+      '🎨',
+      'Работа оценена!',
+      `• Заполнено: <b>${coveragePercent}%</b>\n• Гармония: ${harmonyText}\n• Награда: <b>+${earnedCredits} 💰</b> и <b>+${earnedXp} 🎖 опыта</b>`
+    );
+  }
 
-  document.getElementById('backToPicsBtn').click();
+  const backBtnEl = document.getElementById('backToPicsBtn');
+  if (backBtnEl) backBtnEl.click();
 }
+
+
 
 function rgbToHue(r, g, b) {
   r /= 255; g /= 255; b /= 255;
