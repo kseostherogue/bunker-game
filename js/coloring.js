@@ -120,6 +120,16 @@ function initColoringModule() {
       if (editorView) editorView.classList.add('hidden');
     });
   }
+  const openGalleryBtn = document.getElementById('openColoringGalleryBtn');
+  if (openGalleryBtn) {
+    openGalleryBtn.addEventListener('click', () => {
+      const menuView = document.getElementById('workMenuView');
+      const galleryView = document.getElementById('coloringGalleryView');
+      if (menuView) menuView.classList.add('hidden');
+      if (galleryView) galleryView.classList.remove('hidden');
+      renderUnlockedGallery();
+    });
+  }
 
 
   // Зум колесиком на ПК
@@ -251,7 +261,13 @@ function renderUnlockedGallery() {
   if (!grid) return;
   grid.innerHTML = '';
 
-  gameState.unlockedPictures.forEach(picId => {
+  const pics = Array.isArray(gameState.unlockedPictures) ? gameState.unlockedPictures : [];
+  if (pics.length === 0) {
+    grid.innerHTML = '<p style="color: #aaa; font-size: 13px; text-align: center; grid-column: 1 / -1; padding: 20px 0;">У вас пока нет открытых раскрасок.<br>Их можно найти при изучении Тех. документации («Холст»).</p>';
+    return;
+  }
+
+  pics.forEach(picId => {
     const pic = DRAWINGS_DB[picId];
     if (!pic) return;
 
@@ -397,7 +413,7 @@ function evaluateArtwork(pCtx) {
   addResource('credits', earnedCredits);
   addXp(earnedXp);
 
-  alert(
+  if (typeof showGameAlert === 'function') showGameAlert(
     `Работа оценена!\n` +
     `• Заполнено: ${coveragePercent}%\n` +
     `• Гармония: ${harmonyText}\n` +

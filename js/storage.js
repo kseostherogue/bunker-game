@@ -9,6 +9,20 @@ const ITEMS_DB = [
   { id: 'polymers', title: 'Полимеры', icon: '🧪', desc: 'Синтетические материалы, изоляция и уплотнители.' },
   { id: 'rareEarth', title: 'Редкоземы', icon: '💎', desc: 'Редкоземельные элементы для высокотехнологичных узлов.' },
 ];
+const ITEM_SCRAP_REWARDS = {
+  // 1 уровень (по 10)
+  oil:        { type: 'fuel',    amount: 10, label: '+10 ⛽ топлива' },
+  nonferrous: { type: 'credits', amount: 10, label: '+10 💰 кредитов' },
+  ferrous:    { type: 'xp',      amount: 10, label: '+10 🎖 опыта' },
+  // 2 уровень (по 20)
+  pol:        { type: 'fuel',    amount: 20, label: '+20 ⛽ топлива' },
+  ecb:        { type: 'credits', amount: 20, label: '+20 💰 кредитов' },
+  zip:        { type: 'xp',      amount: 20, label: '+20 🎖 опыта' },
+  // 3 уровень (по 30)
+  polymers:   { type: 'fuel',    amount: 30, label: '+30 ⛽ топлива' },
+  microchip:  { type: 'credits', amount: 30, label: '+30 💰 кредитов' },
+  rareEarth:  { type: 'xp',      amount: 30, label: '+30 🎖 опыта' }
+};
 
 document.addEventListener('DOMContentLoaded', () => {
   renderStorage();
@@ -349,16 +363,18 @@ function renderStorage() {
     }
   );
   // Боевые пайки из Пищеблока (место на складе не занимают)
+  // Боевые пайки из Пищеблока и мини-игры (место на складе не занимают)
   if (typeof BATTLE_RATIONS_META !== 'undefined' && gameState.rations) {
     Object.entries(BATTLE_RATIONS_META).forEach(([rKey, meta]) => {
       const qty = Number(gameState.rations[rKey]) || 0;
       if (qty <= 0) return;
 
+      const bgPos = `${((meta.frameIdx || 0) * 100) / 3}% 0`;
       const card = document.createElement('div');
       card.className = 'shop-item';
       card.innerHTML = `
         <div>
-          <div class="shop-item-icon">${meta.icon}</div>
+          <div style="width: 48px; height: 48px; margin: 0 auto 6px; background-image: url('img/items_icons.png'); background-size: 400% 100%; background-position: ${bgPos}; background-repeat: no-repeat; image-rendering: pixelated;"></div>
           <div class="shop-item-title">${meta.title}</div>
           <div class="shop-item-type">В наличии: <b>${qty}</b><br><span style="color:#8ac926; font-size:11px;">Боевой паёк (0 места)</span></div>
         </div>
@@ -374,6 +390,7 @@ function renderStorage() {
       grid.appendChild(card);
     });
   }
+
 
   specialDocCards.forEach(docItem => {
     const qty = Number(docs[docItem.key]) || 0;
@@ -444,7 +461,18 @@ function renderStorage() {
     }
 
     if (!isEquipped) {
-      card.querySelector('button').addEventListener('click', () => {
+      card.querySelector('button').addEventListener('click', async () => {
+        if (typeof showGameConfirm === 'function') {
+          const ok = await showGameConfirm(
+            '♻️',
+            'Утилизация модуля',
+            `Разобрать <b>${inst.title}</b> (${rarityInfo.title}) на лом?\nВы получите: <b>+${scrapCredits} 💰 кредитов</b>.`,
+            'Утилизировать',
+            'Отмена'
+          );
+          if (!ok) return;
+        }
+
         gameState.craftedItems.splice(idx, 1);
         if (scrapCredits > 0) {
           addResource('credits', scrapCredits);
@@ -458,11 +486,11 @@ function renderStorage() {
     grid.appendChild(card);
   });
 
-
-
   ITEMS_DB.forEach(item => {
     const qty = (gameState.items && gameState.items[item.id]) ? gameState.items[item.id] : 0;
     if (qty <= 0) return;
+
+    const reward = ITEM_SCRAP_REWARDS[item.id] || { type: 'credits', amount: 5, label: '+5 💰 кредитов' };
 
     const card = document.createElement('div');
     card.className = 'shop-item';
@@ -472,17 +500,39 @@ function renderStorage() {
         <div class="shop-item-title">${item.title}: ${qty} шт.</div>
         <div class="shop-item-type">${item.desc}</div>
       </div>
-      <button type="button" class="btn-small">Утилизировать (1 шт.)</button>
+      <button type="button" class="btn-small">Утилизировать (${reward.label})</button>
     `;
 
-    card.querySelector('button').addEventListener('click', () => {
-      if (qty > 0) {
-        addItem(item.id, -1);
+    card.querySelector('button').addEventListener('click', async () => {
+      const currentQty = (gameState.items && gameState.items[item.id]) ? gameState.items[item.id] : 0;
+      if (currentQty <= 0) return;
+
+      if (typeof showGameConfirm === 'function') {
+        const ok = await showGameConfirm(
+          '♻️',
+          'Утилизация ресурса',
+          `Утилизировать <b>1 шт. «${item.title}»</b>?\nВы получите: <b>${reward.label}</b>.`,
+          'Утилизировать',
+          'Отмена'
+        );
+        if (!ok) return;
+      }
+
+      if (((gameState.items && gameState.items[item.id]) || 0) <= 0) return;
+      addItem(item.id, -1);
+
+      if (reward.type === 'fuel') {
+        addResource('fuel', reward.amount);
+      } else if (reward.type === 'credits') {
+        addResource('credits', reward.amount);
+      } else if (reward.type === 'xp' && typeof addXp === 'function') {
+        addXp(reward.amount);
       }
     });
 
     grid.appendChild(card);
   });
+
 
   if (grid.children.length === 0) {
     grid.innerHTML = '<p style="color: #aaa; font-size: 13px; text-align: center; grid-column: 1 / -1; padding: 20px 0;">Склад пока пуст.</p>';

@@ -25,13 +25,6 @@ function getCellSpriteMeta(lvl) {
     };
   }
 
-  if (lvl === LENIN_VOL_CODE) {
-    return {
-      frameIdx: EXTRA_SPRITE_FRAMES.lenin, // 15
-      title: 'Том трудов Ленина (нажмите, чтобы забрать на склад)',
-      extraClass: 'max-level lenin-vol'
-    };
-  }
   if (lvl === TRASH_CODE) {
     return {
       frameIdx: EXTRA_SPRITE_FRAMES.trash, // 18
@@ -53,6 +46,14 @@ function getCellSpriteMeta(lvl) {
       extraClass: 'loot-crate letter-cell'
     };
   }
+    if (lvl === BUNDLE_CODE) {
+    return {
+      frameIdx: EXTRA_SPRITE_FRAMES.potato, // 16
+      title: 'Походная котомка (нажмите, чтобы забрать паёк)',
+      extraClass: 'loot-crate'
+    };
+  }
+
 
   const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
   const clampedLvl = Math.min(10, Math.max(1, Number(lvl) || 1));
@@ -175,6 +176,8 @@ const WEIGHT_MIN_SHUFFLES = 10;
 const WEIGHT_CHANCE = 0.01;
 
 const LETTER_CODE = 109;
+const BUNDLE_CODE = 110;
+
 
 function getLetterSpawnChance() {
   const moves = Math.max(0, Number(gameState.mergeMoves) || 0);
@@ -229,6 +232,7 @@ function rollCrateCode() {
     const weight = tier === 1 ? def.weight : def.weight * luckBonus;
     return { code: def.code, weight };
   });
+  entries.push({ code: BUNDLE_CODE, weight: 14 * luckBonus });
 
   const totalWeight = entries.reduce((sum, item) => sum + item.weight, 0);
   let r = Math.random() * totalWeight;
@@ -238,6 +242,7 @@ function rollCrateCode() {
   }
   return CRATE_DEFS[1].code;
 }
+
 
 function showFloatingCratePopup(r, c, crateName) {
   const grid = document.getElementById('mergeGrid');
@@ -271,7 +276,41 @@ function showFloatingCratePopup(r, c, crateName) {
 
   setTimeout(() => el.remove(), 900);
 }
+function showFloatingCustomHtml(r, c, innerHtml, color = '#8ac926') {
+  const grid = document.getElementById('mergeGrid');
+  if (!grid) return;
+  const targetCell = grid.children[r * MERGE_COLS + c];
+  if (!targetCell) return;
 
+  const rect = targetCell.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.innerHTML = innerHtml;
+  el.style.cssText = `
+    position: fixed;
+    left: ${rect.left + rect.width / 2}px;
+    top: ${rect.top + rect.height / 2}px;
+    transform: translate(-50%, -50%);
+    color: ${color};
+    font-weight: 800;
+    font-size: 14px;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-shadow: 0 2px 4px #000, 0 0 8px rgba(0, 0, 0, 0.85);
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.9s ease-out, opacity 0.9s ease-out;
+  `;
+  document.body.appendChild(el);
+
+  requestAnimationFrame(() => {
+    el.style.transform = 'translate(-50%, -62px) scale(1.15)';
+    el.style.opacity = '0';
+  });
+
+  setTimeout(() => el.remove(), 950);
+}
 function collectLootCrate(r, c, tier) {
   if (!gameState.crates) {
     gameState.crates = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -297,15 +336,27 @@ function collectLootCrate(r, c, tier) {
   }
 }
 
-// Код 106 для «Тома трудов Ленина» и перенос на склад
-const LENIN_VOL_CODE = 106;
-const LENIN_VOL_CHANCE = 0.12; // 12% шанс при сборке документа 10 ур.
 
-function collectSpecialDocToStorage(r, c, docKey) {
-  if (!gameState.docs) {
-    gameState.docs = { techDoc: 0, leninVol: 0 };
+function collectRationBundle(r, c) {
+  if (!gameState.rations) {
+    gameState.rations = { rusk: 0, ration: 0, potato: 0, choco: 0 };
   }
-  gameState.docs[docKey] = (Number(gameState.docs[docKey]) || 0) + 1;
+  const keys = ['rusk', 'ration', 'potato', 'choco'];
+  const picked = keys[Math.floor(Math.random() * keys.length)];
+  gameState.rations[picked] = (Number(gameState.rations[picked]) || 0) + 1;
+
+  const meta = (typeof BATTLE_RATIONS_META !== 'undefined' && BATTLE_RATIONS_META[picked])
+    ? BATTLE_RATIONS_META[picked]
+    : { frameIdx: 0, title: 'Паёк' };
+  const bgPos = `${((meta.frameIdx || 0) * 100) / 3}% 0`;
+
+  playCustomCellFx(r, c, 'open', 2.8);
+  showFloatingCustomHtml(
+    r,
+    c,
+    `<span style="display:inline-block; width:30px; height:30px; background-image:url('img/items_icons.png'); background-size:400% 100%; background-position:${bgPos}; background-repeat:no-repeat; image-rendering:pixelated;"></span><span>+1 ${meta.title}</span>`,
+    '#8ac926'
+  );
 
   setCell(r, c, 0);
   selectedMergeCell = null;
@@ -315,22 +366,33 @@ function collectSpecialDocToStorage(r, c, docKey) {
   saveGame();
   triggerColumnCascadeIfNeeded(c);
 
+  if (typeof renderStorage === 'function') {
+    renderStorage();
+  }
+}
+
+function collectSpecialDocToStorage(r, c, docKey) {
+  if (!gameState.docs) {
+    gameState.docs = { techDoc: 0 };
+  }
+  gameState.docs[docKey] = (Number(gameState.docs[docKey]) || 0) + 1;
+
+  playCustomCellFx(r, c, 'open', 2.8);
+  showFloatingCustomHtml(r, c, '📕 +1 Тех. документация', '#ffca3a');
+
+  setCell(r, c, 0);
+  selectedMergeCell = null;
+  applyGravityAndRefill();
+  saveMergeBoardLocal();
+  updateChangedCells();
+  saveGame();
+  triggerColumnCascadeIfNeeded(c);
 
   if (typeof renderStorage === 'function') {
     renderStorage();
   }
-
-  const isLenin = docKey === 'leninVol';
-  const title = isLenin ? 'Том трудов Ленина' : 'Тех. документация';
-  const icon = isLenin ? '📚' : '📕';
-  const msg = `${title} добавлен на склад (место не занимает).`;
-
-  if (typeof showGameAlert === 'function') {
-    showGameAlert(icon, 'Документ получен', msg);
-  } else {
-    alert(`${icon} ${msg}`);
-  }
 }
+
 let isCascadeMode = true;
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -645,15 +707,9 @@ function openMergeEnvelope(r, c) {
   const roll = Math.random() * totalW;
 
   // 1. Взрыв конверта (превращает в мусор себя и часть соседних листиков 1-9 ур.)
+  // 1. Взрыв конверта (превращает в мусор себя и часть соседних листиков 1-9 ур.)
   if (roll < wBoom) {
     playCustomCellFx(r, c, 'boom', 3.4);
-    const gridEl = document.getElementById('mergeGrid');
-    if (gridEl) {
-      gridEl.classList.remove('board-boom-shake');
-      void gridEl.offsetWidth;
-      gridEl.classList.add('board-boom-shake');
-      setTimeout(() => gridEl.classList.remove('board-boom-shake'), 380);
-    }
 
     setCell(r, c, TRASH_CODE);
 
@@ -682,8 +738,33 @@ function openMergeEnvelope(r, c) {
     selectedMergeCell = null;
     saveMergeBoardLocal();
     updateChangedCells();
+
+    // Волна тряски по самим документам от эпицентра взрыва (r, c)
+    const gridEl = document.getElementById('mergeGrid');
+    if (gridEl) {
+      for (let wr = 0; wr < MERGE_ROWS; wr++) {
+        for (let wc = 0; wc < MERGE_COLS; wc++) {
+          const dist = Math.hypot(wr - r, wc - c);
+          if (dist > 6) continue;
+          const cellEl = gridEl.children[wr * MERGE_COLS + wc];
+          if (!cellEl) continue;
+
+          cellEl.classList.remove('blast-wave');
+          void cellEl.offsetWidth;
+          const sp = cellEl.querySelector('.merge-sprite');
+          if (sp) sp.style.animationDelay = `${Math.round(dist * 28)}ms`;
+          cellEl.classList.add('blast-wave');
+          setTimeout(() => {
+            cellEl.classList.remove('blast-wave');
+            if (sp) sp.style.animationDelay = '';
+          }, 650);
+        }
+      }
+    }
+
     return;
   }
+
 
   // 2. Деньги (100 - 500 кредитов, вылетает цифра, клетка схлопывается)
   if (roll < wBoom + wCredits) {
@@ -894,15 +975,21 @@ function handleMergeClick(r, c) {
     collectSpecialDocToStorage(r, c, 'techDoc');
     return;
   }
-  if (lvl === LENIN_VOL_CODE) {
-    collectSpecialDocToStorage(r, c, 'techDoc')
+  if (lvl === 10 || lvl === 106) {
+    collectSpecialDocToStorage(r, c, 'techDoc');
     return;
   }
+
   const crateTier = getCrateTierByCode(lvl);
   if (crateTier > 0) {
     collectLootCrate(r, c, crateTier);
     return;
   }
+  if (lvl === BUNDLE_CODE) {
+    collectRationBundle(r, c);
+    return;
+  }
+
     if (lvl === LETTER_CODE) {
     openMergeEnvelope(r, c);
     return;
@@ -943,7 +1030,7 @@ function handleMergeClick(r, c) {
         const vibStyle = newLevel >= 8 ? 'medium' : 'light';
         vkBridge.send('VKWebAppTapticImpactOccurred', { style: vibStyle }).catch(() => {});
       }
-      setCell(r, c, newLevel);
+
       setCell(r, c, newLevel);
       setCell(srcR, srcC, 0);
 
@@ -953,10 +1040,22 @@ function handleMergeClick(r, c) {
       if (gameState.mergeMoves % 100 === 0) {
         gameState.eraserCharges = getEraserCharges() + 1;
         updateMergeActionButtons();
-        if (typeof showGameAlert === 'function') {
-          showGameAlert('🔦', 'Заряд выжигателя!', 'Вы сделали 100 ходов и получили +1 заряд выжигателя.');
+        showFloatingCustomHtml(r, c, '🔦 +1 Выжигатель', '#ffca3a');
+
+        const eBtn = document.getElementById('eraserMergeBtn');
+        if (eBtn) {
+          eBtn.style.transition = 'box-shadow 0.25s, transform 0.25s, border-color 0.25s';
+          eBtn.style.boxShadow = '0 0 14px #ffca3a';
+          eBtn.style.borderColor = '#ffca3a';
+          eBtn.style.transform = 'scale(1.12)';
+          setTimeout(() => {
+            eBtn.style.boxShadow = '';
+            eBtn.style.borderColor = '';
+            eBtn.style.transform = '';
+          }, 1100);
         }
       }
+
       updateMergeMovesUI();
       saveMergeBoardLocal();
       // 2. Обновляем только изменившиеся ячейки без полного пересоздания всей сетки 8x12

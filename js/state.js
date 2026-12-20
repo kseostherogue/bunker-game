@@ -92,6 +92,7 @@ function enterDemoState() {
   gameState.bunker[1] = { type: 'oil_rig', level: 1, lastCollect: Date.now() };
   gameState.bunker[2] = { type: 'storage', level: 1, lastCollect: Date.now() };
   gameState.resources = { credits: 5000, fuel: 500, isotope: 10 };
+  gameState.unlockedPictures = ['pic_c0001'];
 
   const badge = document.getElementById('debugSaveSize');
   if (badge) {

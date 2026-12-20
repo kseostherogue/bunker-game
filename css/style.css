@@ -1266,19 +1266,21 @@ html, body {
   image-rendering: pixelated;
   filter: sepia(0.35) contrast(1.1);
 }
-@keyframes boardExplodeShake {
-  0%   { transform: translate(0, 0) rotate(0deg); }
-  15%  { transform: translate(-5px, 3px) rotate(-0.8deg); }
-  30%  { transform: translate(5px, -3px) rotate(0.8deg); }
-  45%  { transform: translate(-4px, -2px) rotate(-0.5deg); }
-  60%  { transform: translate(4px, 2px) rotate(0.5deg); }
-  75%  { transform: translate(-2px, 1px) rotate(-0.2deg); }
-  100% { transform: translate(0, 0) rotate(0deg); }
+
+@keyframes spriteBlastWave {
+  0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+  15%  { transform: translate(-4px, -5px) rotate(-12deg) scale(1.15); }
+  35%  { transform: translate(4px, 3px) rotate(10deg) scale(0.92); }
+  55%  { transform: translate(-3px, 2px) rotate(-7deg) scale(1.06); }
+  75%  { transform: translate(2px, -2px) rotate(4deg) scale(0.98); }
+  100% { transform: translate(0, 0) rotate(0deg) scale(1); }
 }
 
-#mergeGrid.board-boom-shake {
-  animation: boardExplodeShake 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+.merge-cell.blast-wave .merge-sprite {
+  animation: spriteBlastWave 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) both;
 }
+
+
 .bunker-cell.built.ready {
   border: 2px solid #8ac926 !important;
   box-shadow: 0 0 12px rgba(138, 201, 38, 0.55), inset 0 0 8px rgba(138, 201, 38, 0.25);

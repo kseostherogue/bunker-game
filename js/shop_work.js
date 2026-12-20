@@ -85,6 +85,7 @@ function initWorkTimer() {
   if (!watchAdBtn) return;
 
   function updateTimerUI() {
+    if (!timerText) return;
     const now = Date.now();
     const passed = now - (gameState.lastAdWatchTime || 0);
     const remaining = AD_COOLDOWN_MS - passed;

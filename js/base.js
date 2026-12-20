@@ -7,11 +7,12 @@ const TOP_BUNKER_ROOMS = [
 ];
 
 const BATTLE_RATIONS_META = {
-  rusk:   { title: 'Сухарь',                 icon: '🥖', desc: 'Восстанавливает 25% ОЗ в бою.' },
-  ration: { title: 'Сухпай',                 icon: '🥫', desc: 'Восстанавливает 50% ОЗ в бою.' },
-  potato: { title: 'Картошка',         icon: '🥔', desc: 'Увеличивает длительность хода с 5с до 6с.' },
-  choco:  { title: 'Шоколадка «Феликсовна»', icon: '🍫', desc: 'Увеличивает длительность хода с 5с до 7с.' }
+  rusk:   { frameIdx: 0, title: 'Сухарь',                 icon: '🥖', desc: 'Восстанавливает 25% ОЗ в бою.' },
+  ration: { frameIdx: 1, title: 'Сухпай',                 icon: '🥫', desc: 'Восстанавливает 50% ОЗ в бою.' },
+  potato: { frameIdx: 2, title: 'Сырая картошка',         icon: '🥔', desc: 'Увеличивает длительность хода с 5с до 6с.' },
+  choco:  { frameIdx: 3, title: 'Шоколадка «Феликсовна»', icon: '🍫', desc: 'Увеличивает длительность хода с 5с до 7с.' }
 };
+
 
 const ROOM_TYPES = {
   power_plant: {
@@ -138,7 +139,7 @@ function getRoomSceneHtml(roomKey) {
       <div class="room-scene" aria-hidden="true">
         <img class="room-layer room-layer-bg" src="img/rooms/base_power_bg.png" alt="">
         <div class="room-stage">
-          <img class="room-layer room-layer-back" src="img/rooms/base_gangar_back.png" alt="">
+          <img class="room-layer room-layer-back" src="img/rooms/base_hangar_back.png" alt="">
           <canvas id="bunkerMiniTankCanvas" width="160" height="90" style="position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: 150px; height: auto; pointer-events: none; z-index: 3;"></canvas>
         </div>
         <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
