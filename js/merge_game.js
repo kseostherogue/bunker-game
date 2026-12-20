@@ -19,7 +19,7 @@ function getCellSpriteMeta(lvl) {
   if (crateTier > 0) {
     const def = CRATE_DEFS[crateTier];
     return {
-      frameIdx: 9 + crateTier, // 1 ур. -> 10, ..., 5 ур. -> 14
+      frameIdx: 9 + crateTier,
       title: `${def.name} (нажмите, чтобы забрать на склад)`,
       extraClass: 'loot-crate'
     };
@@ -27,44 +27,42 @@ function getCellSpriteMeta(lvl) {
 
   if (lvl === TRASH_CODE) {
     return {
-      frameIdx: EXTRA_SPRITE_FRAMES.trash, // 18
+      frameIdx: EXTRA_SPRITE_FRAMES.trash,
       title: 'Мусор (убирается только сжиганием доски)',
       extraClass: 'trash-cell'
     };
   }
   if (lvl === WEIGHT_CODE) {
     return {
-      frameIdx: EXTRA_SPRITE_FRAMES.weight, // 19 (20-й кадр в minigame_icons.png)
+      frameIdx: EXTRA_SPRITE_FRAMES.weight,
       title: 'Гиря (нельзя сдвинуть или выжечь — убирается только сжиганием всей доски)',
       extraClass: 'weight-cell'
     };
   }
-    if (lvl === LETTER_CODE) {
+  if (lvl === LETTER_CODE) {
     return {
-      frameIdx: EXTRA_SPRITE_FRAMES.letter, // 18
+      frameIdx: EXTRA_SPRITE_FRAMES.letter,
       title: 'Запечатанный конверт (нажмите, чтобы вскрыть)',
       extraClass: 'loot-crate letter-cell'
     };
   }
-    if (lvl === BUNDLE_CODE) {
+  if (lvl === BUNDLE_CODE) {
     return {
-      frameIdx: EXTRA_SPRITE_FRAMES.potato, // 16
+      frameIdx: EXTRA_SPRITE_FRAMES.potato,
       title: 'Походная котомка (нажмите, чтобы забрать паёк)',
       extraClass: 'loot-crate'
     };
   }
 
-
   const doc = DOC_LEVELS[lvl] || DOC_LEVELS[1];
   const clampedLvl = Math.min(10, Math.max(1, Number(lvl) || 1));
   return {
-    frameIdx: clampedLvl - 1, // 1 ур. -> 0, ..., 10 ур. -> 9
+    frameIdx: clampedLvl - 1,
     title: `${doc.name} (Ур. ${clampedLvl})`,
     extraClass: clampedLvl === 10 ? 'max-level' : ''
   };
 }
 
-// 10 уровней документов от листика до Тех. документации
 const DOC_LEVELS = {
   1:  { name: 'Листок', icon: '📄' },
   2:  { name: 'Заметка', icon: '📝' },
@@ -109,7 +107,6 @@ function loadMergeBoardLocal() {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
 
-    // Обратная совместимость: если раньше был сохранён просто массив
     if (Array.isArray(parsed)) {
       return { board: parsed, shuffles: 0, moves: 0, eraser: 1 };
     }
@@ -148,8 +145,6 @@ function initMergeGame() {
   updateMergeActionButtons();
 }
 
-
-//Пять ящиков, веса из 3% и подбор на склад
 const CRATE_CODES = Array.of(101, 102, 103, 104, 105);
 
 const CRATE_DEFS = {
@@ -159,9 +154,9 @@ const CRATE_DEFS = {
   4: { tier: 4, code: 104, name: 'Ящик IV ур.', weight: 2, frameIdx: 3 },
   5: { tier: 5, code: 105, name: 'Ящик V ур.', weight: 0.5, frameIdx: 4 }
 };
-// Константы мусора и гири
+
 const TRASH_CODE = 107;
-const TRASH_CHANCE_STEP = 0.0025; // +0.25% за каждое перемешивание (очень плавный рост)
+const TRASH_CHANCE_STEP = 0.0025;
 const TRASH_CHANCE_MAX = 0.18;
 
 function getTrashSpawnChance() {
@@ -170,7 +165,6 @@ function getTrashSpawnChance() {
   return Math.min(TRASH_CHANCE_MAX, 0.0025 + count * TRASH_CHANCE_STEP);
 }
 
-
 const WEIGHT_CODE = 108;
 const WEIGHT_MIN_SHUFFLES = 10;
 const WEIGHT_CHANCE = 0.01;
@@ -178,14 +172,12 @@ const WEIGHT_CHANCE = 0.01;
 const LETTER_CODE = 109;
 const BUNDLE_CODE = 110;
 
-
 function getLetterSpawnChance() {
   const moves = Math.max(0, Number(gameState.mergeMoves) || 0);
   if (moves >= 500) return 0.02;
   if (moves >= 50) return 0.01;
   return 0;
 }
-
 
 function getWeightSpawnChance() {
   const count = Math.max(0, Number(gameState.shuffleCount) || 0);
@@ -198,11 +190,10 @@ function randomStartDoc(allowCrate = true) {
     if (weightChance > 0 && Math.random() < weightChance) {
       return WEIGHT_CODE;
     }
-        const letterChance = getLetterSpawnChance();
+    const letterChance = getLetterSpawnChance();
     if (letterChance > 0 && Math.random() < letterChance) {
       return LETTER_CODE;
     }
-
     const trashChance = getTrashSpawnChance();
     if (trashChance > 0 && Math.random() < trashChance) {
       return TRASH_CODE;
@@ -221,7 +212,6 @@ function getCrateTierByCode(code) {
 
 function getLuckCrateBonus() {
   const luck = Math.max(0, Number(gameState.skills?.luck) || 0);
-  // При luck = 100 множитель равен 1.5 (+50% к весам ящиков 2–5 ур.)
   return 1 + 0.5 * (luck / 100);
 }
 
@@ -242,8 +232,6 @@ function rollCrateCode() {
   }
   return CRATE_DEFS[1].code;
 }
-
-
 function showFloatingCratePopup(r, c, crateName) {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;
@@ -276,6 +264,7 @@ function showFloatingCratePopup(r, c, crateName) {
 
   setTimeout(() => el.remove(), 900);
 }
+
 function showFloatingCustomHtml(r, c, innerHtml, color = '#8ac926') {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;
@@ -311,6 +300,7 @@ function showFloatingCustomHtml(r, c, innerHtml, color = '#8ac926') {
 
   setTimeout(() => el.remove(), 950);
 }
+
 function collectLootCrate(r, c, tier) {
   if (!gameState.crates) {
     gameState.crates = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -320,6 +310,9 @@ function collectLootCrate(r, c, tier) {
   const def = CRATE_DEFS[tier];
   const crateName = def ? def.name : `Ящик ${tier} ур.`;
 
+  if (typeof SoundFX !== 'undefined') {
+    SoundFX.play('pickup', { volume: 0.75, pitchJitter: 0.06 });
+  }
   playCustomCellFx(r, c, 'open', 2.8);
   showFloatingCratePopup(r, c, crateName);
 
@@ -336,7 +329,6 @@ function collectLootCrate(r, c, tier) {
   }
 }
 
-
 function collectRationBundle(r, c) {
   if (!gameState.rations) {
     gameState.rations = { rusk: 0, ration: 0, potato: 0, choco: 0 };
@@ -350,6 +342,9 @@ function collectRationBundle(r, c) {
     : { frameIdx: 0, title: 'Паёк' };
   const bgPos = `${((meta.frameIdx || 0) * 100) / 3}% 0`;
 
+  if (typeof SoundFX !== 'undefined') {
+    SoundFX.play('pickup', { volume: 0.75, pitchJitter: 0.07 });
+  }
   playCustomCellFx(r, c, 'open', 2.8);
   showFloatingCustomHtml(
     r,
@@ -377,6 +372,9 @@ function collectSpecialDocToStorage(r, c, docKey) {
   }
   gameState.docs[docKey] = (Number(gameState.docs[docKey]) || 0) + 1;
 
+  if (typeof SoundFX !== 'undefined') {
+    SoundFX.play('pickup', { volume: 0.8, pitch: 1.08 });
+  }
   playCustomCellFx(r, c, 'open', 2.8);
   showFloatingCustomHtml(r, c, '📕 +1 Тех. документация', '#ffca3a');
 
@@ -406,8 +404,6 @@ document.addEventListener('DOMContentLoaded', () => {
     eraserBtn.addEventListener('click', toggleEraserMode);
   }
 
-  const openCascadeBtn = document.getElementById('openMergeGameCascadeBtn');
-
   if (openBtn && menuView && mergeView) {
     openBtn.addEventListener('click', () => {
       isCascadeMode = true;
@@ -417,17 +413,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-
-  if (openCascadeBtn && menuView && mergeView) {
-    openCascadeBtn.addEventListener('click', () => {
-      isCascadeMode = true;
-      menuView.classList.add('hidden');
-      mergeView.classList.remove('hidden');
-      renderMergeBoard();
+  const backBtn = document.getElementById('backToWorkMenuBtn');
+  if (backBtn) {
+    backBtn.addEventListener('click', () => {
+      setEraserMode(false);
     });
   }
-
-
 
   const shuffleBtn = document.getElementById('shuffleMergeBtn');
   if (shuffleBtn) {
@@ -442,7 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const mergeGrid = document.getElementById('mergeGrid');
   if (mergeGrid) {
     let swipeStart = null;
-    const SWIPE_THRESHOLD = 18; // Порог срабатывания свайпа в пикселях
+    const SWIPE_THRESHOLD = 18;
 
     mergeGrid.addEventListener('pointerdown', (e) => {
       const cell = e.target.closest('.merge-cell');
@@ -507,9 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
     mergeGrid.addEventListener('pointerup', clearSwipe);
     mergeGrid.addEventListener('pointercancel', clearSwipe);
   }
-
 });
-
 function ensureMergeBoard() {
   const totalCells = MERGE_COLS * MERGE_ROWS;
   if (!Array.isArray(gameState.mergeBoard) || gameState.mergeBoard.length !== totalCells) {
@@ -523,19 +512,17 @@ function ensureMergeBoard() {
       gameState.mergeBoard = Array.from({ length: totalCells }, () => randomStartDoc(false));
       gameState.shuffleCount = 0;
       gameState.mergeMoves = 0;
-      gameState.eraserCharges = 0;
+      gameState.eraserCharges = 1;
       saveMergeBoardLocal();
     }
   }
   return gameState.mergeBoard;
 }
 
-
 function getCell(r, c) {
   const board = ensureMergeBoard();
   return board[r * MERGE_COLS + c];
 }
-
 
 function setCell(r, c, val) {
   gameState.mergeBoard[r * MERGE_COLS + c] = val;
@@ -570,7 +557,8 @@ function renderMergeBoard() {
       grid.appendChild(cellEl);
     }
   }
-  lastMergedCell = null; fallingCellsSet.clear();
+  lastMergedCell = null;
+  fallingCellsSet.clear();
   updateMergeMovesUI();
 }
 
@@ -585,7 +573,6 @@ function updateChangedCells() {
       const idx = r * MERGE_COLS + c;
       const cellEl = grid.children[idx];
       const lvl = getCell(r, c) || 1;
-      // Сбрасываем временные стили полета и анимаций
       cellEl.style.transform = '';
       cellEl.style.transition = '';
       cellEl.style.zIndex = '';
@@ -593,7 +580,6 @@ function updateChangedCells() {
       cellEl.className = 'merge-cell';
 
       if (lastMergedCell && lastMergedCell.r === r && lastMergedCell.c === c) {
-        // Принудительный перезапуск CSS-анимации pop
         void cellEl.offsetWidth;
         cellEl.classList.add('anim-pop');
       } else if (fallingCellsSet.has(`${r}-${c}`)) {
@@ -624,6 +610,14 @@ function setEraserMode(active) {
   const btn = document.getElementById('eraserMergeBtn');
   if (grid) grid.classList.toggle('eraser-active', active);
   if (btn) btn.classList.toggle('active-mode', active);
+
+  if (typeof SoundFX !== 'undefined') {
+    if (active) {
+      SoundFX.startLoop('eraser_loop', 0.45);
+    } else {
+      SoundFX.stopLoop();
+    }
+  }
 }
 
 function toggleEraserMode() {
@@ -662,6 +656,7 @@ function toggleEraserMode() {
   if (typeof showGameAlert === 'function') showGameAlert('🔦', 'Выжигатель', msg);
   else alert(msg);
 }
+
 function showFloatingCreditsPopup(r, c, amount) {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;
@@ -697,7 +692,7 @@ function showFloatingCreditsPopup(r, c, amount) {
 function openMergeEnvelope(r, c) {
   const luck = Math.max(1, Number(gameState.skills?.luck) || 1);
   const reaction = Math.max(1, Number(gameState.skills?.charisma) || 1);
-  const luckMult = 1 + (luck - 1) * 0.02; // +2% к весу ценного лута за единицу удачи
+  const luckMult = 1 + (luck - 1) * 0.02;
 
   const wBoom = 16;
   const wCredits = 32;
@@ -706,14 +701,14 @@ function openMergeEnvelope(r, c) {
   const totalW = wBoom + wCredits + wDoc + wRare;
   const roll = Math.random() * totalW;
 
-  // 1. Взрыв конверта (превращает в мусор себя и часть соседних листиков 1-9 ур.)
-  // 1. Взрыв конверта (превращает в мусор себя и часть соседних листиков 1-9 ур.)
+  // 1. Взрыв конверта
   if (roll < wBoom) {
+    if (typeof SoundFX !== 'undefined') {
+      SoundFX.play('boom', { volume: 0.9, pitchJitter: 0.04 });
+    }
     playCustomCellFx(r, c, 'boom', 3.4);
-
     setCell(r, c, TRASH_CODE);
 
-    // Чем выше реакция, тем меньше шанс зацепить соседние документы
     const spreadChance = Math.max(0.15, 0.55 - (reaction - 1) * 0.015);
     const neighbors = [
       [r - 1, c],
@@ -739,7 +734,6 @@ function openMergeEnvelope(r, c) {
     saveMergeBoardLocal();
     updateChangedCells();
 
-    // Волна тряски по самим документам от эпицентра взрыва (r, c)
     const gridEl = document.getElementById('mergeGrid');
     if (gridEl) {
       for (let wr = 0; wr < MERGE_ROWS; wr++) {
@@ -761,16 +755,19 @@ function openMergeEnvelope(r, c) {
         }
       }
     }
-
     return;
   }
 
-
-  // 2. Деньги (100 - 500 кредитов, вылетает цифра, клетка схлопывается)
+  // 2. Деньги (100 - 500 кредитов)
   if (roll < wBoom + wCredits) {
     const baseCredits = 100 + Math.floor(Math.random() * 401);
     const finalCredits = Math.min(500, Math.round(baseCredits * (1 + (luck - 1) * 0.005)));
 
+    if (typeof SoundFX !== 'undefined') {
+      SoundFX.play('envelope', { volume: 0.75, pitchJitter: 0.05 });
+      SoundFX.play('coins', { volume: 0.75, pitchJitter: 0.04 });
+      SoundFX.play('slide', { volume: 0.4, pitchJitter: 0.08 });
+    }
     showFloatingCreditsPopup(r, c, finalCredits);
     setCell(r, c, 0);
     selectedMergeCell = null;
@@ -780,14 +777,16 @@ function openMergeEnvelope(r, c) {
     addResource('credits', finalCredits);
     triggerColumnCascadeIfNeeded(c);
     return;
-
   }
 
-  // 3. Документ 4-9 уровня (листы 1-3 ур. из конверта исключены)
+  // 3. Документ 4-9 уровня
   if (roll < wBoom + wCredits + wDoc) {
     const maxDocLvl = Math.min(9, 6 + Math.floor(luck / 6));
     const docLvl = 4 + Math.floor(Math.random() * (maxDocLvl - 4 + 1));
 
+    if (typeof SoundFX !== 'undefined') {
+      SoundFX.play('envelope', { volume: 0.75, pitchJitter: 0.05 });
+    }
     playCustomCellFx(r, c, 'low', 2.4);
     setCell(r, c, docLvl);
     lastMergedCell = { r, c };
@@ -797,15 +796,17 @@ function openMergeEnvelope(r, c) {
     return;
   }
 
-
   // 4. Редкий приз: Тех. документация (10)
+  if (typeof SoundFX !== 'undefined') {
+    SoundFX.play('envelope', { volume: 0.8 });
+    SoundFX.play('merge_max', { volume: 0.75 });
+  }
   playCustomCellFx(r, c, 'sparks', 3.4);
   setCell(r, c, 10);
   lastMergedCell = { r, c };
   selectedMergeCell = null;
   saveMergeBoardLocal();
   updateChangedCells();
-
 }
 function showComboPopup(r, c, multiplier, xpGained) {
   const grid = document.getElementById('mergeGrid');
@@ -841,7 +842,6 @@ function showComboPopup(r, c, multiplier, xpGained) {
   setTimeout(() => el.remove(), 950);
 }
 
-// Ищет непрерывную вертикальную группу из 2 и более одинаковых документов (1-9 ур.) в столбце originCol
 function findCascadeGroupInColumn(originCol) {
   if (originCol < 0 || originCol >= MERGE_COLS) return null;
 
@@ -849,7 +849,6 @@ function findCascadeGroupInColumn(originCol) {
     const val = getCell(r, originCol);
     if (val < 1 || val >= 10) continue;
 
-    // Считаем сколько одинаковых листиков подряд идёт вверх от r
     const rows = [r];
     let topR = r - 1;
     while (topR >= 0 && getCell(topR, originCol) === val) {
@@ -859,9 +858,9 @@ function findCascadeGroupInColumn(originCol) {
 
     if (rows.length >= 2) {
       return {
-        dstR: r,          // Нижняя клетка группы, куда схлопнется вся стопка
+        dstR: r,
         col: originCol,
-        clearRows: rows.slice(1), // Все верхние клетки группы, которые исчезнут
+        clearRows: rows.slice(1),
         count: rows.length,
         lvl: val
       };
@@ -883,24 +882,25 @@ function runCascadeStep(comboMultiplier, originCol) {
   }
 
   setTimeout(() => {
-    // 2 листика -> +1 ур., 3 листика -> +2 ур., 4 листика -> +3 ур., но не выше 10 ур.
     const levelGain = group.count - 1;
     const newLevel = Math.min(10, group.lvl + levelGain);
 
+    if (typeof SoundFX !== 'undefined') {
+      SoundFX.playMergeByLevel(group.lvl);
+      SoundFX.playCombo(comboMultiplier);
+      SoundFX.play('slide', { volume: 0.4, pitchJitter: 0.1 });
+    }
     playMergeEffect(group.dstR, group.col, newLevel);
 
     if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
       vkBridge.send('VKWebAppTapticImpactOccurred', { style: 'medium' }).catch(() => {});
     }
 
-    // Записываем итоговый документ вниз стопки, а все верхние одинаковые клетки очищаем
     setCell(group.dstR, group.col, newLevel);
     group.clearRows.forEach(rIdx => setCell(rIdx, group.col, 0));
 
-
     applyGravityAndRefill(group.dstR, group.col);
 
-    // Бонус опыта умножается на комбо и на размер схлопнувшейся стопки (count - 1)
     const xpEarned = getMergeXpReward(group.lvl) * levelGain * comboMultiplier;
     addXp(xpEarned);
     showComboPopup(group.dstR, group.col, comboMultiplier, xpEarned);
@@ -908,10 +908,10 @@ function runCascadeStep(comboMultiplier, originCol) {
     saveMergeBoardLocal();
     updateChangedCells();
 
-    // Проверяем, не образовалась ли новая группа после падения в этом же столбце
     runCascadeStep(comboMultiplier + 1, originCol);
   }, 240);
 }
+
 function triggerColumnCascadeIfNeeded(col) {
   if (!isCascadeMode) return;
   if (findCascadeGroupInColumn(col)) {
@@ -920,16 +920,16 @@ function triggerColumnCascadeIfNeeded(col) {
   }
 }
 
-
 function getMergeXpReward(sourceLvl) {
-  if (sourceLvl >= 8) return 5; // Объединение 8-8 или 9-9
-  if (sourceLvl >= 4) return 2; // Объединение 4-4 .. 7-7
-  return 1;                     // Объединение 1-1 .. 3-3
+  if (sourceLvl >= 8) return 5;
+  if (sourceLvl >= 4) return 2;
+  return 1;
 }
 
 function handleMergeClick(r, c) {
   if (isMergingAnim) return;
   const lvl = getCell(r, c);
+
   if (isEraserMode) {
     const isBurnableDoc = lvl >= 1 && lvl <= 10;
     const isTrash = lvl === TRASH_CODE;
@@ -946,6 +946,10 @@ function handleMergeClick(r, c) {
       }
 
       setEraserMode(false);
+      if (typeof SoundFX !== 'undefined') {
+        SoundFX.play('burn_one', { volume: 0.85, pitchJitter: 0.08 });
+        SoundFX.play('slide', { volume: 0.4, pitchJitter: 0.08 });
+      }
       playMergeEffect(r, c, 4);
       setCell(r, c, 0);
       selectedMergeCell = null;
@@ -954,8 +958,10 @@ function handleMergeClick(r, c) {
       updateChangedCells();
       updateMergeActionButtons();
       triggerColumnCascadeIfNeeded(c);
-
     } else {
+      if (typeof SoundFX !== 'undefined') {
+        SoundFX.play('error', { volume: 0.5 });
+      }
       const grid = document.getElementById('mergeGrid');
       const targetCell = grid ? grid.children[r * MERGE_COLS + c] : null;
       if (targetCell) {
@@ -971,10 +977,6 @@ function handleMergeClick(r, c) {
     return;
   }
 
-  if (lvl === 10) {
-    collectSpecialDocToStorage(r, c, 'techDoc');
-    return;
-  }
   if (lvl === 10 || lvl === 106) {
     collectSpecialDocToStorage(r, c, 'techDoc');
     return;
@@ -985,12 +987,13 @@ function handleMergeClick(r, c) {
     collectLootCrate(r, c, crateTier);
     return;
   }
+
   if (lvl === BUNDLE_CODE) {
     collectRationBundle(r, c);
     return;
   }
 
-    if (lvl === LETTER_CODE) {
+  if (lvl === LETTER_CODE) {
     openMergeEnvelope(r, c);
     return;
   }
@@ -998,9 +1001,13 @@ function handleMergeClick(r, c) {
   if (lvl === TRASH_CODE || lvl === WEIGHT_CODE) {
     return;
   }
+
   // 1. Первый клик — выделяем ячейку
   if (!selectedMergeCell) {
     selectedMergeCell = { r, c };
+    if (typeof SoundFX !== 'undefined') {
+      SoundFX.play('select', { volume: 0.35, pitchJitter: 0.06 });
+    }
     updateSelectionVisuals();
     return;
   }
@@ -1008,9 +1015,13 @@ function handleMergeClick(r, c) {
   // 2. Повторный клик по той же ячейке — снимаем выделение
   if (selectedMergeCell.r === r && selectedMergeCell.c === c) {
     selectedMergeCell = null;
+    if (typeof SoundFX !== 'undefined') {
+      SoundFX.play('select', { volume: 0.25, pitch: 0.9 });
+    }
     updateSelectionVisuals();
     return;
   }
+
   const isAdjacent = Math.abs(selectedMergeCell.r - r) + Math.abs(selectedMergeCell.c - c) === 1;
   const sourceLvl = getCell(selectedMergeCell.r, selectedMergeCell.c);
 
@@ -1021,11 +1032,14 @@ function handleMergeClick(r, c) {
     const grid = document.getElementById('mergeGrid');
     const srcCell = grid ? grid.children[srcR * MERGE_COLS + srcC] : null;
     const dstCell = grid ? grid.children[r * MERGE_COLS + c] : null;
-    // Функция завершения слияния после прилета листика
+
     const finishMerge = () => {
-      // 1. Запускаем вспышку мгновенно в точке столкновения
+      if (typeof SoundFX !== 'undefined') {
+        SoundFX.playMergeByLevel(lvl);
+        SoundFX.play('slide', { volume: 0.45, pitchJitter: 0.09 });
+      }
       playMergeEffect(r, c, newLevel);
-      // 2. Короткая виброотдача на телефоне (усиленная для 8-10 уровней)
+
       if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
         const vibStyle = newLevel >= 8 ? 'medium' : 'light';
         vkBridge.send('VKWebAppTapticImpactOccurred', { style: vibStyle }).catch(() => {});
@@ -1037,6 +1051,7 @@ function handleMergeClick(r, c) {
       selectedMergeCell = null;
       applyGravityAndRefill(r, c);
       gameState.mergeMoves = (Number(gameState.mergeMoves) || 0) + 1;
+
       if (gameState.mergeMoves % 100 === 0) {
         gameState.eraserCharges = getEraserCharges() + 1;
         updateMergeActionButtons();
@@ -1058,7 +1073,6 @@ function handleMergeClick(r, c) {
 
       updateMergeMovesUI();
       saveMergeBoardLocal();
-      // 2. Обновляем только изменившиеся ячейки без полного пересоздания всей сетки 8x12
       updateChangedCells();
 
       addXp(getMergeXpReward(lvl));
@@ -1067,50 +1081,45 @@ function handleMergeClick(r, c) {
       } else {
         isMergingAnim = false;
       }
-
-
-
     };
-    // Если обе ячейки найдены на экране — запускаем плавное скольжение
+
     if (srcCell && dstCell) {
       isMergingAnim = true;
-      // Вычисляем ровно 50% расстояния до соседней ячейки
       const dx = (dstCell.offsetLeft - srcCell.offsetLeft) * 0.5;
       const dy = (dstCell.offsetTop - srcCell.offsetTop) * 0.5;
-      // Быстрый сдвиг до границы соприкосновения за 55 мс
       srcCell.style.zIndex = '15';
       srcCell.style.transition = 'transform 0.055s ease-out';
       srcCell.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
-      // Ровно в момент касания (55 мс) запускаем вспышку и обновляем ячейки
       setTimeout(finishMerge, 55);
     } else {
       finishMerge();
     }
   } else if (isAdjacent && sourceLvl !== lvl) {
-    // Если нажали на соседнюю ячейку ДРУГОГО уровня — трясем выбранный листик
+    if (typeof SoundFX !== 'undefined') {
+      SoundFX.play('error', { volume: 0.45, pitchJitter: 0.05 });
+    }
     const grid = document.getElementById('mergeGrid');
     const srcCell = grid ? grid.children[selectedMergeCell.r * MERGE_COLS + selectedMergeCell.c] : null;
     if (srcCell) {
       srcCell.classList.remove('anim-shake');
-      void srcCell.offsetWidth; // Сбрасываем анимацию, чтобы сработала при повторном клике
+      void srcCell.offsetWidth;
       srcCell.classList.add('anim-shake');
       setTimeout(() => srcCell.classList.remove('anim-shake'), 300);
     }
-    // Снимаем выделение с клетки сразу при неудачной попытке
     selectedMergeCell = null;
     updateSelectionVisuals();
-    // Короткая двойная виброотдача ошибки в ВК
     if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
       vkBridge.send('VKWebAppTapticNotificationOccurred', { type: 'error' }).catch(() => {});
     }
   } else {
-    // Если нажали на дальнюю ячейку (не соседнюю) — просто переносим выделение на неё
     selectedMergeCell = { r, c };
+    if (typeof SoundFX !== 'undefined') {
+      SoundFX.play('select', { volume: 0.35, pitchJitter: 0.06 });
+    }
     updateSelectionVisuals();
   }
 }
 
-// Падение верхних объектов в пустые ячейки и генерация новых 1-3 ур. сверху
 function applyGravityAndRefill(mergedR = -1, mergedC = -1, allowCrate = true) {
   fallingCellsSet.clear();
   lastMergedCell = null;
@@ -1143,7 +1152,6 @@ function applyGravityAndRefill(mergedR = -1, mergedC = -1, allowCrate = true) {
   }
 }
 
-
 const SHUFFLE_BASE_COST = 100;
 const BURN_FUEL_COST = 10;
 
@@ -1165,7 +1173,6 @@ function updateMergeActionButtons() {
     eraserBtn.classList.toggle('is-disabled', charges <= 0 && isotope <= 0);
     eraserBtn.classList.toggle('active-mode', isEraserMode);
   }
-
 
   const shuffleBtn = document.getElementById('shuffleMergeBtn');
   if (shuffleBtn) {
@@ -1213,6 +1220,10 @@ function executeShuffleMergeBoard(cost) {
     return;
   }
 
+  if (typeof SoundFX !== 'undefined') {
+    SoundFX.play('shuffle', { volume: 0.85, pitchJitter: 0.04 });
+  }
+
   gameState.shuffleCount = (Number(gameState.shuffleCount) || 0) + 1;
 
   for (let i = gameState.mergeBoard.length - 1; i > 0; i--) {
@@ -1228,7 +1239,6 @@ function executeShuffleMergeBoard(cost) {
   updateChangedCells();
   playShuffleBoardAnim();
   addResource('credits', -cost);
-
 }
 
 function shuffleMergeBoard() {
@@ -1265,6 +1275,10 @@ function executeBurnMergeBoard() {
     return;
   }
 
+  if (typeof SoundFX !== 'undefined') {
+    SoundFX.play('burn_all', { volume: 0.9 });
+  }
+
   gameState.shuffleCount = 0;
   gameState.mergeMoves = 0;
   gameState.eraserCharges = 1;
@@ -1272,7 +1286,7 @@ function executeBurnMergeBoard() {
   updateMergeMovesUI();
   updateMergeActionButtons();
 
-  const board = ensureMergeBoard();
+  ensureMergeBoard();
   for (let i = 0; i < gameState.mergeBoard.length; i++) {
     gameState.mergeBoard[i] = 0;
   }
@@ -1282,7 +1296,6 @@ function executeBurnMergeBoard() {
   saveMergeBoardLocal();
   updateChangedCells();
   addResource('fuel', -BURN_FUEL_COST);
-
 }
 
 function burnMergeBoard() {
@@ -1305,8 +1318,6 @@ function burnMergeBoard() {
     executeBurnMergeBoard
   );
 }
-
-// Мгновенно переключает рамку выделения без перерисовки всей сетки 8x12
 function updateSelectionVisuals() {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;
@@ -1320,6 +1331,7 @@ function updateSelectionVisuals() {
     if (targetCell) targetCell.classList.add('selected');
   }
 }
+
 function playShuffleBoardAnim() {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;
@@ -1331,13 +1343,11 @@ function playShuffleBoardAnim() {
 
       cellEl.classList.remove('anim-shuffle');
       void cellEl.offsetWidth;
-      // Волна от левого верхнего угла к правому нижнему (шаг 10 мс, всего ~180 мс задержки)
       cellEl.style.animationDelay = `${(r + c) * 10}ms`;
       cellEl.classList.add('anim-shuffle');
     }
   }
 }
-
 
 const MERGE_FX_FILES = {
   low: 'img/merge_fx_7.png',
@@ -1348,21 +1358,18 @@ const MERGE_FX_FILES = {
   open: 'img/fx_open.png'
 };
 
-
 const fxCache = {};
 
-// Предзагружаем спрайты и автоматически определяем количество кадров в каждом
 Object.entries(MERGE_FX_FILES).forEach(([key, src]) => {
   const img = new Image();
   img.onload = () => {
     const frames = Math.max(1, Math.round(img.naturalWidth / img.naturalHeight));
     fxCache[key] = { src, frames, loaded: true };
-    if (img.decode) img.decode().catch(() => {}); // Заранее распаковываем в видеопамять
+    if (img.decode) img.decode().catch(() => {});
   };
   img.src = src;
 });
 
-// Создаем один постоянный элемент для эффектов, чтобы телефон не тратил время на создание DOM-узлов
 let sharedFxEl = null;
 let fxAnimId = null;
 
@@ -1391,12 +1398,12 @@ function playMergeEffect(r, c, newLevel) {
   const rect = targetCell.getBoundingClientRect();
   const centerX = rect.left + rect.width / 2;
   const centerY = rect.top + rect.height / 2;
-  // размер вспышек эффекта слияния
-  let scaleMultiplier = 2.0; // Для 1-3 уровней
+
+  let scaleMultiplier = 2.0;
   if (newLevel === 10) scaleMultiplier = 5.0;
   else if (newLevel === 9) scaleMultiplier = 3.8;
-  else if (newLevel >= 7) scaleMultiplier = 3.5; // Для 7-8 уровней (и 6-го, если нужно)
-  else if (newLevel >= 4) scaleMultiplier = 3.0; // Для 4-6 уровней
+  else if (newLevel >= 7) scaleMultiplier = 3.5;
+  else if (newLevel >= 4) scaleMultiplier = 3.0;
 
   const fxSize = rect.width * scaleMultiplier;
 
@@ -1432,6 +1439,7 @@ function playMergeEffect(r, c, newLevel) {
 
   fxAnimId = requestAnimationFrame(step);
 }
+
 function playCustomCellFx(r, c, fxKey, scaleMultiplier = 3.0) {
   const grid = document.getElementById('mergeGrid');
   if (!grid) return;

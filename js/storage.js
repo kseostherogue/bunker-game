@@ -1,24 +1,45 @@
+let itemsSpriteTotal = 7;
+
+(() => {
+  const probe = new Image();
+  probe.onload = () => {
+    if (probe.naturalHeight > 0) {
+      itemsSpriteTotal = Math.max(1, Math.round(probe.naturalWidth / probe.naturalHeight));
+      if (typeof renderStorage === 'function') renderStorage();
+    }
+  };
+  probe.src = 'img/items_icons.png';
+})();
+
+function getItemSpriteStyle(frameIdx) {
+  const total = Math.max(1, itemsSpriteTotal);
+  const bgPos = total > 1 ? `${(frameIdx * 100) / (total - 1)}% 0` : '0% 0';
+  return `background-image: url('img/items_icons.png'); background-size: ${total * 100}% 100%; background-position: ${bgPos}; background-repeat: no-repeat; image-rendering: pixelated;`;
+}
+
+function getItemSpriteHtml(frameIdx, size = 48) {
+  return `<div style="width: ${size}px; height: ${size}px; margin: 0 auto 6px; ${getItemSpriteStyle(frameIdx)}"></div>`;
+}
+
 const ITEMS_DB = [
-  { id: 'ferrous', title: 'Чермет', icon: '🔩', desc: 'Конструкционная сталь и лом для каркасов.' },
-  { id: 'nonferrous', title: 'Цветмет', icon: '🥉', desc: 'Медь, алюминий и сплавы для токопроводов.' },
-  { id: 'oil', title: 'Нефть', icon: '🖤', desc: 'Сырая нефть для переработки и топливных систем.' },
-  { id: 'pol', title: 'ГСМ', icon: '🛢', desc: 'Горюче-смазочные материалы для техники и генераторов.' },
-  { id: 'ecb', title: 'ЭКБ', icon: '🔌', desc: 'Электронная компонентная база: реле, резисторы, разъемы.' },
-  { id: 'zip', title: 'ЗИП', icon: '🧰', desc: 'Запасные части, инструменты и принадлежности для ремонта.' },
-  { id: 'microchip', title: 'Микросхемы', icon: '💻', desc: 'Логические платы и контроллеры для систем.' },
-  { id: 'polymers', title: 'Полимеры', icon: '🧪', desc: 'Синтетические материалы, изоляция и уплотнители.' },
-  { id: 'rareEarth', title: 'Редкоземы', icon: '💎', desc: 'Редкоземельные элементы для высокотехнологичных узлов.' },
+  { id: 'ferrous',    frameIdx: 4, title: 'Чермет',     icon: '🔩', desc: 'Конструкционная сталь и лом для каркасов.' },
+  { id: 'nonferrous', frameIdx: 5, title: 'Цветмет',    icon: '🥉', desc: 'Медь, алюминий и сплавы для токопроводов.' },
+  { id: 'oil',        frameIdx: 6, title: 'Нефть',      icon: '🖤', desc: 'Сырая нефть для переработки и топливных систем.' },
+  { id: 'pol',        title: 'ГСМ',        icon: '🛢', desc: 'Горюче-смазочные материалы для техники и генераторов.' },
+  { id: 'ecb',        title: 'ЭКБ',        icon: '🔌', desc: 'Электронная компонентная база: реле, резисторы, разъемы.' },
+  { id: 'zip',        title: 'ЗИП',        icon: '🧰', desc: 'Запасные части, инструменты и принадлежности для ремонта.' },
+  { id: 'microchip',  title: 'Микросхемы', icon: '💻', desc: 'Логические платы и контроллеры для систем.' },
+  { id: 'polymers',   title: 'Полимеры',   icon: '🧪', desc: 'Синтетические материалы, изоляция и уплотнители.' },
+  { id: 'rareEarth',  title: 'Редкоземы',  icon: '💎', desc: 'Редкоземельные элементы для высокотехнологичных узлов.' }
 ];
+
 const ITEM_SCRAP_REWARDS = {
-  // 1 уровень (по 10)
   oil:        { type: 'fuel',    amount: 10, label: '+10 ⛽ топлива' },
   nonferrous: { type: 'credits', amount: 10, label: '+10 💰 кредитов' },
   ferrous:    { type: 'xp',      amount: 10, label: '+10 🎖 опыта' },
-  // 2 уровень (по 20)
   pol:        { type: 'fuel',    amount: 20, label: '+20 ⛽ топлива' },
   ecb:        { type: 'credits', amount: 20, label: '+20 💰 кредитов' },
   zip:        { type: 'xp',      amount: 20, label: '+20 🎖 опыта' },
-  // 3 уровень (по 30)
   polymers:   { type: 'fuel',    amount: 30, label: '+30 ⛽ топлива' },
   microchip:  { type: 'credits', amount: 30, label: '+30 💰 кредитов' },
   rareEarth:  { type: 'xp',      amount: 30, label: '+30 🎖 опыта' }
@@ -31,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
     storageBtn.addEventListener('click', renderStorage);
   }
 });
+
 const LENIN_QUOTES = Array.of(
   'Учиться, учиться и учиться.',
   'Лучше меньше, да лучше.',
@@ -65,7 +87,6 @@ function openTechDocFromStorage() {
   if (!gameState.docs || (Number(gameState.docs.techDoc) || 0) <= 0) return;
   gameState.docs.techDoc = Number(gameState.docs.techDoc) - 1;
 
-  // 1. Проверка на провал (шанс снижается от интеллекта)
   const failChance = getTechDocFailChance();
   if (Math.random() < failChance) {
     const consolationReward = Math.min(5000, getMaxBlueprintPriceForLevel(gameState.level));
@@ -85,10 +106,8 @@ function openTechDocFromStorage() {
     gameState.skills = { intelligence: 1, charisma: 1, luck: 1 };
   }
 
-  // 2. Фиксированные 15% на редкие находки (ровно по 5% каждая, без модификаторов)
   const specialRoll = Math.random();
 
-  // --- 5%: Томик Ленина (+1 Интеллект и цитата) ---
   if (specialRoll < 0.05) {
     const quote = LENIN_QUOTES[Math.floor(Math.random() * LENIN_QUOTES.length)];
     gameState.skills.intelligence = (Number(gameState.skills.intelligence) || 1) + 1;
@@ -102,13 +121,12 @@ function openTechDocFromStorage() {
     return;
   }
 
-  // --- 5%: Холст (новая раскраска с миниатюрой и +1 Реакция) ---
   if (specialRoll < 0.10) {
     gameState.skills.charisma = (Number(gameState.skills.charisma) || 1) + 1;
 
     const lockedPics = (typeof DRAWINGS_DB !== 'undefined')
       ? Object.entries(DRAWINGS_DB).filter(([id]) => !gameState.unlockedPictures.includes(id))
-      : [];
+      : Array.of();
 
     if (lockedPics.length > 0) {
       const [picId, pic] = lockedPics[Math.floor(Math.random() * lockedPics.length)];
@@ -118,8 +136,9 @@ function openTechDocFromStorage() {
       if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
       if (typeof renderShop === 'function') renderShop();
 
-      const thumbHtml = pic.img
-        ? `<div style="margin: 0 auto 8px; max-width: 140px; border: 2px solid #8c6d3f; border-radius: 6px; overflow: hidden; background: #141519;"><img src="${pic.img}" alt="${pic.title}" style="width: 100%; height: auto; display: block; image-rendering: pixelated;"></div>`
+      const imgUrl = pic.src || pic.img;
+      const thumbHtml = imgUrl
+        ? `<div style="margin: 0 auto 8px; max-width: 140px; border: 2px solid #8c6d3f; border-radius: 6px; overflow: hidden; background: #141519;"><img src="${imgUrl}" alt="${pic.title}" style="width: 100%; height: auto; display: block; image-rendering: pixelated;"></div>`
         : '';
 
       showStorageModal(
@@ -140,13 +159,12 @@ function openTechDocFromStorage() {
     return;
   }
 
-  // --- 5%: Плакат (карточка коллекции с миниатюрой и +1 Удача) ---
   if (specialRoll < 0.15) {
     gameState.skills.luck = (Number(gameState.skills.luck) || 1) + 1;
 
     const lockedCards = (typeof CARDS_DB !== 'undefined')
       ? CARDS_DB.filter(card => !gameState.collection.includes(card.id))
-      : [];
+      : Array.of();
 
     if (lockedCards.length > 0) {
       const card = lockedCards[Math.floor(Math.random() * lockedCards.length)];
@@ -177,7 +195,6 @@ function openTechDocFromStorage() {
     return;
   }
 
-  // 3. Остальные 85%: поиск чертежа с учётом порога цены для уровня игрока
   const maxPrice = getMaxBlueprintPriceForLevel(gameState.level);
   const allUnlearnedBps = Array.of();
   const levelTierBps = Array.of();
@@ -226,7 +243,6 @@ function openTechDocFromStorage() {
 
   showStorageModal('📐', 'Расшифрован чертёж!', `Получена награда:\n<b>${pickedBp.title}</b>`);
 }
-
 function getItemTitleById(itemId) {
   const found = ITEMS_DB.find(item => item.id === itemId);
   return found ? found.title : itemId;
@@ -245,7 +261,6 @@ function openStorageCrate(tier) {
       return;
     }
   }
-
 
   gameState.crates[tier] = count - 1;
   const lines = Array.of();
@@ -271,7 +286,7 @@ function openStorageCrate(tier) {
     addResource('isotope', 1);
     lines.push('☢️ Y-изотоп: +1');
   } else if (tier === 4) {
-    const allModules = typeof TANK_MODULES_DB !== 'undefined' ? Object.values(TANK_MODULES_DB) : [];
+    const allModules = typeof TANK_MODULES_DB !== 'undefined' ? Object.values(TANK_MODULES_DB) : Array.of();
     if (allModules.length > 0) {
       const pickedMod = allModules[Math.floor(Math.random() * allModules.length)];
       const rolledRarityId = typeof rollCraftedRarity === 'function' ? rollCraftedRarity('luck') : 'common';
@@ -279,7 +294,7 @@ function openStorageCrate(tier) {
         ? getInstanceModuleData(pickedMod.id, rolledRarityId)
         : { title: pickedMod.title, rarityInfo: { title: 'Обычный', color: '#e0e0e0' }, stats: pickedMod.stats };
 
-      if (!Array.isArray(gameState.craftedItems)) gameState.craftedItems = [];
+      if (!Array.isArray(gameState.craftedItems)) gameState.craftedItems = Array.of();
       const uid = 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       gameState.craftedItems.push({
         uid: uid,
@@ -301,7 +316,6 @@ function openStorageCrate(tier) {
     }
   }
 
-
   saveGame();
   renderStorage();
   if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
@@ -313,7 +327,6 @@ function openStorageCrate(tier) {
     alert(`📦 Открыт Ящик ${tier} ур.!\n${resultText}`);
   }
 }
-
 function renderStorage() {
   const grid = document.getElementById('storageGrid');
   if (!grid) return;
@@ -325,9 +338,10 @@ function renderStorage() {
     countEl.textContent = `${used}/${cap}`;
     countEl.style.color = used > cap ? '#ff595e' : '';
   }
-  
+
   grid.innerHTML = '';
-    const crates = gameState.crates || {};
+
+  const crates = gameState.crates || {};
   for (let tier = 1; tier <= 5; tier++) {
     const qty = Number(crates[tier]) || 0;
     if (qty <= 0) continue;
@@ -353,44 +367,13 @@ function renderStorage() {
   }
 
   const docs = gameState.docs || {};
-  const specialDocCards = Array.of(
-    {
-      key: 'techDoc',
-      frameIdx: 9,
-      title: 'Тех. документация',
-      desc: `Шанс провала: ${Math.round(getTechDocFailChance() * 100)}%. Место не занимает.`,
-      onOpen: openTechDocFromStorage
-    }
-  );
-  // Боевые пайки из Пищеблока (место на складе не занимают)
-  // Боевые пайки из Пищеблока и мини-игры (место на складе не занимают)
-  if (typeof BATTLE_RATIONS_META !== 'undefined' && gameState.rations) {
-    Object.entries(BATTLE_RATIONS_META).forEach(([rKey, meta]) => {
-      const qty = Number(gameState.rations[rKey]) || 0;
-      if (qty <= 0) return;
-
-      const bgPos = `${((meta.frameIdx || 0) * 100) / 3}% 0`;
-      const card = document.createElement('div');
-      card.className = 'shop-item';
-      card.innerHTML = `
-        <div>
-          <div style="width: 48px; height: 48px; margin: 0 auto 6px; background-image: url('img/items_icons.png'); background-size: 400% 100%; background-position: ${bgPos}; background-repeat: no-repeat; image-rendering: pixelated;"></div>
-          <div class="shop-item-title">${meta.title}</div>
-          <div class="shop-item-type">В наличии: <b>${qty}</b><br><span style="color:#8ac926; font-size:11px;">Боевой паёк (0 места)</span></div>
-        </div>
-        <button type="button" class="btn-small">Инфо</button>
-      `;
-
-      card.querySelector('button').addEventListener('click', () => {
-        if (typeof showGameAlert === 'function') {
-          showGameAlert(meta.icon, meta.title, `${meta.desc}\n\nИспользуется в бою из меню «Способности».`);
-        }
-      });
-
-      grid.appendChild(card);
-    });
-  }
-
+  const specialDocCards = Array.of({
+    key: 'techDoc',
+    frameIdx: 9,
+    title: 'Тех. документация',
+    desc: `Шанс провала: ${Math.round(getTechDocFailChance() * 100)}%. Место не занимает.`,
+    onOpen: openTechDocFromStorage
+  });
 
   specialDocCards.forEach(docItem => {
     const qty = Number(docs[docItem.key]) || 0;
@@ -410,8 +393,37 @@ function renderStorage() {
     card.querySelector('button').addEventListener('click', docItem.onOpen);
     grid.appendChild(card);
   });
+
+  // Боевые пайки из Пищеблока и мини-игры (место на складе не занимают)
+  if (typeof BATTLE_RATIONS_META !== 'undefined' && gameState.rations) {
+    Object.entries(BATTLE_RATIONS_META).forEach(([rKey, meta]) => {
+      const qty = Number(gameState.rations[rKey]) || 0;
+      if (qty <= 0) return;
+
+      const iconHtml = getItemSpriteHtml(meta.frameIdx || 0, 48);
+      const card = document.createElement('div');
+      card.className = 'shop-item';
+      card.innerHTML = `
+        <div>
+          ${iconHtml}
+          <div class="shop-item-title">${meta.title}</div>
+          <div class="shop-item-type">В наличии: <b>${qty}</b><br><span style="color:#8ac926; font-size:11px;">Боевой паёк (0 места)</span></div>
+        </div>
+        <button type="button" class="btn-small">Инфо</button>
+      `;
+
+      card.querySelector('button').addEventListener('click', () => {
+        if (typeof showGameAlert === 'function') {
+          showGameAlert(meta.icon, meta.title, `${meta.desc}\n\nИспользуется в бою из меню «Способности».`);
+        }
+      });
+
+      grid.appendChild(card);
+    });
+  }
+
   const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
-  const craftedModules = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [];
+  const craftedModules = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : Array.of();
 
   craftedModules.forEach((entry, idx) => {
     const modId = typeof entry === 'object' && entry !== null ? entry.id : entry;
@@ -491,12 +503,15 @@ function renderStorage() {
     if (qty <= 0) return;
 
     const reward = ITEM_SCRAP_REWARDS[item.id] || { type: 'credits', amount: 5, label: '+5 💰 кредитов' };
+    const itemIconHtml = typeof item.frameIdx === 'number'
+      ? getItemSpriteHtml(item.frameIdx, 48)
+      : `<div class="shop-item-icon">${item.icon}</div>`;
 
     const card = document.createElement('div');
     card.className = 'shop-item';
     card.innerHTML = `
       <div>
-        <div class="shop-item-icon">${item.icon}</div>
+        ${itemIconHtml}
         <div class="shop-item-title">${item.title}: ${qty} шт.</div>
         <div class="shop-item-type">${item.desc}</div>
       </div>
@@ -533,9 +548,7 @@ function renderStorage() {
     grid.appendChild(card);
   });
 
-
   if (grid.children.length === 0) {
     grid.innerHTML = '<p style="color: #aaa; font-size: 13px; text-align: center; grid-column: 1 / -1; padding: 20px 0;">Склад пока пуст.</p>';
   }
 }
-
