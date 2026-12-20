@@ -100,6 +100,15 @@ function initColoringModule() {
       renderUnlockedGallery();
     });
   }
+// В initColoringModule() (рядом с backBtn):
+    const backToWorkBtn = document.getElementById('backToWorkFromGalleryBtn');
+  if (backToWorkBtn) {
+    backToWorkBtn.addEventListener('click', () => {
+      const workColoring = document.getElementById('workColoringView');
+      if (workColoring) workColoring.classList.add('hidden');
+      document.getElementById('workMenuView').classList.remove('hidden');
+    });
+  }
 
   const workNavBtn = document.querySelector('.nav-btn[data-target="tabWork"]');
   if (workNavBtn) {
@@ -111,34 +120,34 @@ function initColoringModule() {
 
       const menuView = document.getElementById('workMenuView');
       const mergeView = document.getElementById('workMergeView');
+      const workColoring = document.getElementById('workColoringView');
       const galleryView = document.getElementById('coloringGalleryView');
       const editorView = document.getElementById('coloringEditorView');
 
       if (menuView) menuView.classList.remove('hidden');
       if (mergeView) mergeView.classList.add('hidden');
-      if (galleryView) galleryView.classList.add('hidden');
+      if (workColoring) workColoring.classList.add('hidden');
+      if (galleryView) galleryView.classList.remove('hidden');
       if (editorView) editorView.classList.add('hidden');
     });
   }
-  const openGalleryBtn = document.getElementById('openColoringGalleryBtn');
+
+  const openGalleryBtn = document.getElementById('openColoringGameBtn');
   if (openGalleryBtn) {
     openGalleryBtn.addEventListener('click', () => {
       const menuView = document.getElementById('workMenuView');
+      const workColoring = document.getElementById('workColoringView');
       const galleryView = document.getElementById('coloringGalleryView');
+      const editorView = document.getElementById('coloringEditorView');
+
       if (menuView) menuView.classList.add('hidden');
+      if (workColoring) workColoring.classList.remove('hidden');
       if (galleryView) galleryView.classList.remove('hidden');
+      if (editorView) editorView.classList.add('hidden');
       renderUnlockedGallery();
     });
   }
-  const galleryViewEl = document.getElementById('coloringGalleryView');
-  if (galleryViewEl) {
-    const obs = new MutationObserver(() => {
-      if (!galleryViewEl.classList.contains('hidden')) {
-        renderUnlockedGallery();
-      }
-    });
-    obs.observe(galleryViewEl, { attributes: true, attributeFilter: ['class'] });
-  }
+
 
   // Зум колесиком на ПК
   if (wrapper) {
@@ -264,9 +273,18 @@ function initColoringModule() {
   renderUnlockedGallery();
 }
 
+// В renderUnlockedGallery():
 function renderUnlockedGallery() {
-  const grid = document.getElementById('unlockedPicsGrid');
-  if (!grid) return;
+  const galleryView = document.getElementById('coloringGalleryView');
+  if (!galleryView) return;
+
+  let grid = document.getElementById('unlockedPicsGrid');
+  if (!grid) {
+    grid = document.createElement('div');
+    grid.id = 'unlockedPicsGrid';
+    grid.className = 'cards-grid';
+    galleryView.appendChild(grid);
+  }
   grid.innerHTML = '';
 
   if (!Array.isArray(gameState.unlockedPictures) || gameState.unlockedPictures.length === 0) {
@@ -282,12 +300,14 @@ function renderUnlockedGallery() {
     card.innerHTML = `
       <div class="shop-item-icon">${pic.icon}</div>
       <div class="shop-item-title">${pic.title}</div>
-      <button class="btn-buy">Раскрасить</button>
+      <button type="button" class="btn-buy">Раскрасить</button>
     `;
     card.querySelector('button').addEventListener('click', () => openDrawingEditor(picId));
     grid.appendChild(card);
   });
 }
+
+
 
 
 function openDrawingEditor(picId) {

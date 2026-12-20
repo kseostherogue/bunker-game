@@ -128,7 +128,6 @@
           <div class="base-header">
             <h2>💼 Подработка на поверхности</h2>
           </div>
-
           <div class="work-card">
             <h3>📺 Просмотр сводки (Реклама ВК)</h3>
             <p>Посмотрите короткий ролик, чтобы получить награду. Доступно раз в час.</p>
@@ -136,20 +135,17 @@
             <button id="watchAdBtn" class="btn-primary">Выполнить задание</button>
             <p id="adTimerText" class="timer-text"></p>
           </div>
-
           <div class="work-card">
             <h3>🗂 Разбор архива (8×12)</h3>
             <p>Соединяйте одинаковые документы до «Тех. документации», чтобы расшифровать редкие чертежи и найти ящики снабжения.</p>
             <button id="openMergeGameBtn" type="button" class="btn-primary">Открыть архив</button>
           </div>
-
           <div class="work-card">
             <h3>🎨 Мастерская раскрасок</h3>
             <p>Раскрашивайте чертежи техники и получайте награду за готовую работу.</p>
             <button id="openColoringGameBtn" type="button" class="btn-primary">Открыть мастерскую</button>
           </div>
         </div>
-
         <!-- Подэкран 2: Мини-игра слияния документов -->
         <div id="workMergeView" class="hidden">
           <div class="base-header" style="margin-bottom: 8px; gap: 6px;">
@@ -164,17 +160,15 @@
           </div>
           <div id="mergeGrid" class="merge-grid"></div>
         </div>
-
-        <!-- Подэкран 3: Мастерская раскрасок -->
+    <!-- Подэкран 3: Мастерская раскрасок -->
         <div id="workColoringView" class="hidden">
           <div id="coloringGalleryView">
-            <div class="base-header">
-              <button id="backFromColoringBtn" type="button" class="btn-small">← Назад</button>
-              <h2>🎨 Мастерская раскрасок</h2>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <h2 style="margin: 0;">🎨 Мастерская раскрасок</h2>
+              <button type="button" id="backToWorkFromGalleryBtn" class="btn-small">← Назад</button>
             </div>
-            <div id="unlockedPicsGrid" class="shop-grid"></div>
+            <div id="unlockedPicsGrid" class="cards-grid"></div>
           </div>
-
           <div id="coloringEditorView" class="hidden">
             <div class="editor-top">
               <button id="backToPicsBtn" type="button" class="btn-small">← Чертежи</button>
@@ -184,13 +178,11 @@
                 <button id="clearCanvasBtn" type="button" class="btn-tool">🗑</button>
               </div>
               <button id="finishColoringBtn" type="button" class="btn-finish">Сдать ✓</button>
-            </div>
-
+            </div>-
             <div class="canvas-wrapper">
               <canvas id="paintCanvas" width="600" height="600"></canvas>
               <canvas id="lineCanvas" width="600" height="600"></canvas>
             </div>
-
             <div class="palette-row" id="coloringPalette"></div>
           </div>
         </div>
@@ -242,7 +234,7 @@
   <script src="js/hangar.js?v=0.005"></script>
   <script src="js/blueprints_db.js?v=0.004"></script>
   <script src="js/shop_work.js?v=0.004"></script>
-  <script src="js/coloring.js?v=0.06"></script>
+  <script src="js/coloring.js?v=0.061"></script>
   <script src="js/base.js?v=0.009"></script>
   <script src="js/collection.js?v=0.005"></script>
   <script src="js/storage.js?v=0.082"></script>
