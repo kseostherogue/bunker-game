@@ -134,18 +134,19 @@ function getRoomSceneHtml(roomKey) {
     `;
   }
 
-    if (roomKey === 'top_hangar') {
+  if (roomKey === 'top_hangar') {
     return `
       <div class="room-scene" aria-hidden="true">
         <img class="room-layer room-layer-bg" src="img/rooms/base_power_bg.png" alt="">
         <div class="room-stage">
           <img class="room-layer room-layer-back" src="img/rooms/base_hangar_back.png" alt="">
-          <canvas id="bunkerMiniTankCanvas" width="160" height="90" style="position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: 150px; height: auto; pointer-events: none; z-index: 3;"></canvas>
         </div>
+        <canvas id="bunkerMiniTankCanvas" width="160" height="90" style="position: absolute; left: 115px; bottom: 4px; transform: translateX(-50%); width: 150px; height: auto; border: none; background: transparent; pointer-events: none; z-index: 4;"></canvas>
         <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
       </div>
     `;
   }
+
 
 
   return '';

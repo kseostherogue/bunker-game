@@ -96,7 +96,7 @@ function enterDemoState() {
   gameState.bunker = Array(12).fill(null);
   gameState.bunker[0] = { type: 'power_plant', level: 1, lastCollect: Date.now() };
   gameState.bunker[1] = { type: 'oil_rig', level: 1, lastCollect: Date.now() };
-  gameState.bunker[2] = { type: 'storage', level: 1, lastCollect: Date.now() };
+  gameState.bunker[2] = { type: 'storage', level: 50, lastCollect: Date.now() };
   gameState.resources = { credits: 5000, fuel: 500, isotope: 10 };
   gameState.unlockedPictures = ['pic_c0001'];
   gameState.raidCount = 0; gameState.activeExpedition = null;

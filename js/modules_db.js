@@ -163,9 +163,9 @@ const TANK_MODULES_DB = {
       base: 'img/tank_parts/mod_hull_bt2_base.png',
       bottomPivot: { x: 161, y: 50 },
       turretAnchor: { x: 175, y: 10 },
-      hullGunAnchor: { x: 240, y: 38 }, // Точка выхода курсового орудия из корпуса
+      hullGunAnchor: { x: 270, y: 38 }, // Точка выхода курсового орудия из корпуса
       externalSlots: [
-        { x: 80, y: 38 }
+        { x: 100, y: 42 }
       ]
     },
     stats: {
@@ -187,11 +187,11 @@ const TANK_MODULES_DB = {
     art: {
       base: 'img/tank_parts/mod_hull_t28_base.png',
       bottomPivot: { x: 215, y: 60 },
-      turretAnchor: { x: 223, y: 10 },
+      turretAnchor: { x: 223, y: 6 },
       externalSlots: [
-        { x: 80, y: 48 }, 
-        { x: 160, y: 48 }, 
-        { x: 327, y: 25, maxTurretMass: 1.0}
+        { x: 100, y: 48 }, 
+        { x: 180, y: 48 }, 
+        { x: 327, y: 48, maxTurretMass: 1.0, turretOnly: true}
       ]
     },
     stats: {
@@ -213,9 +213,9 @@ const TANK_MODULES_DB = {
       base: 'img/tank_parts/mod_hull_t34obr41k_base.png',
       bottomPivot: { x: 160, y: 48 },
       turretAnchor: { x: 182, y: 6 },
-      hullGunAnchor: { x: 200, y: 40 }, // Точка выхода курсового орудия из корпуса
+      hullGunAnchor: { x: 255, y: 35 }, // Точка выхода курсового орудия из корпуса
       externalSlots: [
-        { x: 65, y: 40 }
+        { x: 75, y: 40 }
       ]
     },
     stats: {
@@ -237,14 +237,14 @@ const TANK_MODULES_DB = {
     art: {
       base: 'img/tank_parts/mod_turret_ms1_base.png',
       bottomPivot: { x: 38, y: 41 }, // Нижний погон, садится на turretAnchor корпуса
-      gunAnchor: { x: 5, y: 20 },    // Маска орудия, откуда выходит ствол
+      gunAnchor: { x: 70, y: 28 },    // Маска орудия, откуда выходит ствол
       brainAnchor: { x: 44, y: 15 }   // Крыша башни под танковый мозг
     },
     stats: {
       mass: 0.2,
       armor: 15,
       ricochet: 5,
-      maxCaliber: 40,
+      maxCaliber: 45,
       maxRaids: 10
     }
   },
@@ -257,11 +257,11 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_turret_bt2_base.png',
-      bottomPivot: { x: 35, y: 21 }, // Нижний погон, садится на turretAnchor корпуса
-      gunAnchor: { x: 70, y: 20 },    // Маска орудия, откуда выходит ствол
+      bottomPivot: { x: 35, y: 42 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 70, y: 22 },    // Маска орудия, откуда выходит ствол
       brainAnchor: { x: 42, y: 18 },   // Крыша башни под танковый мозг
       externalSlots: [
-        { x: 30, y: 2 } // Сюда можно поставить обвес ИЛИ башню весом <= 1.0 т
+        { x: 30, y: 2 }
       ]
     },
     stats: {
@@ -282,7 +282,7 @@ const TANK_MODULES_DB = {
     art: {
       base: 'img/tank_parts/mod_turret_t34obr40k_base.png',
       bottomPivot: { x: 52, y: 56 }, // Нижний погон, садится на turretAnchor корпуса
-      gunAnchor: { x: 82, y: 27 },    // Маска орудия, откуда выходит ствол
+      gunAnchor: { x: 90, y: 27 },    // Маска орудия, откуда выходит ствол
       brainAnchor: { x: 60, y: 18 },   // Крыша башни под танковый мозг
       externalSlots: [
         { x: 34, y: 2, maxTurretMass: 1.0 } // Сюда можно поставить обвес ИЛИ башню весом <= 1.0 т
@@ -401,7 +401,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 1, nonferrous: 2, zip: 1, ecb: 1, },
     art: {
       base: 'img/tank_parts/mod_gun_76_l11_base.png',
-      mountPivot: { x: 0, y: 23 }    // Стык маски орудия с правой стенкой башни
+      mountPivot: { x: 20, y: 23 }    // Стык маски орудия с правой стенкой башни
     },
     stats: {
       mass: 1,
@@ -464,7 +464,7 @@ const TANK_MODULES_DB = {
   ext_wood_box: {
     id: 'ext_wood_box',
     category: 'external',
-    mountTarget: 'any', // Можно повесить и на корпус, и на башню
+    mountTarget: 'hull', // Можно повесить и на корпус, и на башню
     title: 'Деревянный ящик',
     desc: 'Скобяной дощатый короб на надгусеничную полку или корму башни. Увеличивает место под трофеи.',
     price: 90,

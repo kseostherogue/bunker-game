@@ -239,16 +239,23 @@ function renderHangar() {
           });
         }
       } else {
+        const parentMod = grp.target === 'hull' ? equipped.hull : equipped.turret;
+        const isTurretSlot = Boolean(parentMod?.art?.externalSlots?.[i]?.turretOnly);
+        const slotIcon = isTurretSlot ? '🪖' : '📦';
+        const slotName = isTurretSlot ? 'Малая башня (Корпус)' : `${grp.label} #${i + 1}`;
+        const slotHint = isTurretSlot ? 'Слот только под башню' : 'Свободный слот обвеса';
+
         card.innerHTML = `
           <div>
-            <div class="shop-item-icon" style="opacity: 0.4;">📦</div>
-            <div class="shop-item-title">${grp.label} #${i + 1}</div>
-            <div class="shop-item-type">Свободный слот обвеса</div>
+            <div class="shop-item-icon" style="opacity: 0.4;">${slotIcon}</div>
+            <div class="shop-item-title">${slotName}</div>
+            <div class="shop-item-type">${slotHint}</div>
           </div>
-          <button type="button" class="btn-buy">Повесить</button>
+          <button type="button" class="btn-buy">${isTurretSlot ? 'Установить' : 'Повесить'}</button>
         `;
-        card.querySelector('button').addEventListener('click', () => openEquipExternalModal(grp.target, grp.arrKey, i, `${grp.label} #${i + 1}`));
+        card.querySelector('button').addEventListener('click', () => openEquipExternalModal(grp.target, grp.arrKey, i, slotName));
       }
+
 
             slotsGrid.appendChild(card);
 
@@ -302,6 +309,7 @@ function renderHangar() {
 
         slotsGrid.appendChild(subCard);
       }
+      
 
     }
   });
@@ -522,15 +530,18 @@ function openEquipExternalModal(mountTarget, arrKey, slotIndex, slotTitle) {
     .map(entry => {
       const inst = getInstanceModuleData(entry.id, entry.rarity);
       if (!inst) return null;
+
+      const parentMod = mountTarget === 'hull'
+        ? getCraftedModuleByUid(gameState.tank?.hull)
+        : getCraftedModuleByUid(gameState.tank?.turret);
+      const slotCfg = parentMod?.art?.externalSlots?.[slotIndex];
+
       if (inst.category === 'external') {
+        if (slotCfg?.turretOnly) return null; // Слот предназначен только для башни
         const targetOk = !inst.mountTarget || inst.mountTarget === 'any' || inst.mountTarget === mountTarget;
         return targetOk ? { ...inst, uid: entry.uid, raids: entry.raids } : null;
       }
       if (inst.category === 'turret') {
-        const parentMod = mountTarget === 'hull'
-          ? getCraftedModuleByUid(gameState.tank?.hull)
-          : getCraftedModuleByUid(gameState.tank?.turret);
-        const slotCfg = parentMod?.art?.externalSlots?.[slotIndex];
         const maxMass = Number(slotCfg?.maxTurretMass) || 0;
         if (maxMass > 0 && (Number(inst.stats?.mass) || 0) <= maxMass) {
           return { ...inst, uid: entry.uid, raids: entry.raids };
@@ -539,6 +550,7 @@ function openEquipExternalModal(mountTarget, arrKey, slotIndex, slotTitle) {
 
       return null;
     })
+
     .filter(Boolean);
 
   list.innerHTML = '';
@@ -614,8 +626,11 @@ function openEquipSubTurretGunModal(subTurret, mountTarget, slotIndex) {
   const headerTitle = modal.querySelector('.modal-header h3, .modal-header h4');
   if (headerTitle) headerTitle.textContent = `Орудие: ${subTurret.title}`;
 
-  const mainTurret = getCraftedModuleByUid(gameState.tank?.turret);
-  const slotCfg = mainTurret?.art?.externalSlots?.[slotIndex];
+  const parentMod = mountTarget === 'hull'
+    ? getCraftedModuleByUid(gameState.tank?.hull)
+    : getCraftedModuleByUid(gameState.tank?.turret);
+  const slotCfg = parentMod?.art?.externalSlots?.[slotIndex];
+
   const maxMountMass = Number(slotCfg?.maxTurretMass) || 999;
 
   const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
@@ -873,9 +888,15 @@ let rumbleTimer = null;
 function renderTankPreviewCanvas(canvas, equipped, customScale) {
   if (!canvas || !equipped) return;
 
-  const scale = customScale || 1.0;
-  const groundX = Math.floor(canvas.width * 0.46);
-  const groundY = canvas.height - (customScale ? 6 : 24);
+  // В основном ангаре (без customScale) подстраиваем внутреннюю ширину под экран и ставим масштаб 0.75
+  if (!customScale && canvas.clientWidth > 0) {
+    canvas.width = canvas.clientWidth;
+  }
+
+  const scale = customScale || 0.75;
+  const groundX = Math.floor(canvas.width * 0.45);
+  const groundY = canvas.height - (customScale ? 6 : 20);
+
   const hullGunMod = getCraftedModuleByUid(gameState.tank?.hullGun);
 
   const chassisMod = equipped.chassis;
@@ -890,6 +911,11 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
   const turretExtMods = (Array.isArray(gameState.tank?.turretExternal) ? gameState.tank.turretExternal : [])
     .map(uid => getCraftedModuleByUid(uid));
   const subTurretGunMods = turretExtMods.map(extMod => {
+    if (!extMod || extMod.category !== 'turret') return null;
+    const subGunUid = gameState.tank?.subTurretGuns?.[extMod.uid];
+    return getCraftedModuleByUid(subGunUid);
+  });
+    const hullSubTurretGunMods = hullExtMods.map(extMod => {
     if (!extMod || extMod.category !== 'turret') return null;
     const subGunUid = gameState.tank?.subTurretGuns?.[extMod.uid];
     return getCraftedModuleByUid(subGunUid);
@@ -918,15 +944,20 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
     loadImage(gUrl),
     loadImage(eyeUrl),
     Promise.all(hullExtMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : ''))),
+    Promise.all(hullSubTurretGunMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : ''))),
     Promise.all(turretExtMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : ''))),
     Promise.all(subTurretGunMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : '')))
-  ]).then(([chImg, hImg, hgImg, tImg, gImg, eyeImg, hullExtImgs, turretExtImgs, subGunImgs]) => {
+  ]).then(([chImg, hImg, hgImg, tImg, gImg, eyeImg, hullExtImgs, hullSubGunImgs, turretExtImgs, subGunImgs]) => {
+
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
 
-    ctx.fillStyle = '#2b2d38';
-    ctx.fillRect(20, groundY, canvas.width - 40, 2);
+    if (!customScale) {
+      ctx.fillStyle = '#2b2d38';
+      ctx.fillRect(20, groundY, canvas.width - 40, 2);
+    }
+
 
     const chW = chImg ? chImg.width : 90;
     const chH = chImg ? chImg.height : 30;
@@ -982,19 +1013,39 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
       ctx.drawImage(chImg, chLeft, chTop, chImg.width * scale, chImg.height * scale);
     }
 
-    // 3.5. Навесное оборудование на корпусе
+    // 3.5. Навесное оборудование или малая башня (с её орудием) на корпусе
     if (hImg) {
       const hSlots = hullMod.art?.externalSlots || [];
       hullExtImgs.forEach((extImg, idx) => {
         const extMod = hullExtMods[idx];
         if (!extImg || !extMod) return;
         const slotPos = hSlots[idx] || { x: Math.floor(hImg.width / 2), y: Math.floor(hImg.height / 2) };
-        const extPivot = extMod.art?.mountPivot || { x: Math.floor(extImg.width / 2), y: Math.floor(extImg.height / 2) };
-        const eLeft = hLeft + (slotPos.x - extPivot.x) * scale;
-        const eTop = hTop + (slotPos.y - extPivot.y) * scale + rumbleY;
-        ctx.drawImage(extImg, eLeft, eTop, extImg.width * scale, extImg.height * scale);
+
+        if (extMod.category === 'turret') {
+          const subPivot = extMod.art?.bottomPivot || { x: Math.floor(extImg.width / 2), y: extImg.height };
+          const subLeft = hLeft + (slotPos.x - subPivot.x) * scale;
+          const subTop = hTop + (slotPos.y - subPivot.y) * scale + rumbleY;
+
+          const subGunImg = hullSubGunImgs[idx];
+          const subGunMod = hullSubTurretGunMods[idx];
+          if (subGunImg && subGunMod) {
+            const sgAnchor = extMod.art?.gunAnchor || { x: extImg.width - 2, y: Math.floor(extImg.height / 2) };
+            const sgPivot = subGunMod.art?.mountPivot || { x: 4, y: Math.floor(subGunImg.height / 2) };
+            const sgLeft = subLeft + (sgAnchor.x - sgPivot.x) * scale;
+            const sgTop = subTop + (sgAnchor.y - sgPivot.y) * scale;
+            ctx.drawImage(subGunImg, sgLeft, sgTop, subGunImg.width * scale, subGunImg.height * scale);
+          }
+
+          ctx.drawImage(extImg, subLeft, subTop, extImg.width * scale, extImg.height * scale);
+        } else {
+          const extPivot = extMod.art?.mountPivot || { x: Math.floor(extImg.width / 2), y: Math.floor(extImg.height / 2) };
+          const eLeft = hLeft + (slotPos.x - extPivot.x) * scale;
+          const eTop = hTop + (slotPos.y - extPivot.y) * scale + rumbleY;
+          ctx.drawImage(extImg, eLeft, eTop, extImg.width * scale, extImg.height * scale);
+        }
       });
     }
+
 
     // 4. Основная башня
     if (tImg) {
