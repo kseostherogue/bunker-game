@@ -77,7 +77,8 @@ function renderHangar() {
       ? `${combatStats.finalSpeedKmh} км/ч (Перегруз!)`
       : `${combatStats.finalSpeedKmh} км/ч (${combatStats.finalSpeedMs} м/с)`);
 
-  const finalReload = equipped.gun ? `${combatStats.reloadTime.toFixed(2)} с` : '—';
+  const finalReload = combatStats.weapons.length > 0 ? `${combatStats.reloadTime.toFixed(2)} с` : '—';
+
   statsBox.innerHTML = `
     <div>❤️ Прочность: <b>${combatStats.maxHp} ОЗ</b>${hpBonusNote}</div>
     <div>⚖️ Масса: <b>${combatStats.totalMass} т</b></div>
@@ -144,14 +145,63 @@ function renderHangar() {
       card.querySelector('button').addEventListener('click', () => openEquipModuleModal(slotMeta.key, slotMeta.title));
     }
     slotsGrid.appendChild(card);
+    
+    // Если у корпуса есть гнездо под курсовое орудие (hullMaxCaliber) — выводим его слот
+    if (slotMeta.key === 'hull' && mod && mod.stats?.hullMaxCaliber) {
+      const hullGun = getCraftedModuleByUid(gameState.tank?.hullGun);
+      const hgCard = document.createElement('div');
+      hgCard.className = 'shop-item';
+
+      if (hullGun) {
+        const gInfo = hullGun.rarityInfo || { id: 'common', title: 'Обычный', color: '#e0e0e0' };
+        const gArtUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(hullGun, hullGun.rarity) : '';
+        const isBroken = (Number(hullGun.raids) || 0) <= 0;
+        const gIcon = gArtUrl
+          ? `<div class="shop-item-art rarity-${gInfo.id}${isBroken ? ' is-broken-mod' : ''}" style="cursor:pointer;"><img src="${gArtUrl}" alt="${hullGun.title}"></div>`
+          : `<div class="shop-item-art rarity-${gInfo.id}${isBroken ? ' is-broken-mod' : ''}" style="cursor:pointer;"><span style="font-size: 26px;">🔫</span></div>`;
+
+        hgCard.innerHTML = `
+          <div>
+            ${gIcon}
+            <div class="shop-item-title" style="color: ${gInfo.color};">${hullGun.title}</div>
+            <div class="shop-item-type">
+              Курсовое (Корпус) • Калибр: <b>${hullGun.stats.caliber} мм</b><br>
+              Вес: <b>${hullGun.stats.mass} т</b> • ${isBroken ? '<span style="color:#ff595e; font-weight:800;">💥 СЛОМАН</span>' : `Ресурс: <b>${hullGun.raids}/${hullGun.stats.maxRaids}</b>`}
+            </div>
+          </div>
+          <button type="button" class="btn-small">Снять на склад</button>
+        `;
+        hgCard.querySelector('button').addEventListener('click', unequipHullGun);
+        const gArtEl = hgCard.querySelector('.shop-item-art');
+        if (gArtEl && typeof showModuleDetailsModal === 'function') {
+          gArtEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showModuleDetailsModal(hullGun, hullGun.raids);
+          });
+        }
+      } else {
+        hgCard.innerHTML = `
+          <div>
+            <div class="shop-item-icon" style="opacity: 0.4;">🔫</div>
+            <div class="shop-item-title">Курсовое орудие</div>
+            <div class="shop-item-type">В корпус • Макс. калибр: <b>${mod.stats.hullMaxCaliber} мм</b></div>
+          </div>
+          <button type="button" class="btn-buy">Установить</button>
+        `;
+        hgCard.querySelector('button').addEventListener('click', () => openEquipHullGunModal(mod));
+      }
+
+      slotsGrid.appendChild(hgCard);
+    }
+
   });
     // Динамические слоты навесного оборудования (зависит от freeSlots корпуса и башни)
   if (!Array.isArray(gameState.tank.hullExternal)) gameState.tank.hullExternal = [];
   if (!Array.isArray(gameState.tank.turretExternal)) gameState.tank.turretExternal = [];
 
   const externalGroups = [
-    { target: 'hull',   label: 'Навесное (Корпус)', slotsCount: Number(equipped.hull?.stats?.freeSlots) || 0,   arrKey: 'hullExternal' },
-    { target: 'turret', label: 'Навесное (Башня)',  slotsCount: Number(equipped.turret?.stats?.freeSlots) || 0, arrKey: 'turretExternal' }
+    { target: 'hull',   label: 'Навесное (Корпус)', slotsCount: equipped.hull?.art?.externalSlots?.length || 0,   arrKey: 'hullExternal' },
+    { target: 'turret', label: 'Навесное (Башня)',  slotsCount: equipped.turret?.art?.externalSlots?.length || 0, arrKey: 'turretExternal' }
   ];
   externalGroups.forEach(grp => {
     for (let i = 0; i < grp.slotsCount; i++) {
@@ -419,9 +469,15 @@ function unequipTankModule(categoryKey) {
   if (!uid) return;
 
   // Проверяем, не висит ли на корпусе или башне навесное оборудование
-  if (categoryKey === 'hull' && Array.isArray(gameState.tank.hullExternal) && gameState.tank.hullExternal.some(Boolean)) {
+  if (categoryKey === 'hull' && Array.isArray(gameState.tank.hullExternal) && gameState.tank.hullExternal.some(Boolean) ) {
     if (typeof showGameAlert === 'function') {
       showGameAlert('⚠️', 'Сначала снимите обвес', 'На корпусе установлено навесное оборудование. Сначала снимите его на склад.');
+    }
+    return;
+  }
+  if (categoryKey === 'hull' && gameState.tank.hullGun) {
+    if (typeof showGameAlert === 'function') {
+      showGameAlert('⚠️', 'Сначала снимите орудие', 'В корпус установлено курсовое орудие. Сначала снимите его на склад.');
     }
     return;
   }
@@ -644,6 +700,93 @@ function unequipSubTurretGun(subTurretUid) {
   renderHangar();
   if (typeof renderStorage === 'function') renderStorage();
 }
+function openEquipHullGunModal(hullMod) {
+  const modal = document.getElementById('buildModal');
+  const list = document.getElementById('buildOptionsList');
+  if (!modal || !list) return;
+
+  const headerTitle = modal.querySelector('.modal-header h3, .modal-header h4');
+  if (headerTitle) headerTitle.textContent = `Курсовое орудие (${hullMod.title})`;
+
+  const maxCal = Number(hullMod.stats?.hullMaxCaliber) || 45;
+  const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
+  const available = (Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [])
+    .filter(entry => typeof entry === 'object' && !equippedUids.has(entry.uid))
+    .map(entry => {
+      const inst = getInstanceModuleData(entry.id, entry.rarity);
+      return inst && inst.category === 'gun' ? { ...inst, uid: entry.uid, raids: entry.raids } : null;
+    })
+    .filter(Boolean);
+
+  list.innerHTML = '';
+  if (available.length === 0) {
+    list.innerHTML = `<p style="color: #aaa; font-size: 13px; text-align: center; padding: 12px;">На складе нет свободных орудий.</p>`;
+    modal.classList.remove('hidden');
+    return;
+  }
+
+  available.forEach(gun => {
+    const rColor = gun.rarityInfo?.color || '#e0e0e0';
+    const itemEl = document.createElement('div');
+    itemEl.className = 'build-option';
+
+    const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(gun, gun.rarity) : '';
+    const thumbHtml = artUrl
+      ? `<img src="${artUrl}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
+      : '';
+
+    let blockedReason = '';
+    if (gun.stats?.caliber > maxCal) {
+      blockedReason = `⚠️ Калибр ${gun.stats.caliber} мм > макс. для корпуса (${maxCal} мм)`;
+    }
+
+    itemEl.innerHTML = `
+      ${thumbHtml}
+      <div class="build-info" style="flex: 1;">
+        <h4 style="color: ${rColor};">${gun.title} (${gun.rarityInfo?.title})</h4>
+        <p>Масса: ${gun.stats.mass} т • Калибр: ${gun.stats.caliber} мм</p>
+        ${blockedReason ? `<p style="color: #ff595e; font-size: 11px; margin-top: 2px;">${blockedReason}</p>` : ''}
+      </div>
+      <button type="button" class="btn-buy" ${blockedReason ? 'disabled' : ''}>Выбрать</button>
+    `;
+
+    if (!blockedReason) {
+      itemEl.querySelector('button').addEventListener('click', () => {
+        gameState.tank.hullGun = gun.uid;
+        modal.classList.add('hidden');
+        saveGame();
+        renderHangar();
+        if (typeof renderStorage === 'function') renderStorage();
+      });
+    }
+
+    list.appendChild(itemEl);
+  });
+
+  modal.classList.remove('hidden');
+}
+
+function unequipHullGun() {
+  const gunUid = gameState.tank?.hullGun;
+  if (!gunUid) return;
+
+  const mod = getCraftedModuleByUid(gunUid);
+  const spaceNeeded = mod && typeof getModuleStorageSize === 'function' ? getModuleStorageSize(mod.id) : 1;
+
+  if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
+    if (getStorageUsed() + spaceNeeded > getStorageCapacity()) {
+      if (typeof showGameAlert === 'function') {
+        showGameAlert('📦', 'Склад переполнен', `Для снятия орудия нужно ${spaceNeeded} ед. свободного места на складе!`);
+      }
+      return;
+    }
+  }
+
+  gameState.tank.hullGun = null;
+  saveGame();
+  renderHangar();
+  if (typeof renderStorage === 'function') renderStorage();
+}
 
 function openEquipArtifactModal(slotIndex) {
   const modal = document.getElementById('buildModal');
@@ -733,7 +876,7 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
   const scale = customScale || 1.0;
   const groundX = Math.floor(canvas.width * 0.46);
   const groundY = canvas.height - (customScale ? 6 : 24);
-
+  const hullGunMod = getCraftedModuleByUid(gameState.tank?.hullGun);
 
   const chassisMod = equipped.chassis;
   const hullMod = equipped.hull;
@@ -754,6 +897,7 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
 
   const chUrl = chassisMod ? getModuleArtUrl(chassisMod, chassisMod.rarity) : '';
   const hUrl = hullMod ? getModuleArtUrl(hullMod, hullMod.rarity) : '';
+  const hgUrl = hullGunMod ? getModuleArtUrl(hullGunMod, hullGunMod.rarity) : '';
   const tUrl = turretMod ? getModuleArtUrl(turretMod, turretMod.rarity) : '';
   const gUrl = gunMod ? getModuleArtUrl(gunMod, gunMod.rarity) : '';
   const eyeUrl = hasBrainCase && turretMod ? BRAIN_EYE_SPRITE.url : '';
@@ -769,13 +913,14 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
   Promise.all([
     loadImage(chUrl),
     loadImage(hUrl),
+    loadImage(hgUrl),
     loadImage(tUrl),
     loadImage(gUrl),
     loadImage(eyeUrl),
     Promise.all(hullExtMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : ''))),
     Promise.all(turretExtMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : ''))),
     Promise.all(subTurretGunMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : '')))
-  ]).then(([chImg, hImg, tImg, gImg, eyeImg, hullExtImgs, turretExtImgs, subGunImgs]) => {
+  ]).then(([chImg, hImg, hgImg, tImg, gImg, eyeImg, hullExtImgs, turretExtImgs, subGunImgs]) => {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
@@ -808,6 +953,15 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
 
     const hasEngine = Boolean(equipped.engine);
     const rumbleY = hasEngine ? tankRumbleOffsetY : 0;
+
+    // 0. Курсовое орудие в корпусе (рисуется до корпуса)
+    if (hgImg && hImg) {
+      const hgAnchor = hullMod.art?.hullGunAnchor || { x: hImg.width - 4, y: Math.floor(hImg.height / 2) };
+      const hgPivot = hullGunMod.art?.mountPivot || { x: 6, y: Math.floor(hgImg.height / 2) };
+      const hgLeft = hLeft + (hgAnchor.x - hgPivot.x) * scale;
+      const hgTop = hTop + (hgAnchor.y - hgPivot.y) * scale + rumbleY;
+      ctx.drawImage(hgImg, hgLeft, hgTop, hgImg.width * scale, hgImg.height * scale);
+    }
 
     // 1. Основное орудие (под маской основной башни)
     if (gImg && tImg) {
@@ -1018,6 +1172,10 @@ function getPlayerTankCombatStats() {
   let equipHpBonusPct = 0;
   let reloadModifier = 0;
 
+  const hullGunMod = getCraftedModuleByUid(gameState.tank?.hullGun);
+  if (hullGunMod && hullGunMod.stats) {
+    totalMass += Number(hullGunMod.stats.mass) || 0;
+  }
   TANK_MAIN_SLOTS.forEach(s => {
     const mod = equipped[s.key];
     if (!mod || !mod.stats) return;
@@ -1130,7 +1288,8 @@ function getPlayerTankCombatStats() {
   const perksCritBonus = typeof getTankPerksCritBonus === 'function' ? getTankPerksCritBonus() : 0;
 
   // Формируем список всех установленных орудий для залпа
-  const allGuns = [equipped.gun, ...subGuns].filter(Boolean);
+  const allGuns = [equipped.gun, hullGunMod, ...subGuns].filter(Boolean);
+
   const weapons = allGuns.map((g, idx) => {
     const baseGunAcc = Number(g.stats?.baseAccuracy) || 70;
     const gunAccBonus = Number(g.stats?.accuracy) || 0;
@@ -1170,9 +1329,11 @@ function getPlayerTankCombatStats() {
 
   const hasBrokenModule = [
     ...TANK_MAIN_SLOTS.map(s => equipped[s.key]),
+    hullGunMod,
     ...subTurrets,
     ...subGuns
   ].some(m => m && (Number(m.raids) || 0) <= 0);
+
 
   const canDeploy = Boolean(equipped.chassis && equipped.hull && equipped.turret && equipped.gun && equipped.engine && !hasBrokenModule);
 

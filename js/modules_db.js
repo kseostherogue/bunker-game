@@ -47,12 +47,16 @@ function getInstanceModuleData(moduleId, rarityId) {
 
   const scaledStats = {};
   for (const [k, v] of Object.entries(baseMod.stats || {})) {
-    if (k === 'mass' || k === 'maxCaliber' || k === 'freeSlots' || k === 'caliber' || k === 'capacityMm') {
+    if (k === 'mass' || k === 'maxCaliber' || k === 'hullMaxCaliber' || k === 'freeSlots' || k === 'caliber' || k === 'capacityMm') {
       scaledStats[k] = v;
     } else if (k === 'reloadTime') {
       scaledStats[k] = v < 0 ? Number((v * mult).toFixed(2)) : Number((v / mult).toFixed(2));
     } else if (k === 'maxRaids') {
       scaledStats[k] = Math.max(1, Math.round(v * mult));
+    } else if (v < 0) {
+      // Отрицательные характеристики (штрафы) с ростом качества уменьшаются
+      const adj = v / mult;
+      scaledStats[k] = Number.isInteger(v) ? Math.round(adj) : Number(adj.toFixed(2));
     } else {
       scaledStats[k] = Number.isInteger(v) ? Math.round(v * mult) : Number((v * mult).toFixed(2));
     }
@@ -93,11 +97,12 @@ const MODULE_STAT_META = {
   capacityMm:   { label: 'Слоты артефактов',    unit: 'шт.' },
   reloadBonus:  { label: 'Ускорение заряжания', unit: '%' },
   lootBonus:    { label: 'Бонус вместимости лута', unit: 'т' },
-  freeSlots:    { label: 'Свободные слоты',     unit: 'шт.' },
   caliber:      { label: 'Калибр',              unit: 'мм' },
   enginePower:  { label: 'Мощность двигателя',  unit: 'л.с.' },
   baseAccuracy: { label: 'Базовая точность', unit: '%' },
   accuracy:     { label: 'Бонус точности',      unit: '%' },
+  hullMaxCaliber: { label: 'Курсовое орудие (макс.)', unit: 'мм' },
+
   
 };
     // ferrous: 0,    // Чермет
@@ -110,6 +115,24 @@ const MODULE_STAT_META = {
     // polymers: 0,   // Полимеры
     // rareEarth: 0   // Редкоземы
 const TANK_MODULES_DB = {
+    mod_chassis_bt5: {
+    id: 'mod_chassis_bt5',
+    category: 'chassis',
+    title: 'Ходовая «БТ-5к»',
+    desc: 'Кустарно изготовленная по чертежам подвески танка «БТ-5». колёсно-гусеничная ходовая часть с независимой пружинной подвеской Кристи, позволяющая ездить как на гусеницах, так и на колёсах.',
+    price: 200,
+    craftCost: { ferrous: 3, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_chassis_bt5_base.png',
+      hullAnchor: { x: 163, y: 0 }
+    },
+    stats: {
+      mass: 3.3,
+      loadCapacity: 12,
+      speed: 50,
+      maxRaids: 10
+    }
+  },
     //t-34
   mod_chassis_t34obr41k: {
     id: 'mod_chassis_t34obr41k',
@@ -127,6 +150,31 @@ const TANK_MODULES_DB = {
       loadCapacity: 25.5,
       speed: 54,
       maxRaids: 10
+    }
+  },
+  mod_hull_bt2: {
+    id: 'mod_hull_bt2',
+    category: 'hull',
+    title: 'Корпус «БТ-2к»',
+    desc: 'Кустарный вариант корпуса «БТ-2».',
+    price: 300,
+    craftCost: { ferrous: 5, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_hull_bt2_base.png',
+      bottomPivot: { x: 161, y: 50 },
+      turretAnchor: { x: 175, y: 10 },
+      hullGunAnchor: { x: 240, y: 38 }, // Точка выхода курсового орудия из корпуса
+      externalSlots: [
+        { x: 80, y: 38 }
+      ]
+    },
+    stats: {
+      mass: 5,
+      armor: 30,
+      ricochet: 5,
+      capacityMm: 1,
+      hullMaxCaliber: 45,
+      maxRaids: 15
     }
   },
   mod_hull_t28: {
@@ -151,7 +199,6 @@ const TANK_MODULES_DB = {
       armor: 30,
       ricochet: 5,
       capacityMm: 1,
-      freeSlots: 3,
       maxRaids: 15
     }
   },
@@ -166,6 +213,7 @@ const TANK_MODULES_DB = {
       base: 'img/tank_parts/mod_hull_t34obr41k_base.png',
       bottomPivot: { x: 160, y: 48 },
       turretAnchor: { x: 182, y: 6 },
+      hullGunAnchor: { x: 200, y: 40 }, // Точка выхода курсового орудия из корпуса
       externalSlots: [
         { x: 65, y: 40 }
       ]
@@ -175,7 +223,7 @@ const TANK_MODULES_DB = {
       armor: 75,
       ricochet: 5,
       capacityMm: 1,
-      freeSlots: 1,
+      hullMaxCaliber: 80,
       maxRaids: 15
     }
   },
@@ -200,6 +248,30 @@ const TANK_MODULES_DB = {
       maxRaids: 10
     }
   },
+    mod_turret_bt2: {
+    id: 'mod_turret_bt2',
+    category: 'turret',
+    title: 'Башня «БТ-5к»',
+    desc: 'Кустарно изготовлена по чертежам танка «БТ-5к». Сварная башня из катаных бронеплит',
+    price: 400,
+    craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_turret_bt2_base.png',
+      bottomPivot: { x: 35, y: 21 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 70, y: 20 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 42, y: 18 },   // Крыша башни под танковый мозг
+      externalSlots: [
+        { x: 30, y: 2 } // Сюда можно поставить обвес ИЛИ башню весом <= 1.0 т
+      ]
+    },
+    stats: {
+      mass: 1.1,
+      armor: 26,
+      ricochet: 5,
+      maxCaliber: 80,
+      maxRaids: 15
+    }
+  },
   mod_turret_t34obr40k: {
     id: 'mod_turret_t34obr40k',
     category: 'turret',
@@ -221,11 +293,106 @@ const TANK_MODULES_DB = {
       armor: 75,
       ricochet: 7,
       maxCaliber: 130,
-      freeSlots: 1,
       maxRaids: 15
     }
   },
-  mod_gun_76_l11: {
+    mod_gun_37_goch: {
+    id: 'mod_gun_37_goch',
+    category: 'gun',
+    title: 'Орудие 37-мм типа Гочкис',
+    desc: 'Кустарно изготовленная по чертежам орудие похожее на 37-мм пушку Гочкиса',
+    price: 50,
+    craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_37_goch_base.png',
+      mountPivot: { x: 10, y: 11 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.2,
+      caliber: 37,
+      damage: 10,
+      penetration: 30,
+      reloadTime: 2,
+      range: 500,
+      critChance: 5,
+      critDamage: 130,
+      baseAccuracy: 60,
+      maxRaids: 10
+    }
+  },
+    mod_gun_45_obr32: {
+    id: 'mod_gun_45_obr32',
+    category: 'gun',
+    title: 'Орудие 45-мм обр. 32',
+    desc: 'Кустарно изготовленная по чертежам орудие 45-мм образца 1932',
+    price: 60,
+    craftCost: { ferrous: 1, nonferrous: 2, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_45_obr32_base.png',
+      mountPivot: { x: 10, y: 11 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.2,
+      caliber: 45,
+      damage: 14,
+      penetration: 50,
+      reloadTime: 3,
+      range: 550,
+      critChance: 5,
+      critDamage: 130,
+      baseAccuracy: 70,
+      maxRaids: 10
+    }
+  },
+    mod_gun_37_b3: {
+    id: 'mod_gun_37_b3',
+    category: 'gun',
+    title: 'Орудие 37-мм «Б-3к»',
+    desc: 'Кустарно изготовленное по чертежам орудие 37-мм «Б-3»',
+    price: 70,
+    craftCost: { ferrous: 1, nonferrous: 2, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_37_b3_base.png',
+      mountPivot: { x: 25, y: 13 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.2,
+      caliber: 37,
+      damage: 13,
+      penetration: 35,
+      reloadTime: 2,
+      range: 530,
+      critChance: 6,
+      critDamage: 135,
+      baseAccuracy: 75,
+      maxRaids: 10
+    }
+  },
+    mod_gun_45_20kb3: {
+    id: 'mod_gun_45_20kb3',
+    category: 'gun',
+    title: 'Орудие 45-мм «20-кк»',
+    desc: 'Кустарно изготовленная по чертежам орудие, созданное на базе противотанковой пушки 19-К',
+    price: 75,
+    craftCost: { ferrous: 2, nonferrous: 2, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_45_20kb3_base.png',
+      mountPivot: { x: 25, y: 13 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.3,
+      caliber: 45,
+      damage: 17,
+      penetration: 51,
+      reloadTime: 3.5,
+      range: 580,
+      critChance: 6,
+      critDamage: 135,
+      baseAccuracy: 78,
+      maxRaids: 10
+    }
+  },
+    mod_gun_76_l11: {
     id: 'mod_gun_76_l11',
     category: 'gun',
     title: 'Орудие 76,2-мм Л-11ББ обр. 38',
@@ -404,11 +571,16 @@ function showModuleDetailsModal(mod, currentRaids) {
   const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, rInfo.id) : '';
   const rClass = `rarity-${rInfo.id || 'common'}`;
   const isArtifact = mod.category === 'artifact';
+  const isBrokenMod = !isArtifact && currentRaids !== undefined && Number(currentRaids) <= 0;
+  
   const raidsText = isArtifact
     ? 'Вечный (не изнашивается)'
-    : (currentRaids !== undefined
-      ? `${currentRaids} / ${mod.stats?.maxRaids || 10} рейд.`
-      : `${mod.stats?.maxRaids || 10} рейд.`);
+    : (isBrokenMod
+      ? `<span style="color:#ff595e; font-weight:800;">💥 СЛОМАН (0 / ${mod.stats?.maxRaids || 10} рейд.)</span>`
+      : (currentRaids !== undefined
+        ? `${currentRaids} / ${mod.stats?.maxRaids || 10} рейд.`
+        : `${mod.stats?.maxRaids || 10} рейд.`));
+
 
 
   const metaOrder = Object.keys(MODULE_STAT_META);
@@ -423,24 +595,28 @@ function showModuleDetailsModal(mod, currentRaids) {
     if (val === undefined || val === null) return '';
     const meta = MODULE_STAT_META[key] || { label: key, unit: '' };
     const sign = (key === 'armorBonus' || key === 'hpBonus' || key === 'accuracy' || key === 'reloadBonus') && val > 0 ? '+' : '';
+    const valColor = val < 0 ? '#ff595e' : '#fff';
     return `
       <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
         <span style="color: #bbb;">${meta.label}:</span>
-        <b style="color: #fff;">${sign}${val} ${meta.unit}</b>
+        <b style="color: ${valColor};">${sign}${val} ${meta.unit}</b>
       </div>
     `;
   }).join('');
 
-  const frameClass = currentRaids !== undefined ? `shop-item-art ${rClass}` : 'bp-paper-art';
+
+  const isItemInstance = currentRaids !== undefined || isArtifact;
+  const frameClass = isItemInstance ? `shop-item-art ${rClass}${isBrokenMod ? ' is-broken-mod' : ''}` : 'bp-paper-art';
   const iconHtml = artUrl
     ? `<div class="${frameClass}" style="margin: 0; flex-shrink: 0; cursor: default;"><img src="${artUrl}" alt="${mod.title}"></div>`
-    : `<div class="${frameClass}" style="margin: 0; flex-shrink: 0; cursor: default;"><span style="font-size: 26px;">⚙️</span></div>`;
+    : `<div class="${frameClass}" style="margin: 0; flex-shrink: 0; cursor: default;"><span style="font-size: 26px;">${isArtifact ? '💠' : '⚙️'}</span></div>`;
 
-  const subHeader = currentRaids !== undefined
+  const subHeader = isItemInstance
     ? `${catTitle} • Качество: <b style="color: ${rInfo.color};">${rInfo.title}</b>`
     : `${catTitle} • <b style="color: #d4bc8b;">📐 Базовый чертёж</b>`;
 
-  const titleColor = currentRaids !== undefined ? rInfo.color : '#ffca3a';
+  const titleColor = isItemInstance ? rInfo.color : '#ffca3a';
+
 
   const html = `
     <div style="display: flex; align-items: center; gap: 10px; text-align: left; margin-bottom: 8px;">

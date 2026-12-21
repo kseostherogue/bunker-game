@@ -40,7 +40,7 @@ const defaultState = {
 
   tank: {
     chassis: null, hull: null, turret: null, gun: null,
-    engine: null, battery: null, brainCase: null,
+    engine: null, battery: null, brainCase: null, hullGun: null,
     hullExternal: [],
     turretExternal: [],
     subTurretGuns: {}, // { [uid_малой_башни]: uid_пушки }
@@ -171,7 +171,8 @@ function applyParsedSave(parsed) {
       turretExternal: Array.isArray(parsed.tank?.turretExternal) ? parsed.tank.turretExternal : [],
       subTurretGuns: (parsed.tank?.subTurretGuns && typeof parsed.tank.subTurretGuns === 'object') ? parsed.tank.subTurretGuns : {},
       internal: Array.isArray(parsed.tank?.internal) ? parsed.tank.internal : [],
-      artifacts: Array.isArray(parsed.tank?.artifacts) ? parsed.tank.artifacts : Array.of()
+      artifacts: Array.isArray(parsed.tank?.artifacts) ? parsed.tank.artifacts : Array.of(),
+      hullGun: parsed.tank?.hullGun || null
     },
     unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
       ? parsed.unlockedBlueprints
@@ -377,6 +378,7 @@ function getEquippedModuleUids() {
       if (uid) uids.add(uid);
     });
   }
+  if (gameState.tank?.hullGun) uids.add(gameState.tank.hullGun);
 
   return uids;
 }
