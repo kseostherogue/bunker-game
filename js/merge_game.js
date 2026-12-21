@@ -337,34 +337,41 @@ function collectRationBundle(r, c) {
   const picked = keys[Math.floor(Math.random() * keys.length)];
   gameState.rations[picked] = (Number(gameState.rations[picked]) || 0) + 1;
 
-  const meta = (typeof BATTLE_RATIONS_META !== 'undefined' && BATTLE_RATIONS_META[picked])
-    ? BATTLE_RATIONS_META[picked]
-    : { frameIdx: 0, title: 'Паёк' };
-  const bgPos = `${((meta.frameIdx || 0) * 100) / 3}% 0`;
-
-  if (typeof SoundFX !== 'undefined') {
-    SoundFX.play('pickup', { volume: 0.75, pitchJitter: 0.07 });
-  }
-  playCustomCellFx(r, c, 'open', 2.8);
-  showFloatingCustomHtml(
-    r,
-    c,
-    `<span style="display:inline-block; width:30px; height:30px; background-image:url('img/items_icons.png'); background-size:400% 100%; background-position:${bgPos}; background-repeat:no-repeat; image-rendering:pixelated;"></span><span>+1 ${meta.title}</span>`,
-    '#8ac926'
-  );
-
+  // Сразу убираем котомку с поля и обновляем доску
   setCell(r, c, 0);
   selectedMergeCell = null;
   applyGravityAndRefill();
   saveMergeBoardLocal();
   updateChangedCells();
   saveGame();
+
+  if (typeof SoundFX !== 'undefined') {
+    SoundFX.play('pickup', { volume: 0.75, pitchJitter: 0.07 });
+  }
+  playCustomCellFx(r, c, 'open', 2.8);
+
+  const meta = (typeof BATTLE_RATIONS_META !== 'undefined' && BATTLE_RATIONS_META[picked])
+    ? BATTLE_RATIONS_META[picked]
+    : { frameIdx: 0, title: 'Паёк' };
+  const fIdx = meta.frameIdx || 0;
+  const spriteStyle = typeof getItemSpriteStyle === 'function'
+    ? getItemSpriteStyle(fIdx)
+    : `background-image:url('img/items_icons.png'); background-size:1300% 100%; background-position:${(fIdx * 100) / 12}% 0; background-repeat:no-repeat; image-rendering:pixelated;`;
+
+  showFloatingCustomHtml(
+    r,
+    c,
+    `<span style="display:inline-block; flex-shrink:0; width:30px; height:30px; ${spriteStyle}"></span><span>+1 ${meta.title}</span>`,
+    '#8ac926'
+  );
+
   triggerColumnCascadeIfNeeded(c);
 
   if (typeof renderStorage === 'function') {
     renderStorage();
   }
 }
+
 
 function collectSpecialDocToStorage(r, c, docKey) {
   if (!gameState.docs) {
@@ -886,11 +893,13 @@ function runCascadeStep(comboMultiplier, originCol) {
     const newLevel = Math.min(10, group.lvl + levelGain);
 
     if (typeof SoundFX !== 'undefined') {
-      SoundFX.playMergeByLevel(group.lvl);
+      // Если в итоге получились Тех. доки (newLevel === 10) — всегда играем merge_max!
+      SoundFX.playMergeByLevel(newLevel === 10 ? 10 : group.lvl);
       SoundFX.playCombo(comboMultiplier);
       SoundFX.play('slide', { volume: 0.4, pitchJitter: 0.1 });
     }
     playMergeEffect(group.dstR, group.col, newLevel);
+
 
     if (typeof isVKEnvironment !== 'undefined' && isVKEnvironment && typeof vkBridge !== 'undefined') {
       vkBridge.send('VKWebAppTapticImpactOccurred', { style: 'medium' }).catch(() => {});
@@ -1381,8 +1390,9 @@ function playMergeEffect(r, c, newLevel) {
   if (newLevel === 10) fxKey = 'max';
   else if (newLevel >= 8) fxKey = 'mid';
 
-  const fxData = fxCache[fxKey];
+  const fxData = fxCache[fxKey] || fxCache['mid'] || fxCache['low'];
   if (!fxData || !fxData.loaded) return;
+
 
   const targetCell = grid.children[r * MERGE_COLS + c];
   if (!targetCell) return;

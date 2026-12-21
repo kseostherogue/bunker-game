@@ -1,11 +1,12 @@
 const MODULE_RARITIES = {
-  trash:     { id: 'trash',     title: 'Мусорный',    color: '#888888', mult: 0.85, craftWeight: 40 },
-  common:    { id: 'common',    title: 'Обычный',     color: '#e0e0e0', mult: 1.0,  craftWeight: 45 },
-  rare:      { id: 'rare',      title: 'Редкий',      color: '#3b82f6', mult: 1.15, craftWeight: 11 },   // Синий
-  epic:      { id: 'epic',      title: 'Эпический',   color: '#8b5cf6', mult: 1.35, craftWeight: 3.5 },  // Фиолетовый
-  legendary: { id: 'legendary', title: 'Легендарный', color: '#e879f9', mult: 1.6,  craftWeight: 0.5 },  // Сиреневый
-  unique:    { id: 'unique',    title: 'Уникальный',  color: '#ef4444', mult: 2.0,  craftWeight: 0 }     // Красный
+  trash:     { id: 'trash',     title: 'Мусорный',    color: '#888888', mult: 0.90, craftWeight: 40 },
+  common:    { id: 'common',    title: 'Обычный',     color: '#e0e0e0', mult: 1.00, craftWeight: 45 },
+  rare:      { id: 'rare',      title: 'Редкий',      color: '#3b82f6', mult: 1.05, craftWeight: 11 },   // Синий
+  epic:      { id: 'epic',      title: 'Эпический',   color: '#8b5cf6', mult: 1.10, craftWeight: 3.5 },  // Фиолетовый
+  legendary: { id: 'legendary', title: 'Легендарный', color: '#e879f9', mult: 1.15, craftWeight: 0.5 },  // Сиреневый
+  unique:    { id: 'unique',    title: 'Уникальный',  color: '#ef4444', mult: 1.25, craftWeight: 0 }     // Красный
 };
+
 
 function rollCraftedRarity(skillKey = 'intelligence') {
   const skillVal = Math.max(1, Number(gameState?.skills?.[skillKey]) || 1);
@@ -36,8 +37,6 @@ function rollCraftedRarity(skillKey = 'intelligence') {
   return 'common';
 }
 
-
-
 function getInstanceModuleData(moduleId, rarityId) {
   const baseMod = TANK_MODULES_DB[moduleId];
   if (!baseMod) return null;
@@ -48,7 +47,7 @@ function getInstanceModuleData(moduleId, rarityId) {
 
   const scaledStats = {};
   for (const [k, v] of Object.entries(baseMod.stats || {})) {
-    if (k === 'mass' || k === 'maxCaliber' || k === 'freeSlots' || k === 'caliber') {
+    if (k === 'mass' || k === 'maxCaliber' || k === 'freeSlots' || k === 'caliber' || k === 'capacityMm') {
       scaledStats[k] = v;
     } else if (k === 'reloadTime') {
       scaledStats[k] = v < 0 ? Number((v * mult).toFixed(2)) : Number((v / mult).toFixed(2));
@@ -59,6 +58,12 @@ function getInstanceModuleData(moduleId, rarityId) {
     }
   }
 
+  // Для корпуса и башни качества Эпический и выше добавляем +1 слот артефактов
+  const isEliteOrBetter = rKey === 'epic' || rKey === 'legendary' || rKey === 'unique';
+  if (isEliteOrBetter && (baseMod.category === 'hull' || baseMod.category === 'turret')) {
+    scaledStats.capacityMm = (Number(scaledStats.capacityMm) || 0) + 1;
+  }
+
   return {
     ...baseMod,
     rarity: rarity.id,
@@ -67,6 +72,7 @@ function getInstanceModuleData(moduleId, rarityId) {
     stats: scaledStats
   };
 }
+
 
 const MODULE_STAT_META = {
   mass:         { label: 'Масса',               unit: 'т' },
@@ -84,13 +90,15 @@ const MODULE_STAT_META = {
   range:        { label: 'Дальнобойность',      unit: 'м' },
   maxRaids:     { label: 'Ресурс (рейды)',      unit: 'рейд.' },
   maxCaliber:   { label: 'Макс. калибр',        unit: 'мм' },
-  capacityMm:   { label: 'Вместимость',         unit: 'мм' },
+  capacityMm:   { label: 'Слоты артефактов',    unit: 'шт.' },
+  reloadBonus:  { label: 'Ускорение заряжания', unit: '%' },
   lootBonus:    { label: 'Бонус вместимости лута', unit: 'т' },
   freeSlots:    { label: 'Свободные слоты',     unit: 'шт.' },
   caliber:      { label: 'Калибр',              unit: 'мм' },
   enginePower:  { label: 'Мощность двигателя',  unit: 'л.с.' },
   baseAccuracy: { label: 'Базовая точность', unit: '%' },
-  accuracy:     { label: 'Бонус точности',      unit: '%' }
+  accuracy:     { label: 'Бонус точности',      unit: '%' },
+  
 };
     // ferrous: 0,    // Чермет
     // nonferrous: 0, // Цветмет
@@ -142,7 +150,7 @@ const TANK_MODULES_DB = {
       mass: 10,
       armor: 30,
       ricochet: 5,
-      capacityMm: 10,
+      capacityMm: 1,
       freeSlots: 3,
       maxRaids: 15
     }
@@ -166,7 +174,7 @@ const TANK_MODULES_DB = {
       mass: 10,
       armor: 75,
       ricochet: 5,
-      capacityMm: 10,
+      capacityMm: 1,
       freeSlots: 1,
       maxRaids: 15
     }
@@ -303,7 +311,64 @@ const TANK_MODULES_DB = {
       lootBonus: 3,
       maxRaids: 8
     }
+  },
+    // --- Артефакты (устанавливаются в слоты артефактов корпуса/башни) ---
+  art_reloader: {
+    id: 'art_reloader',
+    category: 'artifact',
+    title: 'Досылатель казённика',
+    desc: 'Модификация системы заряжания. Ускоряет перезарядку орудий.',
+    price: 450,
+    stats: {
+      mass: 0.1,
+      reloadBonus: 2,
+    }
+  },
+  art_targeting: {
+    id: 'art_targeting',
+    category: 'artifact',
+    title: 'Оптический дальномер',
+    desc: 'Юстировочный узел системы наведения. Повышает точность стрельбы.',
+    price: 450,
+    stats: {
+      mass: 0.1,
+      accuracy: 2
+    }
+  },
+  art_cargo: {
+    id: 'art_cargo',
+    category: 'artifact',
+    title: 'Усиленные рессоры трюма',
+    desc: 'Модернизация грузового отсека. Увеличивает вместимость трофеев.',
+    price: 400,
+    stats: {
+      mass: 0.1,
+      lootBonus: 1
+    }
+  },
+  art_drive: {
+    id: 'art_drive',
+    category: 'artifact',
+    title: 'Форсажный жиклёр',
+    desc: 'Тонкая настройка подачи топлива. Добавляет скорости на марше.',
+    price: 420,
+    stats: {
+      mass: 0.1,
+      speed: 2
+    }
+  },
+  art_armor_rivets: {
+    id: 'art_armor_rivets',
+    category: 'artifact',
+    title: 'Броневые накладки стыков',
+    desc: 'Закалённые накладки на уязвимые швы корпуса и башни.',
+    price: 450,
+    stats: {
+      mass: 0.1,
+      armorBonus: 3
+    }
   }
+
 
 
 };
@@ -316,7 +381,9 @@ const MODULE_CATEGORY_SCHEMA = {
   battery:   { title: 'Аккумулятор' },
   brainCase: { title: 'Ёмкость для мозга' },
   external:  { title: 'Навесное оборудование' },
-  internal:  { title: 'Внутреннее оборудование' }
+  internal:  { title: 'Внутреннее оборудование' },
+  artifact:  { title: 'Артефакт' }
+
 };
 
 
@@ -336,9 +403,13 @@ function showModuleDetailsModal(mod, currentRaids) {
   const catTitle = MODULE_CATEGORY_SCHEMA[mod.category]?.title || 'Модуль';
   const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, rInfo.id) : '';
   const rClass = `rarity-${rInfo.id || 'common'}`;
-  const raidsText = currentRaids !== undefined
-    ? `${currentRaids} / ${mod.stats?.maxRaids || 10} рейд.`
-    : `${mod.stats?.maxRaids || 10} рейд.`;
+  const isArtifact = mod.category === 'artifact';
+  const raidsText = isArtifact
+    ? 'Вечный (не изнашивается)'
+    : (currentRaids !== undefined
+      ? `${currentRaids} / ${mod.stats?.maxRaids || 10} рейд.`
+      : `${mod.stats?.maxRaids || 10} рейд.`);
+
 
   const metaOrder = Object.keys(MODULE_STAT_META);
   const statKeys = Object.keys(mod.stats || {}).sort((a, b) => {
@@ -351,7 +422,7 @@ function showModuleDetailsModal(mod, currentRaids) {
     const val = mod.stats?.[key];
     if (val === undefined || val === null) return '';
     const meta = MODULE_STAT_META[key] || { label: key, unit: '' };
-    const sign = (key === 'armorBonus' || key === 'hpBonus' || key === 'accuracy') && val > 0 ? '+' : '';
+    const sign = (key === 'armorBonus' || key === 'hpBonus' || key === 'accuracy' || key === 'reloadBonus') && val > 0 ? '+' : '';
     return `
       <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
         <span style="color: #bbb;">${meta.label}:</span>

@@ -1282,14 +1282,30 @@ html, body {
 
 
 .bunker-cell.built.ready {
+  position: relative;
   border: 2px solid #8ac926 !important;
-  box-shadow: 0 0 12px rgba(138, 201, 38, 0.55), inset 0 0 8px rgba(138, 201, 38, 0.25);
+  background-color: rgba(138, 201, 38, 0.22) !important;
+  box-shadow: 0 0 12px rgba(138, 201, 38, 0.55), inset 0 0 14px rgba(138, 201, 38, 0.35);
+}
+
+.bunker-cell.built.ready::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(138, 201, 38, 0.24);
+  pointer-events: none;
+  z-index: 2;
+  border-radius: inherit;
 }
 
 .bunker-cell.built.ready .cell-status {
-  color: #8ac926;
-  font-weight: 700;
+  position: relative;
+  z-index: 3;
+  color: #a3e635;
+  font-weight: 800;
+  text-shadow: 0 1px 3px #000;
 }
+
 /* Кастомный тонкий скроллбар в стиле бункера */
 #gameModalText,
 #buildOptionsList,
@@ -1331,3 +1347,9 @@ html, body {
   background: #ffca3a;
 }
 
+#storageGrid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)) !important;
+  gap: 8px !important;
+  justify-items: center;
+}

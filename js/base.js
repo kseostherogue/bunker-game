@@ -201,7 +201,11 @@ function getRoomUpgradeCost(slot) {
 }
 
 function getBunkerSignature(now) {
-  return gameState.bunker
+  const expSig = (typeof isExpeditionReadyToClaim === 'function' && isExpeditionReadyToClaim())
+    ? 'gate_ready'
+    : ((typeof isTankOnExpedition === 'function' && isTankOnExpedition()) ? 'gate_busy' : 'gate_idle');
+
+  const roomsSig = gameState.bunker
     .map(slot => {
       if (!slot) return 'empty';
       const def = ROOM_TYPES[slot.type];
@@ -215,7 +219,10 @@ function getBunkerSignature(now) {
       return `${slot.type}:${slot.level || 1}:${isReady}`;
     })
     .join('|');
+
+  return `${expSig}||${roomsSig}`;
 }
+
 
 function updateBunkerTimersOnly() {
   const grid = document.getElementById('bunkerGrid');
@@ -225,6 +232,12 @@ function updateBunkerTimersOnly() {
   if (getBunkerSignature(now) !== lastBunkerSignature) {
     renderBunker();
     return;
+  }
+
+  const gateTimerEl = grid.querySelector('[data-gate-timer="1"]');
+  if (gateTimerEl && typeof isTankOnExpedition === 'function' && isTankOnExpedition()) {
+    const rem = Math.max(0, gameState.activeExpedition.endTime - now);
+    gateTimerEl.textContent = `⏳ ${formatRoomDuration(rem)}`;
   }
 
   gameState.bunker.forEach((slot, index) => {
@@ -265,11 +278,24 @@ function renderBunker() {
   const now = Date.now();
   lastBunkerSignature = getBunkerSignature(now);
 
-  // 1. Верхние служебные отсеки (Ворота, Ангар, ЦПУ) — вся карточка кликабельна, без кнопок внутри
+  // 1. Верхние служебные отсеки (Ворота, Ангар, ЦПУ)
   TOP_BUNKER_ROOMS.forEach(room => {
     const cell = document.createElement('div');
     const sceneHtml = getRoomSceneHtml(room.id);
-    cell.className = 'bunker-cell built unified-room' + (sceneHtml ? ' has-art' : '');
+
+    const isGate = room.id === 'gate';
+    const gateReady = isGate && typeof isExpeditionReadyToClaim === 'function' && isExpeditionReadyToClaim();
+    const gateBusy = isGate && !gateReady && typeof isTankOnExpedition === 'function' && isTankOnExpedition();
+
+    let topStatusHtml = `<div class="cell-status">${room.title}</div>`;
+    if (gateReady) {
+      topStatusHtml = `<div class="cell-status">Танк вернулся!</div>`;
+    } else if (gateBusy) {
+      const remMs = Math.max(0, gameState.activeExpedition.endTime - now);
+      topStatusHtml = `<div class="cell-status" data-gate-timer="1">⏳ ${formatRoomDuration(remMs)}</div>`;
+    }
+
+    cell.className = 'bunker-cell built unified-room' + (sceneHtml ? ' has-art' : '') + (gateReady ? ' ready' : '');
     cell.style.cursor = room.targetTab ? 'pointer' : 'default';
 
     const fallbackScene = `
@@ -284,17 +310,17 @@ function renderBunker() {
       <button type="button" class="btn-room-settings" title="Информация об отсеке">⚙</button>
       ${sceneHtml ? '' : `<div class="cell-icon">${room.icon}</div>`}
       ${sceneHtml ? '' : `<div class="cell-title">${room.title}</div>`}
-      <div class="cell-status">${room.title}</div>
+      ${topStatusHtml}
     `;
 
-    if (room.targetTab) {
+    if (isGate) {
+      cell.addEventListener('click', () => {
+        if (typeof openGateExpeditionModal === 'function') openGateExpeditionModal();
+      });
+    } else if (room.targetTab) {
       cell.addEventListener('click', () => {
         const navBtn = document.querySelector(`.nav-btn[data-target="${room.targetTab}"]`);
-        if (navBtn) {
-          navBtn.click();
-        } else if (room.targetTab === 'tabRaid' && typeof openRaidMapScreen === 'function') {
-          openRaidMapScreen();
-        }
+        if (navBtn) navBtn.click();
       });
     }
 
@@ -304,6 +330,7 @@ function renderBunker() {
     });
     grid.appendChild(cell);
   });
+
 
   // 2. Строительные отсеки бункера (12 слотов)
   gameState.bunker.forEach((slot, index) => {

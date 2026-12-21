@@ -34,6 +34,9 @@ function renderHangar() {
   const statsBox = document.getElementById('hangarStatsSummary');
   const weightEl = document.getElementById('hangarWeightStatus');
   if (!slotsGrid || !statsBox) return;
+
+  const onExpedition = typeof isTankOnExpedition === 'function' && isTankOnExpedition();
+
   if (!gameState.tank) {
     gameState.tank = {
       chassis: null, hull: null, turret: null, gun: null,
@@ -252,9 +255,84 @@ function renderHangar() {
 
     }
   });
+  // Динамические слоты вечных артефактов (сумма capacityMm со всех установленных модулей)
+  if (!Array.isArray(gameState.tank.artifacts)) gameState.tank.artifacts = Array.of();
+  const artifactSlotsTotal = combatStats.artifactSlots || 0;
+
+  if (gameState.tank.artifacts.length > artifactSlotsTotal) {
+    gameState.tank.artifacts = gameState.tank.artifacts.slice(0, artifactSlotsTotal);
+  }
+
+  for (let i = 0; i < artifactSlotsTotal; i++) {
+    const artUid = gameState.tank.artifacts[i] || null;
+    const artMod = getCraftedModuleByUid(artUid);
+    const card = document.createElement('div');
+    card.className = 'shop-item';
+
+    if (artMod) {
+      const rInfo = artMod.rarityInfo || { id: 'common', title: 'Обычный', color: '#e0e0e0' };
+      const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(artMod, artMod.rarity) : '';
+      const rClass = `rarity-${rInfo.id || 'common'}`;
+      const iconHtml = artUrl
+        ? `<div class="shop-item-art ${rClass}" style="cursor:pointer;" title="Нажмите, чтобы посмотреть характеристики"><img src="${artUrl}" alt="${artMod.title}"></div>`
+        : `<div class="shop-item-art ${rClass}" style="cursor:pointer;" title="Нажмите, чтобы посмотреть характеристики"><span style="font-size: 26px;">💠</span></div>`;
+
+      card.innerHTML = `
+        <div>
+          ${iconHtml}
+          <div class="shop-item-title" style="color: ${rInfo.color};">${artMod.title}</div>
+          <div class="shop-item-type">
+            Артефакт #${i + 1} • Вес: <b>${artMod.stats.mass} т</b><br>
+            Состояние: <b style="color:#8ac926;">Вечный</b>
+          </div>
+        </div>
+        <button type="button" class="btn-small">Снять на склад</button>
+      `;
+      card.querySelector('button').addEventListener('click', () => unequipArtifactModule(i));
+
+      const artEl = card.querySelector('.shop-item-art');
+      if (artEl && typeof showModuleDetailsModal === 'function') {
+        artEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showModuleDetailsModal(artMod);
+        });
+      }
+    } else {
+      card.innerHTML = `
+        <div>
+          <div class="shop-item-icon" style="opacity: 0.45;">💠</div>
+          <div class="shop-item-title">Слот артефакта #${i + 1}</div>
+          <div class="shop-item-type">Свободная ячейка (из ${artifactSlotsTotal} шт.)</div>
+        </div>
+        <button type="button" class="btn-buy">Установить</button>
+      `;
+      card.querySelector('button').addEventListener('click', () => openEquipArtifactModal(i));
+    }
+
+    slotsGrid.appendChild(card);
+  }
+
 
   const canvas = document.getElementById('tankPreviewCanvas');
+  if (onExpedition) {
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffca3a';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🚜 Танк сейчас находится в вылазке', canvas.width / 2, canvas.height / 2);
+      }
+    }
+    slotsGrid.querySelectorAll('button').forEach(btn => {
+      btn.disabled = true;
+    });
+    return;
+  }
+
   renderTankPreviewCanvas(canvas, lastRenderedEquipped);
+
 }
 
 function openEquipModuleModal(categoryKey, categoryTitle) {
@@ -567,6 +645,85 @@ function unequipSubTurretGun(subTurretUid) {
   if (typeof renderStorage === 'function') renderStorage();
 }
 
+function openEquipArtifactModal(slotIndex) {
+  const modal = document.getElementById('buildModal');
+  const list = document.getElementById('buildOptionsList');
+  if (!modal || !list) return;
+
+  const headerTitle = modal.querySelector('.modal-header h3, .modal-header h4');
+  if (headerTitle) headerTitle.textContent = `Слот артефакта #${slotIndex + 1}`;
+
+  const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
+  const available = (Array.isArray(gameState.craftedItems) ? gameState.craftedItems : Array.of())
+    .filter(entry => typeof entry === 'object' && !equippedUids.has(entry.uid))
+    .map(entry => {
+      const inst = getInstanceModuleData(entry.id, entry.rarity);
+      return inst && inst.category === 'artifact' ? { ...inst, uid: entry.uid } : null;
+    })
+    .filter(Boolean);
+
+  list.innerHTML = '';
+  if (available.length === 0) {
+    list.innerHTML = `<p style="color: #aaa; font-size: 13px; text-align: center; padding: 12px;">На складе нет свободных артефактов. Их можно найти в Ящиках IV уровня.</p>`;
+    modal.classList.remove('hidden');
+    return;
+  }
+
+  available.forEach(mod => {
+    const rColor = mod.rarityInfo?.color || '#e0e0e0';
+    const itemEl = document.createElement('div');
+    itemEl.className = 'build-option';
+
+    const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, mod.rarity) : '';
+    const thumbHtml = artUrl
+      ? `<img src="${artUrl}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
+      : `<span style="font-size: 24px; margin-right: 10px;">💠</span>`;
+
+    itemEl.innerHTML = `
+      ${thumbHtml}
+      <div class="build-info" style="flex: 1;">
+        <h4 style="color: ${rColor};">${mod.title} (${mod.rarityInfo?.title})</h4>
+        <p>${mod.desc || ''} • Вес: ${mod.stats.mass} т</p>
+      </div>
+      <button type="button" class="btn-buy">Выбрать</button>
+    `;
+
+    itemEl.querySelector('button').addEventListener('click', () => {
+      if (!Array.isArray(gameState.tank.artifacts)) gameState.tank.artifacts = Array.of();
+      gameState.tank.artifacts[slotIndex] = mod.uid;
+      modal.classList.add('hidden');
+      saveGame();
+      renderHangar();
+      if (typeof renderStorage === 'function') renderStorage();
+    });
+
+    list.appendChild(itemEl);
+  });
+
+  modal.classList.remove('hidden');
+}
+
+function unequipArtifactModule(slotIndex) {
+  const uid = gameState.tank?.artifacts?.[slotIndex];
+  if (!uid) return;
+
+  if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
+    if (getStorageUsed() + 1 > getStorageCapacity()) {
+      if (typeof showGameAlert === 'function') {
+        showGameAlert('📦', 'Склад переполнен', 'Для снятия артефакта нужно 1 ед. свободного места на складе!');
+      }
+      return;
+    }
+  }
+
+  gameState.tank.artifacts[slotIndex] = null;
+  saveGame();
+  renderHangar();
+  if (typeof renderStorage === 'function') renderStorage();
+}
+
+
+
 let tankRumbleOffsetY = 0;
 let rumbleTimer = null;
 
@@ -763,12 +920,14 @@ function scheduleBrainEyeAnim() {
       gameState?.tank?.brainCase &&
       gameState?.tank?.battery
     );
+    const onExp = typeof isTankOnExpedition === 'function' && isTankOnExpedition();
 
-    if (!isHangarVisible || !isEyeActive) {
+    if (!isHangarVisible || !isEyeActive || onExp) {
       eyeFrameIndex = 0;
       scheduleBrainEyeAnim();
       return;
     }
+
 
     const isBlink = Math.random() < 0.55;
     const sequence = isBlink
@@ -805,11 +964,13 @@ function startEngineRumbleLoop() {
     const hangarTab = document.getElementById('tabHangar');
     const isHangarVisible = hangarTab && hangarTab.classList.contains('active');
     const hasEngine = Boolean(gameState?.tank?.engine);
+    const onExp = typeof isTankOnExpedition === 'function' && isTankOnExpedition();
 
-    if (!isHangarVisible || !hasEngine) {
+    if (!isHangarVisible || !hasEngine || onExp) {
       tankRumbleOffsetY = 0;
       return;
     }
+
 
     tankRumbleOffsetY = pattern[step % pattern.length];
     step++;
@@ -836,6 +997,10 @@ if (document.readyState === 'loading') {
   initHangar();
 }
 function getPlayerTankCombatStats() {
+  let artifactSlots = 0;
+  let artifactSpeedBonus = 0;
+  let reloadBonusPct = 0;
+  let extraLootBonus = 0;
   const equipped = {};
   TANK_MAIN_SLOTS.forEach(s => {
     equipped[s.key] = getCraftedModuleByUid(gameState.tank?.[s.key]);
@@ -868,10 +1033,26 @@ function getPlayerTankCombatStats() {
     if (s.key !== 'gun' && mod.stats.reloadTime) reloadModifier += Number(mod.stats.reloadTime) || 0;
     if (mod.stats.accuracy) accuracyBonus += Number(mod.stats.accuracy) || 0;
     if (mod.stats.critChance) critChance += Number(mod.stats.critChance) || 0;
+    if (mod.stats.capacityMm) artifactSlots += Number(mod.stats.capacityMm) || 0;
+  });
+  const artifactUids = Array.isArray(gameState.tank?.artifacts) ? gameState.tank.artifacts : Array.of();
+  artifactUids.slice(0, artifactSlots).forEach(uid => {
+    const artMod = getCraftedModuleByUid(uid);
+    if (!artMod || !artMod.stats) return;
+
+    totalMass += Number(artMod.stats.mass) || 0;
+    if (artMod.stats.lootBonus) extraLootBonus += Number(artMod.stats.lootBonus) || 0;
+    if (artMod.stats.armorBonus) equipArmorBonusPct += Number(artMod.stats.armorBonus) || 0;
+    if (artMod.stats.hpBonus) equipHpBonusPct += Number(artMod.stats.hpBonus) || 0;
+    if (artMod.stats.accuracy) accuracyBonus += Number(artMod.stats.accuracy) || 0;
+    if (artMod.stats.critChance) critChance += Number(artMod.stats.critChance) || 0;
+    if (artMod.stats.speed) artifactSpeedBonus += Number(artMod.stats.speed) || 0;
+    if (artMod.stats.reloadBonus) reloadBonusPct += Number(artMod.stats.reloadBonus) || 0;
   });
 
+
   // Внешний обвес корпуса и башни + малые башни и их орудия
-  let extraLootBonus = 0;
+
   const subTurrets = [];
   const subGuns = [];
 
@@ -933,7 +1114,7 @@ function getPlayerTankCombatStats() {
   if (baseSpeed > 0 && enginePower > 0 && totalMass > 0) {
     const hpPerTon = enginePower / totalMass;
     const powerFactor = Math.min(1.2, Math.max(0.4, hpPerTon / 25));
-    const rawSpeedKmh = baseSpeed * powerFactor + pilotSpeedSkill * 0.2 + perksSpeedBonus;
+    const rawSpeedKmh = baseSpeed * powerFactor + pilotSpeedSkill * 0.2 + perksSpeedBonus + artifactSpeedBonus;
     finalSpeedKmh = Number((isOverweight ? rawSpeedKmh * 0.7 : rawSpeedKmh).toFixed(1));
   }
   const finalSpeedMs = Number((finalSpeedKmh / 3.6).toFixed(2));
@@ -953,6 +1134,8 @@ function getPlayerTankCombatStats() {
   const weapons = allGuns.map((g, idx) => {
     const baseGunAcc = Number(g.stats?.baseAccuracy) || 70;
     const gunAccBonus = Number(g.stats?.accuracy) || 0;
+    const baseGunReload = Math.max(0.5, (Number(g.stats?.reloadTime) || 3) + reloadModifier);
+    const finalGunReload = Number(Math.max(0.5, baseGunReload * (1 - Math.min(0.6, reloadBonusPct / 100))).toFixed(2));
     return {
       slotIndex: idx,
       uid: g.uid,
@@ -962,12 +1145,13 @@ function getPlayerTankCombatStats() {
       damage: Number(g.stats?.damage) || 0,
       penetration: Number(g.stats?.penetration) || 0,
       range: Number(g.stats?.range) || 400,
-      reloadTime: Number(Math.max(0.5, (Number(g.stats?.reloadTime) || 3) + reloadModifier).toFixed(2)),
+      reloadTime: finalGunReload,
       totalAccuracy: Math.min(99, baseGunAcc + gunAccBonus + accuracyBonus + perksAccBonus),
       totalCritChance: critChance + perksCritBonus + (Number(g.stats?.critChance) || 0),
       critDamage: Number(g.stats?.critDamage) || 130
     };
   });
+
 
 
   // Сводные показатели по вооружению (перезарядка по самой долгой пушке)
@@ -995,6 +1179,7 @@ function getPlayerTankCombatStats() {
   return {
     equipped,
     weapons,
+    artifactSlots,
     isBrainPowered,
     totalMass: Number(totalMass.toFixed(2)),
     loadCapacity: Number(loadCapacity.toFixed(1)),
@@ -1025,7 +1210,14 @@ function renderBunkerMiniTank() {
   const miniCanvas = document.getElementById('bunkerMiniTankCanvas');
   if (!miniCanvas || typeof getPlayerTankCombatStats !== 'function') return;
 
+  if (typeof isTankOnExpedition === 'function' && isTankOnExpedition()) {
+    const ctx = miniCanvas.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
+    return;
+  }
+
   const stats = getPlayerTankCombatStats();
   const eq = { ...stats.equipped, _brainPowered: stats.isBrainPowered };
-  renderTankPreviewCanvas(miniCanvas, eq, 0.3); //размер танка в комнате бункера
+  renderTankPreviewCanvas(miniCanvas, eq, 0.3); // размер танка в комнате бункера
 }
+

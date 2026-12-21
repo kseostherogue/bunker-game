@@ -44,7 +44,9 @@ const defaultState = {
     hullExternal: [],
     turretExternal: [],
     subTurretGuns: {}, // { [uid_малой_башни]: uid_пушки }
-    internal: []
+    internal: [],
+    artifacts: Array.of()
+
   },
     rations: {
     rusk: 0,    // Сухарь (+25% ОЗ)
@@ -61,6 +63,8 @@ const defaultState = {
   usedPromoCodes: [], 
   collection: [],                      // Купленные и заработанные карточки
   lastAdWatchTime: 0,                  // Метка времени последней рекламы                     // Число нажатий на перемешивание до сброса
+  raidCount: 0,
+  activeExpedition: null,
   lastSaveTime: 0
 };
 
@@ -93,6 +97,7 @@ function enterDemoState() {
   gameState.bunker[2] = { type: 'storage', level: 1, lastCollect: Date.now() };
   gameState.resources = { credits: 5000, fuel: 500, isotope: 10 };
   gameState.unlockedPictures = ['pic_c0001'];
+  gameState.raidCount = 0; gameState.activeExpedition = null;
 
   const badge = document.getElementById('debugSaveSize');
   if (badge) {
@@ -163,7 +168,8 @@ function applyParsedSave(parsed) {
       hullExternal: Array.isArray(parsed.tank?.hullExternal) ? parsed.tank.hullExternal : [],
       turretExternal: Array.isArray(parsed.tank?.turretExternal) ? parsed.tank.turretExternal : [],
       subTurretGuns: (parsed.tank?.subTurretGuns && typeof parsed.tank.subTurretGuns === 'object') ? parsed.tank.subTurretGuns : {},
-      internal: Array.isArray(parsed.tank?.internal) ? parsed.tank.internal : []
+      internal: Array.isArray(parsed.tank?.internal) ? parsed.tank.internal : [],
+      artifacts: Array.isArray(parsed.tank?.artifacts) ? parsed.tank.artifacts : Array.of()
     },
     unlockedBlueprints: Array.isArray(parsed.unlockedBlueprints)
       ? parsed.unlockedBlueprints
@@ -174,7 +180,11 @@ function applyParsedSave(parsed) {
     bunker:
       Array.isArray(parsed.bunker) && parsed.bunker.length > 0
         ? parsed.bunker
-        : JSON.parse(JSON.stringify(defaultState.bunker))
+        : JSON.parse(JSON.stringify(defaultState.bunker)),
+    raidCount: Number(parsed.raidCount) || 0,
+    activeExpedition: parsed.activeExpedition && typeof parsed.activeExpedition === 'object'
+      ? parsed.activeExpedition
+      : null,
 
   };
 
@@ -360,6 +370,12 @@ function getEquippedModuleUids() {
   (t.turretExternal || []).forEach(uid => { if (uid) uids.add(uid); });
   (t.internal || []).forEach(uid => { if (uid) uids.add(uid); });
   Object.values(t.subTurretGuns || {}).forEach(uid => { if (uid) uids.add(uid); });
+  if (Array.isArray(gameState.tank?.artifacts)) {
+    gameState.tank.artifacts.forEach(uid => {
+      if (uid) uids.add(uid);
+    });
+  }
+
   return uids;
 }
 
