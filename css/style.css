@@ -1349,7 +1349,37 @@ html, body {
 
 #storageGrid {
   display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)) !important;
-  gap: 8px !important;
-  justify-items: center;
+  /* grid-template-columns: repeat(4, 1fr) !important; */
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)) !important;
+  gap: 5px !important;
+  padding: 2px !important;
+}
+
+#storageGrid .shop-item-art {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1;
+  max-width: none !important;
+}
+
+#storageGrid .shop-item-art > div {
+  width: 86% !important;
+  height: 86% !important;
+}
+
+#storageGrid .shop-item-art > img {
+  width: 90% !important;
+  height: 90% !important;
+  object-fit: contain;
+}
+
+.shop-item-art.is-broken-mod {
+  border-color: #ff595e !important;
+  box-shadow: 0 0 10px rgba(255, 89, 94, 0.55), inset 0 0 8px rgba(255, 89, 94, 0.35) !important;
+  filter: grayscale(0.45);
+}
+
+.build-option.is-broken-option {
+  border: 1px solid rgba(255, 89, 94, 0.55);
+  background: rgba(255, 89, 94, 0.08);
 }

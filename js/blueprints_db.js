@@ -37,5 +37,6 @@ const BLUEPRINTS_DB = {
   bp_ext_wood_box: { 
     id: 'bp_ext_wood_box', 
     moduleId: 'ext_wood_box', 
+    dropWeight: 100, // Самый частый
     get price() { return TANK_MODULES_DB[this.moduleId]?.price || 90; } }
 };

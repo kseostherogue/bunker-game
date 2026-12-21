@@ -237,9 +237,11 @@ function openTechDocFromStorage() {
           ? TANK_MODULES_DB[bp.moduleId].title
           : bp.id;
         const bpPrice = Number(bp.price) || 0;
+        const weight = Math.max(1, Number(bp.dropWeight) || 100);
         const entry = {
           id: bp.id,
-          title: `Чертеж: ${modTitle}`
+          title: `Чертеж: ${modTitle}`,
+          weight
         };
         allUnlearnedBps.push(entry);
         if (bpPrice <= maxPrice) {
@@ -265,7 +267,19 @@ function openTechDocFromStorage() {
   const chosenPool = (levelTierBps.length > 0 && Math.random() < 0.85)
     ? levelTierBps
     : allUnlearnedBps;
-  const pickedBp = chosenPool[Math.floor(Math.random() * chosenPool.length)];
+
+  // Взвешенный выбор по dropWeight
+  const totalWeight = chosenPool.reduce((sum, item) => sum + item.weight, 0);
+  let roll = Math.random() * totalWeight;
+  let pickedBp = chosenPool[chosenPool.length - 1];
+
+  for (let i = 0; i < chosenPool.length; i++) {
+    roll -= chosenPool[i].weight;
+    if (roll <= 0) {
+      pickedBp = chosenPool[i];
+      break;
+    }
+  }
 
   gameState.unlockedBlueprints.push(pickedBp.id);
   saveGame();
@@ -273,6 +287,7 @@ function openTechDocFromStorage() {
   if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
 
   showStorageModal('📐', 'Расшифрован чертёж!', `Получена награда:\n<b>${pickedBp.title}</b>`);
+
 }
 
 function getItemTitleById(itemId) {
@@ -341,8 +356,6 @@ function openStorageCrate(tier) {
 
       const rInfo = inst.rarityInfo || { title: 'Обычный', color: '#e0e0e0' };
       lines.push(`⚙️ Модуль: <b>${pickedMod.title}</b> (<b style="color:${rInfo.color};">${rInfo.title}</b>)`);
-
-      gameState.craftedItems.push(newEntry);
 
       if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
         if (getStorageUsed() > getStorageCapacity()) {
@@ -514,13 +527,18 @@ function renderStorage() {
     const isArtifact = inst.category === 'artifact';
     const maxRaids = inst.stats?.maxRaids || 10;
     const currentRaids = (typeof entry === 'object' && entry !== null && entry.raids !== undefined)
-      ? entry.raids
+      ? Number(entry.raids)
       : maxRaids;
+    const isBroken = !isArtifact && currentRaids <= 0;
+
 
     const spaceUsed = typeof getModuleStorageSize === 'function' ? getModuleStorageSize(inst.id) : 1;
     const scrapCredits = Math.floor((Number(inst.price) || 0) * 0.5);
     const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(inst, entryRarity) : '';
-    const rClass = `rarity-${rarityInfo.id || 'common'}`;
+    const rClass = `rarity-${rarityInfo.id || 'common'}${isBroken ? ' is-broken-mod' : ''}`;
+    const badgeStr = isEquipped
+      ? (isBroken ? '💥🚜' : '🚜')
+      : (isArtifact ? '💠' : (isBroken ? `💥 0/${maxRaids}` : `${currentRaids}/${maxRaids}`));
     const catTitle = (typeof MODULE_CATEGORIES !== 'undefined' && MODULE_CATEGORIES[inst.category])
       ? MODULE_CATEGORIES[inst.category].title
       : 'Модуль танка';
@@ -532,14 +550,21 @@ function renderStorage() {
     grid.appendChild(createStorageSlotTile({
       artInnerHtml: artInner,
       rarityClass: rClass,
-      badgeText: isEquipped ? '🚜' : (isArtifact ? '💠' : `${currentRaids}/${maxRaids}`),
-      titleAttr: `${inst.title} (${rarityInfo.title})`,
+      badgeText: badgeStr,
+      titleAttr: `${inst.title} (${rarityInfo.title})${isBroken ? ' — СЛОМАН' : ''}`,
       onClick: () => {
         const rows = Array.of(
           { label: 'Статус', value: isEquipped ? '🚜 Установлен на танк' : 'На складе', color: isEquipped ? '#8ac926' : '#fff' },
           { label: 'Занимаемое место', value: isEquipped ? '0 (на танке)' : `${spaceUsed} ед.` },
-          { label: 'Состояние', value: isArtifact ? 'Вечный (не изнашивается)' : `${currentRaids}/${maxRaids} рейд.`, color: '#8ac926' }
+          {
+            label: 'Состояние',
+            value: isArtifact
+              ? 'Вечный (не изнашивается)'
+              : (isBroken ? `💥 СЛОМАН (0/${maxRaids} рейд.)` : `${currentRaids}/${maxRaids} рейд.`),
+            color: isBroken ? '#ff595e' : '#8ac926'
+          }
         );
+
 
         if (inst.stats && typeof MODULE_STAT_META !== 'undefined') {
           Object.entries(inst.stats).forEach(([sKey, sVal]) => {
