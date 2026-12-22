@@ -393,10 +393,65 @@ function createStorageSlotTile({ artInnerHtml, rarityClass = 'rarity-common', ba
   tile.addEventListener('click', onClick);
   return tile;
 }
+let storageFilterCat = 'all'; // 'all' | 'resources' | 'modules' | 'consumables'
+let storageSortBy = 'default'; // 'default' | 'price' | 'mass'
+let storageSortDir = 'asc'; // 'asc' | 'desc'
+
+function ensureStorageToolbar(grid) {
+  let bar = document.getElementById('storageToolbar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'storageToolbar';
+    bar.className = 'storage-toolbar';
+    grid.parentNode.insertBefore(bar, grid);
+  }
+
+  const priceArrow = storageSortBy === 'price' ? (storageSortDir === 'asc' ? '↑' : '↓') : '';
+  const massArrow = storageSortBy === 'mass' ? (storageSortDir === 'asc' ? '↑' : '↓') : '';
+
+  bar.innerHTML = `
+    <div class="storage-toolbar-group" title="Сортировка">
+      <button type="button" class="storage-filter-btn ${storageSortBy === 'default' ? 'active' : ''}" data-sort="default" title="По умолчанию">🔄</button>
+      <button type="button" class="storage-filter-btn ${storageSortBy === 'price' ? 'active' : ''}" data-sort="price" title="По цене">💰${priceArrow}</button>
+      <button type="button" class="storage-filter-btn ${storageSortBy === 'mass' ? 'active' : ''}" data-sort="mass" title="По массе / месту">⚖️${massArrow}</button>
+    </div>
+    <div class="storage-toolbar-group" title="Фильтр">
+      <button type="button" class="storage-filter-btn ${storageFilterCat === 'all' ? 'active' : ''}" data-cat="all" title="Все предметы">📦 Все</button>
+      <button type="button" class="storage-filter-btn ${storageFilterCat === 'resources' ? 'active' : ''}" data-cat="resources" title="Ресурсы и материалы">🔩</button>
+      <button type="button" class="storage-filter-btn ${storageFilterCat === 'modules' ? 'active' : ''}" data-cat="modules" title="Модули и артефакты">⚙️</button>
+      <button type="button" class="storage-filter-btn ${storageFilterCat === 'consumables' ? 'active' : ''}" data-cat="consumables" title="Ящики, документы и пайки">🧰</button>
+    </div>
+  `;
+
+  bar.querySelectorAll('[data-sort]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.sort;
+      if (mode === 'default') {
+        storageSortBy = 'default';
+        storageSortDir = 'asc';
+      } else if (storageSortBy === mode) {
+        storageSortDir = storageSortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        storageSortBy = mode;
+        storageSortDir = 'asc';
+      }
+      renderStorage();
+    });
+  });
+
+  bar.querySelectorAll('[data-cat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      storageFilterCat = btn.dataset.cat;
+      renderStorage();
+    });
+  });
+}
 
 function renderStorage() {
   const grid = document.getElementById('storageGrid');
   if (!grid) return;
+
+  ensureStorageToolbar(grid);
 
   const countEl = document.getElementById('storageTabCount') || document.getElementById('storageInfoText');
   if (countEl) {
@@ -407,17 +462,19 @@ function renderStorage() {
   }
 
   grid.innerHTML = '';
+  const entries = Array.of();
 
   const crateRarities = { 1: 'common', 2: 'uncommon', 3: 'rare', 4: 'epic', 5: 'legendary' };
+  const cratePrices = { 1: 50, 2: 150, 3: 400, 4: 1000, 5: 2500 };
   const crateDescs = {
     1: 'Содержит базовое сырьё 1-го уровня (Чермет, Цветмет или Нефть).',
     2: 'Содержит компоненты 2-го уровня (ЭКБ, ЗИП или ГСМ).',
     3: 'Содержит редкие материалы 3-го уровня (Микросхемы, Полимеры или Редкозёмы).',
-    4: 'Содержит случайный готовый модуль танка случайного качества.',
+    4: 'Содержит случайный готовый модуль или вечный артефакт.',
     5: 'Содержит 1 ☢️ Y-изотоп для выжигателя или высокотехнологичного крафта.'
   };
 
-  // 1. Ящики 1-5 ур.
+  // 1. Ящики 1-5 ур. (consumables)
   const crates = gameState.crates || {};
   for (let tier = 1; tier <= 5; tier++) {
     const qty = Number(crates[tier]) || 0;
@@ -426,60 +483,68 @@ function renderStorage() {
     const rClass = `rarity-${crateRarities[tier] || 'common'}`;
     const spriteHtml = `<div style="width:76%; height:76%; ${getMinigameSpriteStyle(9 + tier)}"></div>`;
 
-    grid.appendChild(createStorageSlotTile({
-      artInnerHtml: spriteHtml,
-      rarityClass: rClass,
-      badgeText: `×${qty}`,
-      titleAttr: `Ящик ${tier} ур.`,
-      onClick: () => {
-        openStorageInspectModal({
-          artInnerHtml: `<div style="width:78%; height:78%; ${getMinigameSpriteStyle(9 + tier)}"></div>`,
-          rarityClass: rClass,
-          title: `Ящик ${tier} ур.`,
-          subtitle: `Контейнер снабжения • В наличии: ${qty} шт.`,
-          desc: crateDescs[tier],
-          rows: Array.of(
-            { label: 'Занимаемое место', value: '0 (не занимает)', color: '#8ac926' }
-          ),
-          actionLabel: '📦 Открыть ящик',
-          onAction: () => openStorageCrate(tier)
-        });
-      }
-    }));
+    entries.push({
+      category: 'consumables',
+      price: cratePrices[tier] || 50,
+      mass: 0,
+      tile: createStorageSlotTile({
+        artInnerHtml: spriteHtml,
+        rarityClass: rClass,
+        badgeText: `×${qty}`,
+        titleAttr: `Ящик ${tier} ур.`,
+        onClick: () => {
+          openStorageInspectModal({
+            artInnerHtml: `<div style="width:78%; height:78%; ${getMinigameSpriteStyle(9 + tier)}"></div>`,
+            rarityClass: rClass,
+            title: `Ящик ${tier} ур.`,
+            subtitle: `Контейнер снабжения • В наличии: ${qty} шт.`,
+            desc: crateDescs[tier],
+            rows: Array.of({ label: 'Занимаемое место', value: '0 (не занимает)', color: '#8ac926' }),
+            actionLabel: '📦 Открыть ящик',
+            onAction: () => openStorageCrate(tier)
+          });
+        }
+      })
+    });
   }
 
-  // 2. Тех. документация
+  // 2. Тех. документация (consumables)
   const docs = gameState.docs || {};
   const techQty = Number(docs.techDoc) || 0;
   if (techQty > 0) {
     const failPct = Math.round(getTechDocFailChance() * 100);
     const spriteHtml = `<div style="width:76%; height:76%; ${getMinigameSpriteStyle(9)}"></div>`;
 
-    grid.appendChild(createStorageSlotTile({
-      artInnerHtml: spriteHtml,
-      rarityClass: 'rarity-epic',
-      badgeText: `×${techQty}`,
-      titleAttr: 'Тех. документация',
-      onClick: () => {
-        openStorageInspectModal({
-          artInnerHtml: `<div style="width:78%; height:78%; ${getMinigameSpriteStyle(9)}"></div>`,
-          rarityClass: 'rarity-epic',
-          title: 'Тех. документация',
-          titleColor: '#c77dff',
-          subtitle: `Секретный архив • В наличии: ${techQty} шт.`,
-          desc: 'Содержит чертежи модулей танка, а также редкие находки: томики Ленина (+Интеллект), холсты (+Реакция) или плакаты (+Удача).',
-          rows: Array.of(
-            { label: 'Занимаемое место', value: '0 (не занимает)', color: '#8ac926' },
-            { label: 'Риск провала', value: `${failPct}% (снижается Интеллектом)`, color: '#ff924c' }
-          ),
-          actionLabel: '📕 Изучить',
-          onAction: openTechDocFromStorage
-        });
-      }
-    }));
+    entries.push({
+      category: 'consumables',
+      price: 800,
+      mass: 0,
+      tile: createStorageSlotTile({
+        artInnerHtml: spriteHtml,
+        rarityClass: 'rarity-epic',
+        badgeText: `×${techQty}`,
+        titleAttr: 'Тех. документация',
+        onClick: () => {
+          openStorageInspectModal({
+            artInnerHtml: `<div style="width:78%; height:78%; ${getMinigameSpriteStyle(9)}"></div>`,
+            rarityClass: 'rarity-epic',
+            title: 'Тех. документация',
+            titleColor: '#c77dff',
+            subtitle: `Секретный архив • В наличии: ${techQty} шт.`,
+            desc: 'Содержит чертежи модулей танка, а также редкие находки: томики Ленина (+Интеллект), холсты (+Реакция) или плакаты (+Удача).',
+            rows: Array.of(
+              { label: 'Занимаемое место', value: '0 (не занимает)', color: '#8ac926' },
+              { label: 'Риск провала', value: `${failPct}% (снижается Интеллектом)`, color: '#ff924c' }
+            ),
+            actionLabel: '📕 Изучить',
+            onAction: openTechDocFromStorage
+          });
+        }
+      })
+    });
   }
 
-  // 3. Боевые пайки (из Пищеблока и котомки)
+  // 3. Боевые пайки (consumables)
   if (typeof BATTLE_RATIONS_META !== 'undefined' && gameState.rations) {
     Object.entries(BATTLE_RATIONS_META).forEach(([rKey, meta]) => {
       const qty = Number(gameState.rations[rKey]) || 0;
@@ -488,28 +553,31 @@ function renderStorage() {
       const fIdx = meta.frameIdx || 0;
       const spriteHtml = `<div style="width:76%; height:76%; ${getItemSpriteStyle(fIdx)}"></div>`;
 
-      grid.appendChild(createStorageSlotTile({
-        artInnerHtml: spriteHtml,
-        rarityClass: 'rarity-uncommon',
-        badgeText: `×${qty}`,
-        titleAttr: meta.title,
-        onClick: () => {
-          openStorageInspectModal({
-            artInnerHtml: `<div style="width:78%; height:78%; ${getItemSpriteStyle(fIdx)}"></div>`,
-            rarityClass: 'rarity-uncommon',
-            title: meta.title,
-            titleColor: '#8ac926',
-            subtitle: `Боевой паёк • В наличии: ${qty} шт.`,
-            desc: `${meta.desc} Применяется во время боя из меню «Способности».`,
-            rows: Array.of(
-              { label: 'Занимаемое место', value: '0 (не занимает)', color: '#8ac926' }
-            )
-          });
-        }
-      }));
+      entries.push({
+        category: 'consumables',
+        price: 60 + fIdx * 30,
+        mass: 0,
+        tile: createStorageSlotTile({
+          artInnerHtml: spriteHtml,
+          rarityClass: 'rarity-uncommon',
+          badgeText: `×${qty}`,
+          titleAttr: meta.title,
+          onClick: () => {
+            openStorageInspectModal({
+              artInnerHtml: `<div style="width:78%; height:78%; ${getItemSpriteStyle(fIdx)}"></div>`,
+              rarityClass: 'rarity-uncommon',
+              title: meta.title,
+              titleColor: '#8ac926',
+              subtitle: `Боевой паёк • В наличии: ${qty} шт.`,
+              desc: `${meta.desc} Применяется во время боя из меню «Способности».`,
+              rows: Array.of({ label: 'Занимаемое место', value: '0 (не занимает)', color: '#8ac926' })
+            });
+          }
+        })
+      });
     });
   }
-  // 4. Скрафченные / найденные модули танка
+  // 4. Модули и артефакты (modules)
   const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
   const craftedModules = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : Array.of();
 
@@ -530,9 +598,8 @@ function renderStorage() {
       ? Number(entry.raids)
       : maxRaids;
     const isBroken = !isArtifact && currentRaids <= 0;
-
-
     const spaceUsed = typeof getModuleStorageSize === 'function' ? getModuleStorageSize(inst.id) : 1;
+    const modMass = Number(inst.stats?.mass) || 0;
     const scrapCredits = Math.floor((Number(inst.price) || 0) * 0.5);
     const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(inst, entryRarity) : '';
     const rClass = `rarity-${rarityInfo.id || 'common'}${isBroken ? ' is-broken-mod' : ''}`;
@@ -541,73 +608,82 @@ function renderStorage() {
       : (isArtifact ? '💠' : (isBroken ? `💥 0/${maxRaids}` : `${currentRaids}/${maxRaids}`));
     const catTitle = (typeof MODULE_CATEGORIES !== 'undefined' && MODULE_CATEGORIES[inst.category])
       ? MODULE_CATEGORIES[inst.category].title
-      : 'Модуль танка';
+      : (isArtifact ? 'Артефакт' : 'Модуль танка');
 
     const artInner = artUrl
       ? `<img src="${artUrl}" alt="${inst.title}" style="width:100%; height:100%; object-fit:contain;">`
-      : `<span style="font-size:26px;">⚙️</span>`;
+      : `<span style="font-size:26px;">${isArtifact ? '💠' : '⚙️'}</span>`;
 
-    grid.appendChild(createStorageSlotTile({
-      artInnerHtml: artInner,
-      rarityClass: rClass,
-      badgeText: badgeStr,
-      titleAttr: `${inst.title} (${rarityInfo.title})${isBroken ? ' — СЛОМАН' : ''}`,
-      onClick: () => {
-        const rows = Array.of(
-          { label: 'Статус', value: isEquipped ? '🚜 Установлен на танк' : 'На складе', color: isEquipped ? '#8ac926' : '#fff' },
-          { label: 'Занимаемое место', value: isEquipped ? '0 (на танке)' : `${spaceUsed} ед.` },
-          {
-            label: 'Состояние',
-            value: isArtifact
-              ? 'Вечный (не изнашивается)'
-              : (isBroken ? `💥 СЛОМАН (0/${maxRaids} рейд.)` : `${currentRaids}/${maxRaids} рейд.`),
-            color: isBroken ? '#ff595e' : '#8ac926'
+    entries.push({
+      category: 'modules',
+      price: Number(inst.price) || 0,
+      mass: modMass,
+      tile: createStorageSlotTile({
+        artInnerHtml: artInner,
+        rarityClass: rClass,
+        badgeText: badgeStr,
+        titleAttr: `${inst.title} (${rarityInfo.title})${isBroken ? ' — СЛОМАН' : ''}`,
+        onClick: () => {
+          const rows = Array.of(
+            { label: 'Статус', value: isEquipped ? '🚜 Установлен на танк' : 'На складе', color: isEquipped ? '#8ac926' : '#fff' },
+            { label: 'Масса', value: `${modMass} т` },
+            { label: 'Занимаемое место', value: isEquipped ? '0 (на танке)' : `${spaceUsed} ед.` },
+            {
+              label: 'Состояние',
+              value: isArtifact
+                ? 'Вечный (не изнашивается)'
+                : (isBroken ? `💥 СЛОМАН (0/${maxRaids} рейд.)` : `${currentRaids}/${maxRaids} рейд.`),
+              color: isBroken ? '#ff595e' : '#8ac926'
+            }
+          );
+
+          if (inst.stats && typeof MODULE_STAT_META !== 'undefined') {
+            Object.entries(inst.stats).forEach(([sKey, sVal]) => {
+              if (sKey === 'maxRaids' || sKey === 'mass' || !sVal) return;
+              const m = MODULE_STAT_META[sKey];
+              if (m) {
+                rows.push({
+                  label: m.label,
+                  value: `${sVal > 0 ? '+' : ''}${sVal} ${m.unit}`,
+                  color: sVal < 0 ? '#ff595e' : '#fff'
+                });
+              }
+            });
           }
-        );
 
+          rows.push({ label: 'Лом при разборе', value: `+${scrapCredits} 💰`, color: '#ffca3a' });
 
-        if (inst.stats && typeof MODULE_STAT_META !== 'undefined') {
-          Object.entries(inst.stats).forEach(([sKey, sVal]) => {
-            if (sKey === 'maxRaids' || !sVal) return;
-            const m = MODULE_STAT_META[sKey];
-            if (m) {
-              rows.push({ label: m.label, value: `${sVal > 0 ? '+' : ''}${sVal} ${m.unit}` });
+          openStorageInspectModal({
+            artInnerHtml: artInner,
+            rarityClass: rClass,
+            title: inst.title,
+            titleColor: rarityInfo.color,
+            subtitle: `${catTitle} • Качество: <b style="color:${rarityInfo.color};">${rarityInfo.title}</b>`,
+            desc: inst.desc || '',
+            rows,
+            actionLabel: isEquipped ? '' : `♻️ Утилизировать (+${scrapCredits} 💰)`,
+            onAction: isEquipped ? null : async () => {
+              const ok = await showGameConfirm(
+                '♻️',
+                'Утилизация модуля',
+                `Разобрать <b>${inst.title}</b> (${rarityInfo.title}) на лом?\nВы получите: <b>+${scrapCredits} 💰 кредитов</b>.`,
+                'Утилизировать',
+                'Отмена'
+              );
+              if (!ok) return;
+              gameState.craftedItems.splice(idx, 1);
+              if (scrapCredits > 0) addResource('credits', scrapCredits);
+              saveGame();
+              renderStorage();
+              if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
             }
           });
         }
-
-        rows.push({ label: 'Лом при разборе', value: `+${scrapCredits} 💰`, color: '#ffca3a' });
-
-        openStorageInspectModal({
-          artInnerHtml: artInner,
-          rarityClass: rClass,
-          title: inst.title,
-          titleColor: rarityInfo.color,
-          subtitle: `${catTitle} • Качество: <b style="color:${rarityInfo.color};">${rarityInfo.title}</b>`,
-          desc: inst.desc || '',
-          rows,
-          actionLabel: isEquipped ? '' : `♻️ Утилизировать (+${scrapCredits} 💰)`,
-          onAction: isEquipped ? null : async () => {
-            const ok = await showGameConfirm(
-              '♻️',
-              'Утилизация модуля',
-              `Разобрать <b>${inst.title}</b> (${rarityInfo.title}) на лом?\nВы получите: <b>+${scrapCredits} 💰 кредитов</b>.`,
-              'Утилизировать',
-              'Отмена'
-            );
-            if (!ok) return;
-            gameState.craftedItems.splice(idx, 1);
-            if (scrapCredits > 0) addResource('credits', scrapCredits);
-            saveGame();
-            renderStorage();
-            if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
-          }
-        });
-      }
-    }));
+      })
+    });
   });
 
-  // 5. Материалы и сырьё 1-3 ур. (ITEMS_DB)
+  // 5. Ресурсы и материалы 1-3 ур. (resources)
   ITEMS_DB.forEach(item => {
     const qty = (gameState.items && gameState.items[item.id]) ? gameState.items[item.id] : 0;
     if (qty <= 0) return;
@@ -616,50 +692,70 @@ function renderStorage() {
     const rClass = `rarity-${item.rarity || 'common'}`;
     const spriteHtml = `<div style="width:76%; height:76%; ${getItemSpriteStyle(item.frameIdx)}"></div>`;
 
-    grid.appendChild(createStorageSlotTile({
-      artInnerHtml: spriteHtml,
-      rarityClass: rClass,
-      badgeText: `×${qty}`,
-      titleAttr: `${item.title} (${qty} шт.)`,
-      onClick: () => {
-        openStorageInspectModal({
-          artInnerHtml: `<div style="width:78%; height:78%; ${getItemSpriteStyle(item.frameIdx)}"></div>`,
-          rarityClass: rClass,
-          title: item.title,
-          titleColor: item.tier === 3 ? '#4cc9f0' : (item.tier === 2 ? '#8ac926' : '#e0e0e0'),
-          subtitle: `Материал ${item.tier}-го ур. • В наличии: ${qty} шт.`,
-          desc: item.desc,
-          rows: Array.of(
-            { label: 'Занимаемое место', value: `1 ед. за шт. (всего ${qty})` },
-            { label: 'Утилизация (1 шт.)', value: reward.label, color: '#ffca3a' }
-          ),
-          actionLabel: `♻️ Утилизировать 1 шт. (${reward.label})`,
-          onAction: async () => {
-            const cur = (gameState.items && gameState.items[item.id]) ? gameState.items[item.id] : 0;
-            if (cur <= 0) return;
+    entries.push({
+      category: 'resources',
+      price: reward.amount || 10,
+      mass: 1,
+      tile: createStorageSlotTile({
+        artInnerHtml: spriteHtml,
+        rarityClass: rClass,
+        badgeText: `×${qty}`,
+        titleAttr: `${item.title} (${qty} шт.)`,
+        onClick: () => {
+          openStorageInspectModal({
+            artInnerHtml: `<div style="width:78%; height:78%; ${getItemSpriteStyle(item.frameIdx)}"></div>`,
+            rarityClass: rClass,
+            title: item.title,
+            titleColor: item.tier === 3 ? '#4cc9f0' : (item.tier === 2 ? '#8ac926' : '#e0e0e0'),
+            subtitle: `Материал ${item.tier}-го ур. • В наличии: ${qty} шт.`,
+            desc: item.desc,
+            rows: Array.of(
+              { label: 'Занимаемое место', value: `1 ед. за шт. (всего ${qty})` },
+              { label: 'Утилизация (1 шт.)', value: reward.label, color: '#ffca3a' }
+            ),
+            actionLabel: `♻️ Утилизировать 1 шт. (${reward.label})`,
+            onAction: async () => {
+              const cur = (gameState.items && gameState.items[item.id]) ? gameState.items[item.id] : 0;
+              if (cur <= 0) return;
 
-            const ok = await showGameConfirm(
-              '♻️',
-              'Утилизация ресурса',
-              `Утилизировать <b>1 шт. «${item.title}»</b>?\nВы получите: <b>${reward.label}</b>.`,
-              'Утилизировать',
-              'Отмена'
-            );
-            if (!ok) return;
+              const ok = await showGameConfirm(
+                '♻️',
+                'Утилизация ресурса',
+                `Утилизировать <b>1 шт. «${item.title}»</b>?\nВы получите: <b>${reward.label}</b>.`,
+                'Утилизировать',
+                'Отмена'
+              );
+              if (!ok) return;
 
-            if (((gameState.items && gameState.items[item.id]) || 0) <= 0) return;
-            addItem(item.id, -1);
+              if (((gameState.items && gameState.items[item.id]) || 0) <= 0) return;
+              addItem(item.id, -1);
 
-            if (reward.type === 'fuel') addResource('fuel', reward.amount);
-            else if (reward.type === 'credits') addResource('credits', reward.amount);
-            else if (reward.type === 'xp' && typeof addXp === 'function') addXp(reward.amount);
-          }
-        });
-      }
-    }));
+              if (reward.type === 'fuel') addResource('fuel', reward.amount);
+              else if (reward.type === 'credits') addResource('credits', reward.amount);
+              else if (reward.type === 'xp' && typeof addXp === 'function') addXp(reward.amount);
+            }
+          });
+        }
+      })
+    });
   });
 
+  // Фильтрация и сортировка
+  const filtered = storageFilterCat === 'all'
+    ? entries
+    : entries.filter(e => e.category === storageFilterCat);
+
+  if (storageSortBy !== 'default') {
+    const dir = storageSortDir === 'asc' ? 1 : -1;
+    filtered.sort((a, b) => (a[storageSortBy] - b[storageSortBy]) * dir);
+  }
+
+  filtered.forEach(item => grid.appendChild(item.tile));
+
   if (grid.children.length === 0) {
-    grid.innerHTML = '<p style="color: #aaa; font-size: 13px; text-align: center; grid-column: 1 / -1; padding: 20px 0;">Склад пока пуст.</p>';
+    const emptyMsg = storageFilterCat === 'all'
+      ? 'Склад пока пуст.'
+      : 'В этой категории пока пусто.';
+    grid.innerHTML = `<p style="color: #aaa; font-size: 13px; text-align: center; grid-column: 1 / -1; padding: 20px 0;">${emptyMsg}</p>`;
   }
 }

@@ -213,8 +213,68 @@ function startExpedition(modeKey) {
   if (typeof renderBunker === 'function') renderBunker();
   if (typeof renderHangar === 'function') renderHangar();
 }
+function unequipBrokenTankModules() {
+  const t = gameState.tank;
+  if (!t || !Array.isArray(gameState.craftedItems)) return [];
+
+  const brokenTitles = [];
+  const isEntryBroken = (uid) => {
+    if (!uid) return false;
+    const entry = gameState.craftedItems.find(item => typeof item === 'object' && item.uid === uid);
+    if (!entry) return false;
+    const baseMod = typeof TANK_MODULES_DB !== 'undefined' ? TANK_MODULES_DB[entry.id] : null;
+    if (!baseMod || baseMod.category === 'artifact') return false;
+    if ((Number(entry.raids) || 0) <= 0) {
+      brokenTitles.push(baseMod.title);
+      return true;
+    }
+    return false;
+  };
+
+  // 1. Орудия в малых башнях
+  if (t.subTurretGuns && typeof t.subTurretGuns === 'object') {
+    Object.keys(t.subTurretGuns).forEach(turretUid => {
+      if (isEntryBroken(t.subTurretGuns[turretUid])) {
+        delete t.subTurretGuns[turretUid];
+      }
+    });
+  }
+
+  // 2. Внешний обвес и малые башни на корпусе и башне
+  ['hullExternal', 'turretExternal'].forEach(arrKey => {
+    if (!Array.isArray(t[arrKey])) return;
+    t[arrKey] = t[arrKey].map(uid => {
+      if (isEntryBroken(uid)) {
+        if (t.subTurretGuns?.[uid]) delete t.subTurretGuns[uid];
+        return null;
+      }
+      return uid;
+    });
+  });
+
+  // 3. Курсовое орудие в корпусе
+  if (isEntryBroken(t.hullGun)) {
+    t.hullGun = null;
+  }
+
+  // 4. Основные узлы танка
+  ['gun', 'turret', 'hull', 'chassis', 'engine', 'battery', 'brainCase'].forEach(slot => {
+    if (isEntryBroken(t[slot])) {
+      if (slot === 'hull') {
+        t.hullExternal = [];
+        t.hullGun = null;
+      } else if (slot === 'turret') {
+        t.turretExternal = [];
+      }
+      t[slot] = null;
+    }
+  });
+
+  return brokenTitles;
+}
+
 function wearOutEquippedTankModules(wearAmount) {
-  if (!Array.isArray(gameState.craftedItems) || wearAmount <= 0) return;
+  if (!Array.isArray(gameState.craftedItems) || wearAmount <= 0) return [];
   const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
 
   gameState.craftedItems.forEach(entry => {
@@ -226,7 +286,10 @@ function wearOutEquippedTankModules(wearAmount) {
       entry.raids = Math.max(0, Number(entry.raids) - wearAmount);
     }
   });
+
+  return unequipBrokenTankModules();
 }
+
 
 function claimExpeditionRewards() {
   if (!isExpeditionReadyToClaim()) return;
@@ -335,8 +398,6 @@ function claimExpeditionRewards() {
     }
   }
   // 4. Успешное завершение вылазки — генерация трофеев в пределах объёма трюма (lootCapacity)
-  wearOutEquippedTankModules(1);
-
   const isAmbush = modeKey === 'ambush';
   const luckMult = 1 + (luck - 1) * 0.03;
 
@@ -469,6 +530,10 @@ function claimExpeditionRewards() {
       gameState.rations[rk] = (Number(gameState.rations[rk]) || 0) + 1;
       lootLines.push(`🥫 Паёк (${rTitles[rk]}): <b>+1 шт.</b>`);
     }
+  }
+  const brokenMods = wearOutEquippedTankModules(1);
+  if (brokenMods.length > 0) {
+    lootLines.push(`<span style="color:#ff595e; font-size:12px;">💥 Изношены и сняты на склад: <b>${brokenMods.join(', ')}</b></span>`);
   }
 
   saveGame();

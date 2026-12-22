@@ -68,8 +68,10 @@ function renderHangar() {
   let brainStatusHtml = '<span style="color:#aaa;">Не установлена</span>';
   if (equipped.brainCase) {
     brainStatusHtml = isBrainPowered
-      ? '<span style="color:#8ac926;">Активна (глаз следит)</span>'
-      : '<span style="color:#ff595e;">Нет аккумулятора!</span>';
+      ? '<span style="color:#8ac926;">ON</span>'
+      : '<span style="color:#ff595e;">OFF</span>';
+      // ? '<span style="color:#8ac926;">Активна (глаз следит)</span>'
+      // : '<span style="color:#ff595e;">Нет аккумулятора!</span>';
   }
   const speedText = !equipped.chassis || !equipped.engine
     ? '0 км/ч'
@@ -80,17 +82,29 @@ function renderHangar() {
   const finalReload = combatStats.weapons.length > 0 ? `${combatStats.reloadTime.toFixed(2)} с` : '—';
 
   statsBox.innerHTML = `
-    <div>❤️ Прочность: <b>${combatStats.maxHp} ОЗ</b>${hpBonusNote}</div>
-    <div>⚖️ Масса: <b>${combatStats.totalMass} т</b></div>
-    <div>🏋️ Грузопод.: <b>${combatStats.loadCapacity} т</b></div>
-    <div>🛡️ Броня: <b>${combatStats.finalArmor} мм</b>${armorBonusNote}</div>
-    <div>⚡ Скорость: <b>${speedText}</b></div>
-    <div>💥 Урон / Проб.: <b>${combatStats.damageLabel} / ${combatStats.penetration} мм</b></div>
-    <div>⏱ Перезарядка: <b>${finalReload}</b></div>
-    <div>🎯 Точность / Крит: <b>${combatStats.totalAccuracy}% / ${combatStats.totalCritChance}%</b></div>
-    <div>👁️ Биокапсула: <b>${brainStatusHtml}</b></div>
-    <div>🎒 Трюм (лут): <b>${combatStats.lootCapacity} т</b></div>
+    <div>❤️ <b>${combatStats.maxHp} ОЗ</b>${hpBonusNote}</div>
+    <div>⚖️ <b>${combatStats.totalMass} т</b></div>
+    <div>🏋️ <b>${combatStats.loadCapacity} т</b></div>
+    <div>🛡️ <b>${combatStats.finalArmor} мм</b>${armorBonusNote}</div>
+    <div>⚡ <b>${speedText}</b></div>
+    <div>💥 <b>${combatStats.damageLabel} / ${combatStats.penetration} мм</b></div>
+    <div>⏱ <b>${finalReload}</b></div>
+    <div>🎯 <b>${combatStats.totalAccuracy}% / ${combatStats.totalCritChance}%</b></div>
+    <div>👁️ <b>${brainStatusHtml}</b></div>
+    <div>🎒 <b>${combatStats.lootCapacity} т</b></div>
   `;
+  // statsBox.innerHTML = `
+  //   <div>❤️ Прочность: <b>${combatStats.maxHp} ОЗ</b>${hpBonusNote}</div>
+  //   <div>⚖️ Масса: <b>${combatStats.totalMass} т</b></div>
+  //   <div>🏋️ Грузопод.: <b>${combatStats.loadCapacity} т</b></div>
+  //   <div>🛡️ Броня: <b>${combatStats.finalArmor} мм</b>${armorBonusNote}</div>
+  //   <div>⚡ Скорость: <b>${speedText}</b></div>
+  //   <div>💥 Урон / Проб.: <b>${combatStats.damageLabel} / ${combatStats.penetration} мм</b></div>
+  //   <div>⏱ Перезарядка: <b>${finalReload}</b></div>
+  //   <div>🎯 Точность / Крит: <b>${combatStats.totalAccuracy}% / ${combatStats.totalCritChance}%</b></div>
+  //   <div>👁️ Биокапсула: <b>${brainStatusHtml}</b></div>
+  //   <div>🎒 Трюм (лут): <b>${combatStats.lootCapacity} т</b></div>
+  // `;
   slotsGrid.innerHTML = '';
   TANK_MAIN_SLOTS.forEach(slotMeta => {
     const mod = equipped[slotMeta.key];
@@ -405,7 +419,7 @@ function openEquipModuleModal(categoryKey, categoryTitle) {
   const equippedTurret = getCraftedModuleByUid(gameState.tank?.turret);
 
   const available = (Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [])
-    .filter(entry => typeof entry === 'object' && !equippedUids.has(entry.uid))
+    .filter(entry => typeof entry === 'object' && !equippedUids.has(entry.uid) && (Number(entry.raids) || 0) > 0)
     .map(entry => {
       const inst = getInstanceModuleData(entry.id, entry.rarity);
       return inst && inst.category === categoryKey ? { ...inst, uid: entry.uid, raids: entry.raids } : null;
@@ -526,7 +540,7 @@ function openEquipExternalModal(mountTarget, arrKey, slotIndex, slotTitle) {
 
   const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
   const available = (Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [])
-    .filter(entry => typeof entry === 'object' && !equippedUids.has(entry.uid))
+    .filter(entry => typeof entry === 'object' && !equippedUids.has(entry.uid) && (Number(entry.raids) || 0) > 0)
     .map(entry => {
       const inst = getInstanceModuleData(entry.id, entry.rarity);
       if (!inst) return null;
@@ -635,7 +649,7 @@ function openEquipSubTurretGunModal(subTurret, mountTarget, slotIndex) {
 
   const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
   const available = (Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [])
-    .filter(entry => typeof entry === 'object' && !equippedUids.has(entry.uid))
+    .filter(entry => typeof entry === 'object' && !equippedUids.has(entry.uid) && (Number(entry.raids) || 0) > 0)
     .map(entry => {
       const inst = getInstanceModuleData(entry.id, entry.rarity);
       return inst && inst.category === 'gun' ? { ...inst, uid: entry.uid, raids: entry.raids } : null;
@@ -726,7 +740,7 @@ function openEquipHullGunModal(hullMod) {
   const maxCal = Number(hullMod.stats?.hullMaxCaliber) || 45;
   const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
   const available = (Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [])
-    .filter(entry => typeof entry === 'object' && !equippedUids.has(entry.uid))
+    .filter(entry => typeof entry === 'object' && !equippedUids.has(entry.uid) && (Number(entry.raids) || 0) > 0)
     .map(entry => {
       const inst = getInstanceModuleData(entry.id, entry.rarity);
       return inst && inst.category === 'gun' ? { ...inst, uid: entry.uid, raids: entry.raids } : null;
@@ -889,14 +903,21 @@ const tankPartImgCache = {};
 function renderTankPreviewCanvas(canvas, equipped, customScale) {
   if (!canvas || !equipped) return;
 
-  // Меняем canvas.width только при реальном изменении ширины экрана, чтобы не очищать холст на каждом тике вибрации
-  if (!customScale && canvas.clientWidth > 0 && canvas.width !== canvas.clientWidth) {
-    canvas.width = canvas.clientWidth;
+  // Подстраиваем внутреннее разрешение под реальные размеры блока на экране
+  if (!customScale) {
+    if (canvas.clientWidth > 0 && canvas.width !== canvas.clientWidth) {
+      canvas.width = canvas.clientWidth;
+    }
+    if (canvas.clientHeight > 0 && canvas.height !== canvas.clientHeight) {
+      canvas.height = canvas.clientHeight;
+    }
   }
 
-  const scale = customScale || 0.75;
-  const groundX = Math.floor(canvas.width * 0.45);
-  const groundY = canvas.height - (customScale ? 6 : 20);
+  const defaultScale = canvas.width < 420 ? 0.45 : 0.55;
+  const scale = customScale || defaultScale;
+  const groundX = Math.floor(canvas.width * 0.48);
+  const groundY = canvas.height - (customScale ? 6 : 12);
+
 
 
   const hullGunMod = getCraftedModuleByUid(gameState.tank?.hullGun);
@@ -1244,6 +1265,7 @@ function getPlayerTankCombatStats() {
     if (!mod || !mod.stats) return;
 
     totalMass += Number(mod.stats.mass) || 0;
+    if ((Number(mod.raids) || 0) <= 0) return; // Сломанный основной узел не даёт статов
     if (s.key === 'brainCase' && !isBrainPowered) return;
 
     if (mod.stats.loadCapacity) loadCapacity += Number(mod.stats.loadCapacity) || 0;
@@ -1285,6 +1307,7 @@ function getPlayerTankCombatStats() {
     if (!extMod || !extMod.stats) return;
 
     totalMass += Number(extMod.stats.mass) || 0;
+    if ((Number(extMod.raids) || 0) <= 0) return; // Сломанный обвес/малая башня не работает
     if (extMod.stats.lootBonus) extraLootBonus += Number(extMod.stats.lootBonus) || 0;
     if (extMod.stats.armorBonus) equipArmorBonusPct += Number(extMod.stats.armorBonus) || 0;
     if (extMod.stats.hpBonus) equipHpBonusPct += Number(extMod.stats.hpBonus) || 0;
@@ -1351,8 +1374,7 @@ function getPlayerTankCombatStats() {
   const perksCritBonus = typeof getTankPerksCritBonus === 'function' ? getTankPerksCritBonus() : 0;
 
   // Формируем список всех установленных орудий для залпа
-  const allGuns = [equipped.gun, hullGunMod, ...subGuns].filter(Boolean);
-
+  const allGuns = [equipped.gun, hullGunMod, ...subGuns].filter(g => g && (Number(g.raids) || 0) > 0);
   const weapons = allGuns.map((g, idx) => {
     const baseGunAcc = Number(g.stats?.baseAccuracy) || 70;
     const gunAccBonus = Number(g.stats?.accuracy) || 0;

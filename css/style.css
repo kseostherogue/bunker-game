@@ -1406,3 +1406,74 @@ html, body {
   box-shadow: none !important;
   pointer-events: none;
 }
+.storage-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.storage-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.storage-filter-btn {
+  padding: 5px 7px;
+  border: 1px solid #3a3d4d;
+  border-radius: 6px;
+  background: #252730;
+  color: #bbb;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.storage-filter-btn:hover {
+  border-color: #6b7280;
+  color: #fff;
+}
+
+.storage-filter-btn.active {
+  background: #ffca3a;
+  color: #15161a;
+  border-color: #ffca3a;
+}
+/* Компактный и закрепленный верх в Ангаре */
+#tabHangar.active {
+  display: flex !important;
+  flex-direction: column;
+  height: calc(100vh - 135px); /* Высота экрана минус верхняя шапка и нижнее меню */
+  overflow: hidden !important;
+}
+
+#tabHangar .tank-preview-box,
+#tabHangar #hangarStatsSummary {
+  flex-shrink: 0;
+}
+
+#tankPreviewCanvas {
+  width: 100% !important;
+  height: 120px !important; /* Компактная высота поля как на правом скриншоте */
+  max-height: 120px !important;
+  display: block;
+}
+
+#hangarStatsSummary {
+  font-size: 11px !important;
+  gap: 4px 6px !important;
+  margin-bottom: 8px !important;
+}
+
+/* Прокручиваются только слоты модулей */
+#hangarSlotsGrid {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 16px;
+  align-content: start;
+}
