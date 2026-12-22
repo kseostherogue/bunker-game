@@ -282,7 +282,7 @@ const TANK_MODULES_DB = {
       base: 'img/tank_parts/mod_turret_cis_base.png',
       bottomPivot: { x: 37, y: 55 }, // Нижний погон, садится на turretAnchor корпуса
       gunAnchor: { x: 70, y: 28 },    // Маска орудия, откуда выходит ствол
-      brainAnchor: { x: 41, y: 12 },   // Крыша башни под танковый мозг
+      brainAnchor: { x: 41, y: 15 },   // Крыша башни под танковый мозг
       externalSlots: [
         { x: 23, y: 4 }
       ]

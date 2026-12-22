@@ -768,8 +768,8 @@ function openEquipHullGunModal(hullMod) {
     const itemEl = document.createElement('div');
     itemEl.className = 'build-option';
 
-    const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, mod.rarity) : '';
-    const baseFallback = mod.art?.base || '';
+    const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(gun, gun.rarity) : '';
+    const baseFallback = gun.art?.base || '';
 
     const thumbHtml = artUrl
       ? `<img src="${artUrl}" onerror="if('${baseFallback}'){this.onerror=null;this.src='${baseFallback}';}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
@@ -915,22 +915,29 @@ const tankPartImgCache = {};
 function renderTankPreviewCanvas(canvas, equipped, customScale) {
   if (!canvas || !equipped) return;
 
-  // Подстраиваем внутреннее разрешение под реальные размеры блока на экране
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
   if (!customScale) {
-    if (canvas.clientWidth > 0 && canvas.width !== canvas.clientWidth) {
-      canvas.width = canvas.clientWidth;
-    }
-    if (canvas.clientHeight > 0 && canvas.height !== canvas.clientHeight) {
-      canvas.height = canvas.clientHeight;
-    }
+    const cssW = canvas.clientWidth || 360;
+    const cssH = canvas.clientHeight || 120;
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (canvas.width !== targetW) canvas.width = targetW;
+    if (canvas.height !== targetH) canvas.height = targetH;
+  } else {
+    const cssW = 160;
+    const cssH = 90;
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (canvas.width !== targetW) canvas.width = targetW;
+    if (canvas.height !== targetH) canvas.height = targetH;
   }
 
-  const defaultScale = canvas.width < 420 ? 0.45 : 0.55;
-  const scale = customScale || defaultScale;
+  const logicalW = canvas.width / dpr;
+  const defaultScale = logicalW < 420 ? 0.48 : 0.58;
+  const scale = (customScale || defaultScale) * dpr;
   const groundX = Math.floor(canvas.width * 0.48);
-  const groundY = canvas.height - (customScale ? 6 : 12);
-
-
+  const groundY = canvas.height - Math.round((customScale ? 6 : 12) * dpr);
 
   const hullGunMod = getCraftedModuleByUid(gameState.tank?.hullGun);
 
@@ -1005,7 +1012,10 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
 
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.imageSmoothingEnabled = false;
+    // При дробном уменьшении HD-спрайтов (300x200) сглаживание убирает «рваные» пиксели
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
 
     if (!customScale) {
       ctx.fillStyle = '#2b2d38';
