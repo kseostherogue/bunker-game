@@ -884,18 +884,20 @@ function unequipArtifactModule(slotIndex) {
 
 let tankRumbleOffsetY = 0;
 let rumbleTimer = null;
+const tankPartImgCache = {};
 
 function renderTankPreviewCanvas(canvas, equipped, customScale) {
   if (!canvas || !equipped) return;
 
-  // В основном ангаре (без customScale) подстраиваем внутреннюю ширину под экран и ставим масштаб 0.75
-  if (!customScale && canvas.clientWidth > 0) {
+  // Меняем canvas.width только при реальном изменении ширины экрана, чтобы не очищать холст на каждом тике вибрации
+  if (!customScale && canvas.clientWidth > 0 && canvas.width !== canvas.clientWidth) {
     canvas.width = canvas.clientWidth;
   }
 
   const scale = customScale || 0.75;
   const groundX = Math.floor(canvas.width * 0.45);
   const groundY = canvas.height - (customScale ? 6 : 20);
+
 
   const hullGunMod = getCraftedModuleByUid(gameState.tank?.hullGun);
 
@@ -928,13 +930,23 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
   const gUrl = gunMod ? getModuleArtUrl(gunMod, gunMod.rarity) : '';
   const eyeUrl = hasBrainCase && turretMod ? BRAIN_EYE_SPRITE.url : '';
 
-  const loadImage = (url) => new Promise((resolve) => {
-    if (!url) return resolve(null);
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
+  const loadImage = (url) => {
+    if (!url) return Promise.resolve(null);
+    const cached = tankPartImgCache[url];
+    if (cached && cached.complete && cached.naturalWidth > 0) {
+      return Promise.resolve(cached);
+    }
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        tankPartImgCache[url] = img;
+        resolve(img);
+      };
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  };
+
 
   Promise.all([
     loadImage(chUrl),

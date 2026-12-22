@@ -559,10 +559,23 @@ function getModuleArtUrl(mod, rarityId) {
   if (!mod || !mod.art) return '';
   const r = rarityId || mod.rarity || 'common';
 
-  if (r === 'trash' && mod.art.trash) return mod.art.trash;
-  if ((r === 'epic' || r === 'legendary' || r === 'unique') && mod.art.elite) return mod.art.elite;
+  if (r === 'trash') {
+    if (mod.art.trash) return mod.art.trash;
+    if (mod.art.base && mod.art.base.includes('_base.')) {
+      return mod.art.base.replace('_base.', '_trash.');
+    }
+  }
+
+  if (r === 'epic' || r === 'legendary' || r === 'unique') {
+    if (mod.art.elite) return mod.art.elite;
+    if (mod.art.base && mod.art.base.includes('_base.')) {
+      return mod.art.base.replace('_base.', '_elite.');
+    }
+  }
+
   return mod.art.base || mod.art.trash || mod.art.elite || '';
 }
+
 function showModuleDetailsModal(mod, currentRaids) {
   if (!mod) return;
   
