@@ -230,7 +230,10 @@ async function loadGame() {
       const cloudValue = entry && typeof entry.value === 'string' ? entry.value.trim() : '';
 
       if (cloudValue !== '') {
-        applyParsedSave(JSON.parse(cloudValue));
+        const parsedCloud = (typeof SaveCodec !== 'undefined')
+          ? await SaveCodec.decode(cloudValue)
+          : JSON.parse(cloudValue);
+        applyParsedSave(parsedCloud);
         localStorage.setItem(STORAGE_KEY, cloudValue);
         if (typeof updateDebugSaveSize === 'function') {
           updateDebugSaveSize(cloudValue);
@@ -242,7 +245,9 @@ async function loadGame() {
         isSaveLoaded = true;
         gameState.lastSaveTime = Date.now();
         const { mergeBoard, shuffleCount, mergeMoves, eraserCharges, ...cloudData } = gameState;
-        const initialJson = JSON.stringify(cloudData);
+        const initialJson = (typeof SaveCodec !== 'undefined')
+          ? await SaveCodec.encode(cloudData)
+          : JSON.stringify(cloudData);
         await saveToCloudOrLocal(STORAGE_KEY, initialJson);
         if (typeof updateDebugSaveSize === 'function') {
           updateDebugSaveSize(initialJson);
@@ -252,7 +257,10 @@ async function loadGame() {
     } else {
       const localValue = localStorage.getItem(STORAGE_KEY);
       if (localValue) {
-        applyParsedSave(JSON.parse(localValue));
+        const parsedLocal = (typeof SaveCodec !== 'undefined')
+          ? await SaveCodec.decode(localValue)
+          : JSON.parse(localValue);
+        applyParsedSave(parsedLocal);
         if (typeof updateDebugSaveSize === 'function') {
           updateDebugSaveSize(localValue);
         }
@@ -262,6 +270,7 @@ async function loadGame() {
       isSaveLoaded = true;
       setEnterGateState('ready', '📱 Локальный режим готов');
     }
+
     
     if (typeof renderUnlockedGallery === 'function') renderUnlockedGallery();
     updateUI();
@@ -278,18 +287,21 @@ async function loadGame() {
 
 let saveTimeout = null;
 
-function flushSaveGame() {
+async function flushSaveGame() {
   clearTimeout(saveTimeout);
   saveTimeout = null;
   if (isDemoMode || !isSaveLoaded) return;
 
   const { mergeBoard, shuffleCount, mergeMoves, eraserCharges, ...cloudData } = gameState;
-  const jsonString = JSON.stringify(cloudData);
+  const jsonString = (typeof SaveCodec !== 'undefined')
+    ? await SaveCodec.encode(cloudData)
+    : JSON.stringify(cloudData);
   if (typeof updateDebugSaveSize === 'function') {
     updateDebugSaveSize(jsonString);
   }
-  saveToCloudOrLocal(STORAGE_KEY, jsonString);
+  await saveToCloudOrLocal(STORAGE_KEY, jsonString);
 }
+
 
 function saveGame() {
   if (isDemoMode) {
@@ -520,10 +532,14 @@ document.addEventListener('DOMContentLoaded', () => {
         showGameAlert('💾', 'Облачный сейв', 'В хранилище пока пусто.');
         return;
       }
-      const data = JSON.parse(raw);
+      const data = (typeof SaveCodec !== 'undefined')
+        ? await SaveCodec.decode(raw)
+        : JSON.parse(raw);
       const totalBytes = new Blob([raw]).size;
+      const rawJsonBytes = new Blob([JSON.stringify(data)]).size;
       const freeBytes = Math.max(0, 4096 - totalBytes);
       const pct = ((totalBytes / 4096) * 100).toFixed(1);
+
 
       let keysOverhead = 0;
       const breakdown = Object.entries(data).map(([key, val]) => {
@@ -550,12 +566,13 @@ document.addEventListener('DOMContentLoaded', () => {
       );
 
       const report = [
-        `<b>Занято:</b> ${totalBytes} / 4096 Б (${pct}%), свободно ${freeBytes} Б`,
-        `<b>Имена ключей и кавычки:</b> ~${keysOverhead} Б`,
+        `<b>Сжатый сейв:</b> ${totalBytes} / 4096 Б (${pct}%), свободно ${freeBytes} Б`,
+        `<b>Без сжатия (JSON):</b> ${rawJsonBytes} Б (сэкономлено ${Math.max(0, rawJsonBytes - totalBytes)} Б)`,
         ``,
-        `<b>По полям (от тяжёлых к лёгким):</b>`,
+        `<b>По полям (в распакованном виде):</b>`,
         ...rows
       ].join('\n');
+
 
       console.table(breakdown);
       console.log('Полный объект сейва:', data);
