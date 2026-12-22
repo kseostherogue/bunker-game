@@ -99,13 +99,49 @@ function enterDemoState() {
   gameState.bunker[2] = { type: 'storage', level: 50, lastCollect: Date.now() };
   gameState.resources = { credits: 5000, fuel: 500, isotope: 10 };
   gameState.unlockedPictures = ['pic_c0001'];
-  gameState.raidCount = 0; gameState.activeExpedition = null;
+  gameState.raidCount = 0;
+  gameState.activeExpedition = null;
+
+  // Создаём модули в craftedItems и ставим их на танк по uid
+  gameState.craftedItems = [
+    { uid: 'demo_ch',  id: 'mod_chassis_t34obr41k', rarity: 'rare', raids: 12 },
+    { uid: 'demo_hu',  id: 'mod_hull_t34obr41k',    rarity: 'epic', raids: 16 },
+    { uid: 'demo_tu',  id: 'mod_turret_t34obr40k',  rarity: 'epic', raids: 16 },
+    { uid: 'demo_gu',  id: 'mod_gun_76_l11',        rarity: 'rare', raids: 12 },
+    { uid: 'demo_en',  id: 'mod_eng_b234',          rarity: 'common', raids: 10 },
+    { uid: 'demo_ba',  id: 'mod_battery_lead',      rarity: 'common', raids: 16 },
+    { uid: 'demo_br',  id: 'mod_braincase_mk1',     rarity: 'rare', raids: 20 },
+    // Запасные детали и артефакт на складе для тестов
+    { uid: 'demo_art1', id: 'art_reloader',         rarity: 'rare' },
+    { uid: 'demo_box1', id: 'ext_wood_box',         rarity: 'common', raids: 8 }
+  ];
+
+  gameState.tank = {
+    chassis: 'demo_ch',
+    hull: 'demo_hu',
+    hullGun: null,
+    turret: 'demo_tu',
+    gun: 'demo_gu',
+    engine: 'demo_en',
+    battery: 'demo_ba',
+    brainCase: 'demo_br',
+    hullExternal: [],
+    turretExternal: [],
+    subTurretGuns: {},
+    internal: [],
+    artifacts: []
+  };
+
+  gameState.rations = { rusk: 3, ration: 2, potato: 2, choco: 1 };
 
   const badge = document.getElementById('debugSaveSize');
   if (badge) {
     badge.textContent = '🛠 ДЕМО | БД отключена';
   }
   updateUI();
+  if (typeof renderHangar === 'function') renderHangar();
+  if (typeof renderStorage === 'function') renderStorage();
+  if (typeof renderBunker === 'function') renderBunker();
 }
 
 

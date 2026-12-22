@@ -115,6 +115,24 @@ const MODULE_STAT_META = {
     // polymers: 0,   // Полимеры
     // rareEarth: 0   // Редкоземы
 const TANK_MODULES_DB = {
+    mod_chassis_mop: {
+    id: 'mod_chassis_mop',
+    category: 'chassis',
+    title: 'Ходовая от мопеда',
+    desc: 'Слепленная на скорую руку ходовая из колес старого попеда и подручных железяк',
+    price: 30,
+    craftCost: { ferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_chassis_mop_base.png',
+      hullAnchor: { x: 105, y: 0 }
+    },
+    stats: {
+      mass: 0.3,
+      loadCapacity: 3,
+      speed: 50,
+      maxRaids: 10
+    }
+  },
     mod_chassis_bt5: {
     id: 'mod_chassis_bt5',
     category: 'chassis',
@@ -150,6 +168,32 @@ const TANK_MODULES_DB = {
       loadCapacity: 25.5,
       speed: 54,
       maxRaids: 10
+    }
+  },
+  mod_hull_cis: {
+    id: 'mod_hull_cis',
+    category: 'hull',
+    title: 'Корпус «БТ-2к»',
+    desc: 'Кустарный вариант корпуса «БТ-2».',
+    price: 40,
+    craftCost: { ferrous: 1, nonferrous: 1 },
+    art: {
+      base: 'img/tank_parts/mod_hull_cis_base.png',
+      bottomPivot: { x: 170, y: 72 },
+      turretAnchor: { x: 188, y: 10 },
+      hullGunAnchor: { x: 285, y: 44 }, // Точка выхода курсового орудия из корпуса
+      externalSlots: [
+        { x: 90, y: 63 },
+        { x: 180, y: 63 }
+      ]
+    },
+    stats: {
+      mass: 1,
+      hpBonus: 10,
+      armor: 2,
+      ricochet: 10,
+      hullMaxCaliber: 37,
+      maxRaids: 15
     }
   },
   mod_hull_bt2: {
@@ -227,6 +271,30 @@ const TANK_MODULES_DB = {
       maxRaids: 15
     }
   },
+    mod_turret_cis: {
+    id: 'mod_turret_cis',
+    category: 'turret',
+    title: 'Башня из бочки',
+    desc: 'Просто бочка с несколькими технологичными отверстиями.',
+    price: 20,
+    craftCost: { ferrous: 1, nonferrous: 1 },
+    art: {
+      base: 'img/tank_parts/mod_turret_cis_base.png',
+      bottomPivot: { x: 37, y: 55 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 70, y: 28 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 41, y: 12 },   // Крыша башни под танковый мозг
+      externalSlots: [
+        { x: 23, y: 4 }
+      ]
+    },
+    stats: {
+      mass: 0.2,
+      armor: 2,
+      ricochet: 10,
+      maxCaliber: 37,
+      maxRaids: 15
+    }
+  },
     mod_turret_ms1: {
     id: 'mod_turret_ms1',
     category: 'turret',
@@ -294,6 +362,30 @@ const TANK_MODULES_DB = {
       ricochet: 7,
       maxCaliber: 130,
       maxRaids: 15
+    }
+  },
+    mod_gun_20: {
+    id: 'mod_gun_20',
+    category: 'gun',
+    title: 'Орудие труба 20-мм',
+    desc: 'Пушка из водопроводной трубы диаметра около 20мм',
+    price: 20,
+    craftCost: { nonferrous: 1, pol: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_20_base.png',
+      mountPivot: { x: 18, y: 8 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.2,
+      caliber: 20,
+      damage: 2,
+      penetration: 2,
+      reloadTime: 3,
+      range: 300,
+      critChance: 2,
+      critDamage: 130,
+      baseAccuracy: 50,
+      maxRaids: 10
     }
   },
     mod_gun_37_goch: {
@@ -444,6 +536,22 @@ const TANK_MODULES_DB = {
       mass: 0.5,
       accuracy: 5,
       maxRaids: 16
+    }
+  },
+  mod_braincase_ban: {
+    id: 'mod_braincase_ban',
+    category: 'brainCase',
+    title: 'Банка для мозга',
+    desc: 'Трехлитровая банка из-под солений с проводами и микросхемами.',
+    price: 50,
+    craftCost: { pol: 1, microchip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_braincase_ban_base.png',
+    },
+    stats: {
+      mass: 0.1,
+      maxRaids: 10,
+      hpBonus: 5
     }
   },
   mod_braincase_mk1: {
@@ -620,8 +728,9 @@ function showModuleDetailsModal(mod, currentRaids) {
 
   const isItemInstance = currentRaids !== undefined || isArtifact;
   const frameClass = isItemInstance ? `shop-item-art ${rClass}${isBrokenMod ? ' is-broken-mod' : ''}` : 'bp-paper-art';
+  const baseFallback = mod.art?.base || '';
   const iconHtml = artUrl
-    ? `<div class="${frameClass}" style="margin: 0; flex-shrink: 0; cursor: default;"><img src="${artUrl}" alt="${mod.title}"></div>`
+    ? `<div class="${frameClass}" style="margin: 0; flex-shrink: 0; cursor: default;"><img src="${artUrl}" onerror="if('${baseFallback}'){this.onerror=null;this.src='${baseFallback}';}" alt="${mod.title}"></div>`
     : `<div class="${frameClass}" style="margin: 0; flex-shrink: 0; cursor: default;"><span style="font-size: 26px;">${isArtifact ? '💠' : '⚙️'}</span></div>`;
 
   const subHeader = isItemInstance

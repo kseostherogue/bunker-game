@@ -610,9 +610,11 @@ function renderStorage() {
       ? MODULE_CATEGORIES[inst.category].title
       : (isArtifact ? 'Артефакт' : 'Модуль танка');
 
+    const baseFallback = inst.art?.base || '';
     const artInner = artUrl
-      ? `<img src="${artUrl}" alt="${inst.title}" style="width:100%; height:100%; object-fit:contain;">`
+      ? `<img src="${artUrl}" onerror="if('${baseFallback}'){this.onerror=null;this.src='${baseFallback}';}" alt="${inst.title}" style="width:100%; height:100%; object-fit:contain;">`
       : `<span style="font-size:26px;">${isArtifact ? '💠' : '⚙️'}</span>`;
+
 
     entries.push({
       category: 'modules',

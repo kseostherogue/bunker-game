@@ -230,17 +230,18 @@
 
   <script src="js/ui_modal.js?v=0.002"></script>
   <script src="js/vk.js?v=0.003"></script>
-  <script src="js/state.js?v=0.099"></script>
-  <script src="js/modules_db.js?v=0.031"></script>
+  <script src="js/state.js?v=0.1"></script>
+  <script src="js/modules_db.js?v=0.032"></script>
   <script src="js/save_codec.js?v=0.01"></script>
-  <script src="js/hangar.js?v=0.009"></script>
+  <script src="js/hangar.js?v=0.01"></script>
   <script src="js/blueprints_db.js?v=0.006"></script>
   <script src="js/shop_work.js?v=0.004"></script>
   <script src="js/coloring.js?v=0.061"></script>
-  <script src="js/expeditions.js?v=0.02"></script>
-  <script src="js/base.js?v=0.01"></script>
+  <script src="js/expeditions.js?v=0.03"></script>
+  <script src="js/raid.js?v=0.01"></script>
+  <script src="js/base.js?v=0.02"></script>
   <script src="js/collection.js?v=0.005"></script>
-  <script src="js/storage.js?v=0.087"></script>
+  <script src="js/storage.js?v=0.088"></script>
   <script src="js/sound.js?v=0.03"></script>
   <script src="js/merge_game.js?v=0.09"></script>
   <script src="js/perks_db.js?v=0.001"></script>
@@ -296,5 +297,40 @@
           </div>
         </div>
       </section>
+    <div id="raidScreen" class="raid-overlay hidden">
+  <!-- Экран 1: Карта окрестностей бункера -->
+  <div id="raidMapView" class="raid-view">
+    <div class="raid-top-bar">
+      <span id="raidFuelDisplay">⛽ 0</span>
+      <span id="raidCargoDisplay">🎒 Трюм: 0 т</span>
+    </div>
+    <div id="raidMapCanvas" class="raid-map-area">
+      <div class="raid-bunker-marker">
+        <div class="raid-bunker-dome"></div>
+        <span>Бункер</span>
+      </div>
+      <div id="raidPointsLayer"></div>
+    </div>
+    <div class="raid-bottom-bar">
+      <button type="button" id="raidBackToBunkerBtn" class="raid-btn-back">назад в бункер &gt;</button>
+    </div>
+  </div>
+
+  <!-- Экран 2: Разведка сектора 3x3 (туман войны) -->
+  <div id="raidSectorView" class="raid-view hidden">
+    <div class="raid-top-bar">
+      <span id="raidSectorTitle">Сектор</span>
+      <span id="raidSectorFuel">⛽ 0</span>
+    </div>
+    <div class="raid-sector-center">
+      <div id="raidSectorGrid" class="raid-grid-3x3"></div>
+      <div id="raidSectorLog" class="raid-sector-log">Выберите сектор в тумане для поиска (5 ⛽)</div>
+    </div>
+    <div class="raid-bottom-bar">
+      <button type="button" id="raidBackToMapBtn" class="raid-btn-back">назад на карту &gt;</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

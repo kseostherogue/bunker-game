@@ -177,18 +177,22 @@ function openGateExpeditionModal() {
     list.appendChild(row);
   });
 
-  // 3. Недоступная кнопка «Рейд»
+  // 3. Активная кнопка «Рейд» (переход на карту окрестностей)
   const raidRow = document.createElement('div');
   raidRow.className = 'build-option';
-  raidRow.style.opacity = '0.6';
   raidRow.innerHTML = `
     <div class="build-info">
-      <h4>⚔️ Рейд (В разработке)</h4>
-      <p>Прямой штурм укрепрайона противника с пошаговым управлением боем.</p>
+      <h4>⚔️ Рейд (Карта сектора)</h4>
+      <p>Выезд на разведку точек вокруг бункера (сетка 3×3 с туманом войны, трофеями и боями).</p>
     </div>
-    <button type="button" class="btn-buy" disabled>Недоступно</button>
+    <button type="button" class="btn-buy">На карту</button>
   `;
+  raidRow.querySelector('button').addEventListener('click', () => {
+    modal.classList.add('hidden');
+    if (typeof openRaidMap === 'function') openRaidMap();
+  });
   list.appendChild(raidRow);
+
 
   modal.classList.remove('hidden');
 }

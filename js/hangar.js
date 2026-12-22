@@ -116,8 +116,9 @@ function renderHangar() {
       const rColor = rInfo.color;
       const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, mod.rarity) : '';
       const rClass = `rarity-${rInfo.id || 'common'}`;
+      const baseFallback = mod.art?.base || '';
       const iconHtml = artUrl
-        ? `<div class="shop-item-art ${rClass}" style="cursor:pointer;" title="Нажмите, чтобы посмотреть характеристики"><img src="${artUrl}" alt="${mod.title}"></div>`
+        ? `<div class="shop-item-art ${rClass}" style="cursor:pointer;" title="Нажмите, чтобы посмотреть характеристики"><img src="${artUrl}" onerror="if('${baseFallback}'){this.onerror=null;this.src='${baseFallback}';}" alt="${mod.title}"></div>`
         : `<div class="shop-item-art ${rClass}" style="cursor:pointer;" title="Нажмите, чтобы посмотреть характеристики"><span style="font-size: 26px;">⚙️</span></div>`;
 
       let extraNote = '';
@@ -439,9 +440,11 @@ function openEquipModuleModal(categoryKey, categoryTitle) {
     itemEl.className = 'build-option';
 
     const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, mod.rarity) : '';
+    const baseFallback = mod.art?.base || '';
     const thumbHtml = artUrl
-      ? `<img src="${artUrl}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
+      ? `<img src="${artUrl}" onerror="if('${baseFallback}'){this.onerror=null;this.src='${baseFallback}';}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
       : '';
+
 
     let blockedReason = '';
     if (categoryKey === 'gun' && equippedTurret?.stats?.maxCaliber && mod.stats?.caliber) {
@@ -579,9 +582,12 @@ function openEquipExternalModal(mountTarget, arrKey, slotIndex, slotTitle) {
     const itemEl = document.createElement('div');
     itemEl.className = 'build-option';
     const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, mod.rarity) : '';
+    const baseFallback = mod.art?.base || '';
+
     const thumbHtml = artUrl
-      ? `<img src="${artUrl}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
+      ? `<img src="${artUrl}" onerror="if('${baseFallback}'){this.onerror=null;this.src='${baseFallback}';}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
       : '';
+
 
     itemEl.innerHTML = `
       ${thumbHtml}
@@ -669,9 +675,12 @@ function openEquipSubTurretGunModal(subTurret, mountTarget, slotIndex) {
     itemEl.className = 'build-option';
 
     const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(gun, gun.rarity) : '';
+    const baseFallback = gun.art?.base || '';
     const thumbHtml = artUrl
-      ? `<img src="${artUrl}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
+      ? `<img src="${artUrl}" onerror="if('${baseFallback}'){this.onerror=null;this.src='${baseFallback}';}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
       : '';
+
+
 
     let blockedReason = '';
     const totalSubMass = (Number(subTurret.stats?.mass) || 0) + (Number(gun.stats?.mass) || 0);
@@ -759,10 +768,13 @@ function openEquipHullGunModal(hullMod) {
     const itemEl = document.createElement('div');
     itemEl.className = 'build-option';
 
-    const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(gun, gun.rarity) : '';
+    const artUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(mod, mod.rarity) : '';
+    const baseFallback = mod.art?.base || '';
+
     const thumbHtml = artUrl
-      ? `<img src="${artUrl}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
-      : '';
+      ? `<img src="${artUrl}" onerror="if('${baseFallback}'){this.onerror=null;this.src='${baseFallback}';}" alt="" style="width: 48px; height: 28px; object-fit: contain; image-rendering: pixelated; margin-right: 8px; flex-shrink: 0;">`
+      : `<span style="font-size: 24px; margin-right: 10px;">💠</span>`;
+
 
     let blockedReason = '';
     if (gun.stats?.caliber > maxCal) {
@@ -969,17 +981,26 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
   };
 
 
+  const getModSprite = (m) => {
+    if (!m) return Promise.resolve(null);
+    const primaryUrl = getModuleArtUrl(m, m.rarity);
+    const fallbackUrl = m.art?.base || '';
+    return loadImage(primaryUrl).then(img =>
+      img || (fallbackUrl && fallbackUrl !== primaryUrl ? loadImage(fallbackUrl) : null)
+    );
+  };
+
   Promise.all([
-    loadImage(chUrl),
-    loadImage(hUrl),
-    loadImage(hgUrl),
-    loadImage(tUrl),
-    loadImage(gUrl),
+    getModSprite(chassisMod),
+    getModSprite(hullMod),
+    getModSprite(hullGunMod),
+    getModSprite(turretMod),
+    getModSprite(gunMod),
     loadImage(eyeUrl),
-    Promise.all(hullExtMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : ''))),
-    Promise.all(hullSubTurretGunMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : ''))),
-    Promise.all(turretExtMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : ''))),
-    Promise.all(subTurretGunMods.map(m => loadImage(m ? getModuleArtUrl(m, m.rarity) : '')))
+    Promise.all(hullExtMods.map(getModSprite)),
+    Promise.all(hullSubTurretGunMods.map(getModSprite)),
+    Promise.all(turretExtMods.map(getModSprite)),
+    Promise.all(subTurretGunMods.map(getModSprite))
   ]).then(([chImg, hImg, hgImg, tImg, gImg, eyeImg, hullExtImgs, hullSubGunImgs, turretExtImgs, subGunImgs]) => {
 
     const ctx = canvas.getContext('2d');

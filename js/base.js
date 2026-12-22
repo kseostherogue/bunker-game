@@ -9,7 +9,7 @@ const TOP_BUNKER_ROOMS = [
 const BATTLE_RATIONS_META = {
   rusk:   { frameIdx: 0, title: 'Сухарь',                 icon: '🥖', desc: 'Восстанавливает 25% ОЗ в бою.' },
   ration: { frameIdx: 1, title: 'Сухпай',                 icon: '🥫', desc: 'Восстанавливает 50% ОЗ в бою.' },
-  potato: { frameIdx: 2, title: 'Сырая картошка',         icon: '🥔', desc: 'Увеличивает длительность хода с 5с до 6с.' },
+  potato: { frameIdx: 2, title: 'Картошка',         icon: '🥔', desc: 'Увеличивает длительность хода с 5с до 6с.' },
   choco:  { frameIdx: 3, title: 'Шоколадка «Феликсовна»', icon: '🍫', desc: 'Увеличивает длительность хода с 5с до 7с.' }
 };
 
@@ -137,9 +137,8 @@ function getRoomSceneHtml(roomKey) {
   if (roomKey === 'top_hangar') {
     return `
       <div class="room-scene" aria-hidden="true">
-        <img class="room-layer room-layer-bg" src="img/rooms/base_power_bg.png" alt="">
+        <img class="room-layer room-layer-bg" src="img/rooms/base_hangar_bg.png" alt="">
         <div class="room-stage">
-          <img class="room-layer room-layer-back" src="img/rooms/base_hangar_bg.png" alt="">
         </div>
         <canvas id="bunkerMiniTankCanvas" width="160" height="90" style="position: absolute; left: 115px; bottom: 4px; transform: translateX(-50%); width: 150px; height: auto; border: none; background: transparent; pointer-events: none; z-index: 4;"></canvas>
         <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
@@ -147,7 +146,17 @@ function getRoomSceneHtml(roomKey) {
     `;
   }
 
-
+  if (roomKey === 'gate') {
+    return `
+      <div class="room-scene" aria-hidden="true">
+        <img class="room-layer room-layer-bg" src="img/rooms/base_gate_bg.png" alt="">
+        <div class="room-stage">
+        </div>
+        <canvas id="bunkerMiniTankCanvas" width="160" height="90" style="position: absolute; left: 115px; bottom: 4px; transform: translateX(-50%); width: 150px; height: auto; border: none; background: transparent; pointer-events: none; z-index: 4;"></canvas>
+        <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
+      </div>
+    `;
+  }
 
   return '';
 }
