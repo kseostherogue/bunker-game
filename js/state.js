@@ -56,7 +56,7 @@ const defaultState = {
   },
 
   perks: {},
-  unlockedBlueprints: Array.of('bp_chassis_mop', 'bp_hull_cis', 'bp_turret_cis', 'bp_gun_20'),
+  unlockedBlueprints: Array.of('bp_chassis_mop', 'bp_hull_cis', 'bp_turret_cis', 'bp_gun_20', 'bp_braincase_ban', 'bp_eng_sh', 'bp_battery_scb70'),
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
   unlockedPictures: ['pic_c0001'],     // Изначально открыта 1 раскраска

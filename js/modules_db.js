@@ -173,8 +173,8 @@ const TANK_MODULES_DB = {
   mod_hull_cis: {
     id: 'mod_hull_cis',
     category: 'hull',
-    title: 'Корпус «БТ-2к»',
-    desc: 'Кустарный вариант корпуса «БТ-2».',
+    title: 'Корпус «Цистерна»',
+    desc: 'Корпус из небольшой топливной цистерны. Хорошая толщина стенок, для цистерны.',
     price: 40,
     craftCost: { ferrous: 1, nonferrous: 1 },
     art: {
@@ -509,10 +509,26 @@ const TANK_MODULES_DB = {
       maxRaids: 10
     }
   },
+    mod_eng_sh: {
+    id: 'mod_eng_sh',
+    category: 'engine',
+    title: 'Двигатель «Шепоток»  5 лс',
+    desc: 'Отличный двигатель от мотокосы. Урчит, пыхтит и крутит вал.',
+    price: 50,
+    craftCost: { pol: 2, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_eng_sh_base.png',
+    },
+    stats: {
+      mass: 0.1,
+      enginePower: 5,
+      maxRaids: 10
+    }
+  },
   mod_eng_b234: {
     id: 'mod_eng_b234',
     category: 'engine',
-    title: 'Двигатель В-2-34  500 л. с',
+    title: 'Двигатель В-2-34  500 лс',
     desc: 'Собранный и восстановленный V-образный 12-цилиндровый дизель В-2-34 мощностью 500 л. с.',
     price: 500,
     craftCost: { nonferrous: 3, pol: 3, zip: 1 },
@@ -523,6 +539,21 @@ const TANK_MODULES_DB = {
       mass: 1,
       enginePower: 500,
       maxRaids: 8
+    }
+  },
+    mod_battery_scb70: {
+    id: 'mod_battery_scb70',
+    category: 'battery',
+    title: 'Батарея «СЦБ-70»',
+    desc: 'Какой-то военный аккумулятор для непонятных целей, его едва хватает поддерживать жизнедеятельность мозга.',
+    price: 50,
+    craftCost: { nonferrous: 1, ecb: 1, pol: 1 },
+    art: {
+      base: 'img/tank_parts/mod_battery_scb70_base.png',
+    },
+    stats: {
+      mass: 0.1,
+      maxRaids: 16
     }
   },
   mod_battery_lead: {
