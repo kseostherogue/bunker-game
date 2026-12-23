@@ -152,7 +152,6 @@ function getRoomSceneHtml(roomKey) {
         <img class="room-layer room-layer-bg" src="img/rooms/base_gate_bg.png" alt="">
         <div class="room-stage">
         </div>
-        <canvas id="bunkerMiniTankCanvas" width="160" height="90" style="position: absolute; left: 115px; bottom: 4px; transform: translateX(-50%); width: 150px; height: auto; border: none; background: transparent; pointer-events: none; z-index: 4;"></canvas>
         <img class="room-layer room-layer-frame" src="img/base_room_frame.png" alt="">
       </div>
     `;

@@ -65,6 +65,28 @@ function renderHangar() {
     weightEl.textContent = `Масса: ${combatStats.totalMass.toFixed(2)} / ${combatStats.loadCapacity.toFixed(1)} т`;
     weightEl.style.color = isOverweight ? '#ff595e' : '#8ac926';
   }
+  let autoBar = document.getElementById('hangarAutoActionsBar');
+  if (!autoBar && statsBox.parentNode) {
+    autoBar = document.createElement('div');
+    autoBar.id = 'hangarAutoActionsBar';
+    autoBar.style.cssText = 'display:flex; gap:6px; margin-bottom:8px; flex-shrink:0;';
+    autoBar.innerHTML = `
+      <button type="button" id="btnHangarAutoBuild" class="btn-buy" style="flex:1; padding:6px 8px; font-size:12px;">⚡ Автосбор</button>
+      <button type="button" id="btnHangarRepairAll" class="btn-buy" style="flex:1; padding:6px 8px; font-size:12px; background:#3a86ff;">🔧 Починить всё</button>
+      <button type="button" id="btnHangarDisassemble" class="btn-small" style="flex:1; padding:6px 8px; font-size:12px;">🗑️ Разобрать</button>
+    `;
+    statsBox.parentNode.insertBefore(autoBar, statsBox);
+    autoBar.querySelector('#btnHangarAutoBuild').addEventListener('click', autoAssembleTank);
+    autoBar.querySelector('#btnHangarRepairAll').addEventListener('click', () => {
+      if (typeof openRepairAllModal === 'function') openRepairAllModal();
+    });
+    autoBar.querySelector('#btnHangarDisassemble').addEventListener('click', disassembleTank);
+  }
+
+  if (autoBar) {
+    autoBar.querySelectorAll('button').forEach(b => { b.disabled = onExpedition; });
+  }
+
   let brainStatusHtml = '<span style="color:#aaa;">Не установлена</span>';
   if (equipped.brainCase) {
     brainStatusHtml = isBrainPowered
@@ -905,6 +927,91 @@ function unequipArtifactModule(slotIndex) {
   renderHangar();
   if (typeof renderStorage === 'function') renderStorage();
 }
+function autoAssembleTank() {
+  if (typeof isTankOnExpedition === 'function' && isTankOnExpedition()) return;
+  if (!Array.isArray(gameState.craftedItems)) return;
+
+  const equippedUids = typeof getEquippedModuleUids === 'function' ? getEquippedModuleUids() : new Set();
+
+  // Собираем пул всех исправных модулей (свободных на складе + уже установленных на танк)
+  const pool = gameState.craftedItems
+    .filter(entry => typeof entry === 'object' && entry.uid && (Number(entry.raids) || 0) > 0)
+    .map(entry => {
+      const inst = getInstanceModuleData(entry.id, entry.rarity);
+      if (!inst || inst.category === 'artifact' || inst.category === 'external') return null;
+      // Исключаем модули, которые сейчас заняты как малая башня или её орудие
+      const isSubTurret = (gameState.tank?.hullExternal || []).includes(entry.uid) ||
+                          (gameState.tank?.turretExternal || []).includes(entry.uid);
+      const isSubGun = Object.values(gameState.tank?.subTurretGuns || {}).includes(entry.uid) ||
+                       gameState.tank?.hullGun === entry.uid;
+      if (isSubTurret || isSubGun) return null;
+
+      return { ...inst, uid: entry.uid, raids: entry.raids, wasEquipped: equippedUids.has(entry.uid) };
+    })
+    .filter(Boolean)
+    .sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+
+  const pickBestFor = (catKey, filterFn = null) => {
+    return pool.find(m => m.category === catKey && (!filterFn || filterFn(m))) || null;
+  };
+
+  const bestChassis   = pickBestFor('chassis');
+  const bestHull      = pickBestFor('hull');
+  const bestTurret    = pickBestFor('turret');
+  const maxCal        = Number(bestTurret?.stats?.maxCaliber) || 999;
+  const bestGun       = bestTurret
+    ? pickBestFor('gun', g => !g.stats?.caliber || g.stats.caliber <= maxCal)
+    : null;
+  const bestEngine    = pickBestFor('engine');
+  const bestBattery   = pickBestFor('battery');
+  const bestBrainCase = pickBestFor('brainCase');
+
+  gameState.tank.chassis   = bestChassis ? bestChassis.uid : null;
+  gameState.tank.hull      = bestHull ? bestHull.uid : null;
+  gameState.tank.turret    = bestTurret ? bestTurret.uid : null;
+  gameState.tank.gun       = bestGun ? bestGun.uid : null;
+  gameState.tank.engine    = bestEngine ? bestEngine.uid : null;
+  gameState.tank.battery   = bestBattery ? bestBattery.uid : null;
+  gameState.tank.brainCase = bestBrainCase ? bestBrainCase.uid : null;
+  // Проверяем совместимость курсового орудия с новым корпусом
+  if (gameState.tank.hullGun) {
+    const curHg = getCraftedModuleByUid(gameState.tank.hullGun);
+    const maxHullCal = Number(bestHull?.stats?.hullMaxCaliber) || 0;
+    if (!curHg || maxHullCal <= 0 || (curHg.stats?.caliber || 0) > maxHullCal) {
+      gameState.tank.hullGun = null;
+    }
+  }
+
+  saveGame();
+  renderHangar();
+  if (typeof renderStorage === 'function') renderStorage();
+  if (typeof renderBunkerMiniTank === 'function') renderBunkerMiniTank();
+}
+
+function disassembleTank() {
+  if (typeof isTankOnExpedition === 'function' && isTankOnExpedition()) return;
+
+  gameState.tank = {
+    chassis: null,
+    hull: null,
+    hullGun: null,
+    turret: null,
+    gun: null,
+    engine: null,
+    battery: null,
+    brainCase: null,
+    hullExternal: [],
+    turretExternal: [],
+    subTurretGuns: {},
+    internal: [],
+    artifacts: []
+  };
+
+  saveGame();
+  renderHangar();
+  if (typeof renderStorage === 'function') renderStorage();
+  if (typeof renderBunkerMiniTank === 'function') renderBunkerMiniTank();
+}
 
 
 
@@ -963,11 +1070,6 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
     return getCraftedModuleByUid(subGunUid);
   });
 
-  const chUrl = chassisMod ? getModuleArtUrl(chassisMod, chassisMod.rarity) : '';
-  const hUrl = hullMod ? getModuleArtUrl(hullMod, hullMod.rarity) : '';
-  const hgUrl = hullGunMod ? getModuleArtUrl(hullGunMod, hullGunMod.rarity) : '';
-  const tUrl = turretMod ? getModuleArtUrl(turretMod, turretMod.rarity) : '';
-  const gUrl = gunMod ? getModuleArtUrl(gunMod, gunMod.rarity) : '';
   const eyeUrl = hasBrainCase && turretMod ? BRAIN_EYE_SPRITE.url : '';
 
   const loadImage = (url) => {
@@ -1019,8 +1121,9 @@ function renderTankPreviewCanvas(canvas, equipped, customScale) {
 
     if (!customScale) {
       ctx.fillStyle = '#2b2d38';
-      ctx.fillRect(20, groundY, canvas.width - 40, 2);
+      ctx.fillRect(20 * dpr, groundY, canvas.width - 40 * dpr, Math.max(2, Math.round(2 * dpr)));
     }
+
 
 
     const chW = chImg ? chImg.width : 90;

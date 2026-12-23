@@ -77,6 +77,209 @@ function showStorageModal(icon, title, text) {
     alert(`${icon} ${title}\n${text}`);
   }
 }
+const MATERIAL_UPGRADE_NEXT = {
+  ferrous: 'zip',
+  zip: 'rareEarth',
+  rareEarth: 'rareEarth',
+  nonferrous: 'ecb',
+  ecb: 'microchip',
+  microchip: 'microchip',
+  oil: 'pol',
+  pol: 'polymers',
+  polymers: 'polymers'
+};
+
+const REPAIR_RARITY_CONFIG = {
+  trash:     { canRepair: false, creditMult: 0,   stepDivisor: 0 },
+  common:    { canRepair: true,  creditMult: 1,   stepDivisor: 0 },
+  rare:      { canRepair: true,  creditMult: 1.5, stepDivisor: 10 },
+  epic:      { canRepair: true,  creditMult: 2,   stepDivisor: 5 },
+  legendary: { canRepair: true,  creditMult: 3,   stepDivisor: 3 },
+  unique:    { canRepair: true,  creditMult: 3,   stepDivisor: 3 }
+};
+
+function getModuleRepairCost(entry, inst) {
+  if (!entry || !inst || inst.category === 'artifact') {
+    return { canRepair: false, reason: 'Не требует ремонта' };
+  }
+
+  const maxRaids = Number(inst.stats?.maxRaids) || 10;
+  const curRaids = entry.raids !== undefined ? Number(entry.raids) : maxRaids;
+  if (curRaids >= maxRaids) {
+    return { canRepair: false, reason: 'Модуль полностью исправен' };
+  }
+
+  const rarityId = entry.rarity || inst.rarity || 'common';
+  const cfg = REPAIR_RARITY_CONFIG[rarityId] || REPAIR_RARITY_CONFIG.common;
+  if (!cfg.canRepair) {
+    return { canRepair: false, reason: 'Мусорное качество нельзя починить' };
+  }
+
+  // Берём базовую цену и ресурсы строго из TANK_MODULES_DB
+  const baseMod = (typeof TANK_MODULES_DB !== 'undefined' && TANK_MODULES_DB[inst.id])
+    ? TANK_MODULES_DB[inst.id]
+    : inst;
+
+  const baseCredits = Number(baseMod.price) || 0;
+  const credits = Math.round(baseCredits * cfg.creditMult);
+
+  const materials = {};
+  const baseCost = baseMod.craftCost || {};
+  Object.entries(baseCost).forEach(([matId, rawAmt]) => {
+    const baseAmt = Math.max(0, Number(rawAmt) || 0);
+    if (baseAmt <= 0) return;
+
+    // Изначальные ресурсы постройки
+    materials[matId] = (materials[matId] || 0) + baseAmt;
+
+    // Плюс материалы уровнем дороже (редкий: 1 за 10, эпик: 1 за 5, лег: 1 за 3)
+    if (cfg.stepDivisor > 0) {
+      const bonusUpgraded = Math.floor(baseAmt / cfg.stepDivisor);
+      if (bonusUpgraded > 0) {
+        const nextMatId = MATERIAL_UPGRADE_NEXT[matId] || matId;
+        materials[nextMatId] = (materials[nextMatId] || 0) + bonusUpgraded;
+      }
+    }
+  });
+
+  return {
+    canRepair: true,
+    credits,
+    materials,
+    curRaids,
+    maxRaids
+  };
+}
+
+function canAffordRepair(costObj) {
+  if (!costObj || !costObj.canRepair) return false;
+  if ((Number(gameState.credits) || 0) < costObj.credits) return false;
+  for (const [matId, need] of Object.entries(costObj.materials)) {
+    const have = Number(gameState.items?.[matId]) || 0;
+    if (have < need) return false;
+  }
+  return true;
+}
+
+function formatRepairCostHtml(costObj) {
+  const parts = [`<b>${costObj.credits} 💰</b>`];
+  Object.entries(costObj.materials).forEach(([matId, need]) => {
+    const have = Number(gameState.items?.[matId]) || 0;
+    const color = have >= need ? '#8ac926' : '#ff595e';
+    parts.push(`<span style="color:${color};">${getItemTitleById(matId)}: ${need} шт. (есть ${have})</span>`);
+  });
+  return parts.join(' • ');
+}
+
+function executeSingleModuleRepair(entry, inst) {
+  const cost = getModuleRepairCost(entry, inst);
+  if (!cost.canRepair || !canAffordRepair(cost)) return false;
+
+  gameState.credits = (Number(gameState.credits) || 0) - cost.credits;
+  Object.entries(cost.materials).forEach(([matId, need]) => {
+    addItem(matId, -need);
+  });
+  entry.raids = cost.maxRaids;
+
+  saveGame();
+  renderStorage();
+  if (typeof renderHangar === 'function') renderHangar();
+  if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
+  if (typeof updateUI === 'function') updateUI();
+  return true;
+}
+
+function getAllRepairableSummary() {
+  const list = Array.isArray(gameState.craftedItems) ? gameState.craftedItems : [];
+  let totalCredits = 0;
+  const totalMaterials = {};
+  const targets = [];
+
+  list.forEach(entry => {
+    if (!entry || typeof entry !== 'object') return;
+    const inst = typeof getInstanceModuleData === 'function'
+      ? getInstanceModuleData(entry.id, entry.rarity)
+      : null;
+    if (!inst) return;
+
+    const cost = getModuleRepairCost(entry, inst);
+    if (!cost.canRepair) return;
+
+    targets.push({ entry, inst, cost });
+    totalCredits += cost.credits;
+    Object.entries(cost.materials).forEach(([matId, need]) => {
+      totalMaterials[matId] = (totalMaterials[matId] || 0) + need;
+    });
+  });
+
+  return {
+    count: targets.length,
+    targets,
+    totalCredits,
+    totalMaterials
+  };
+}
+
+async function openRepairAllModal() {
+  const summary = getAllRepairableSummary();
+  if (summary.count === 0) {
+    showStorageModal('🔧', 'Ремонт не требуется', 'На складе и на танке нет повреждённых модулей, доступных для починки.');
+    return;
+  }
+
+  const haveCredits = Number(gameState.credits) || 0;
+  const credColor = haveCredits >= summary.totalCredits ? '#8ac926' : '#ff595e';
+
+  const matLines = Object.entries(summary.totalMaterials).map(([matId, need]) => {
+    const have = Number(gameState.items?.[matId]) || 0;
+    const color = have >= need ? '#8ac926' : '#ff595e';
+    return `<div style="display:flex; justify-content:space-between; padding:2px 0;">
+      <span style="color:#ccc;">${getItemTitleById(matId)}:</span>
+      <b style="color:${color};">${need} шт. (есть ${have})</b>
+    </div>`;
+  }).join('');
+
+  const html = `
+    <p style="font-size:13px; color:#ddd; margin-bottom:8px;">
+      Будет отремонтировано модулей: <b>${summary.count} шт.</b>
+    </p>
+    <div style="background:rgba(0,0,0,0.3); padding:8px 10px; border-radius:8px; text-align:left; font-size:12px;">
+      <div style="display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+        <span style="color:#ccc;">Кредиты:</span>
+        <b style="color:${credColor};">${summary.totalCredits} 💰 (есть ${haveCredits})</b>
+      </div>
+      ${matLines || '<div style="color:#aaa; padding-top:4px;">Материалы не требуются</div>'}
+    </div>
+  `;
+
+  const canPayAll = haveCredits >= summary.totalCredits &&
+    Object.entries(summary.totalMaterials).every(([matId, need]) => (Number(gameState.items?.[matId]) || 0) >= need);
+
+  if (!canPayAll) {
+    showStorageModal('🔧', 'Починить всё', `${html}<p style="color:#ff595e; font-size:12px; margin-top:8px;">⚠️ Недостаточно кредитов или ресурсов для полного ремонта всех модулей.</p>`);
+    return;
+  }
+
+  if (typeof showGameConfirm === 'function') {
+    const ok = await showGameConfirm('🔧', 'Починить всё', html, `Починить (${summary.count} шт.)`, 'Отмена');
+    if (!ok) return;
+
+    gameState.credits = (Number(gameState.credits) || 0) - summary.totalCredits;
+    Object.entries(summary.totalMaterials).forEach(([matId, need]) => {
+      addItem(matId, -need);
+    });
+    summary.targets.forEach(({ entry, cost }) => {
+      entry.raids = cost.maxRaids;
+    });
+
+    saveGame();
+    renderStorage();
+    if (typeof renderHangar === 'function') renderHangar();
+    if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
+    if (typeof updateUI === 'function') updateUI();
+    showStorageModal('✅', 'Ремонт завершён', `Отремонтировано модулей: <b>${summary.count} шт.</b>`);
+  }
+}
 
 function openStorageInspectModal({ artInnerHtml, rarityClass = 'rarity-common', title, titleColor = '#ffca3a', subtitle, desc, rows = Array.of(), actionLabel = '', onAction = null }) {
   const rowsHtml = rows.map(r => `
@@ -653,33 +856,92 @@ function renderStorage() {
             });
           }
 
+          const repairCost = getModuleRepairCost(entry, inst);
+          if (repairCost.canRepair) {
+            rows.push({
+              label: 'Стоимость ремонта',
+              value: formatRepairCostHtml(repairCost),
+              color: '#4cc9f0'
+            });
+          } else if (!isArtifact && currentRaids < maxRaids) {
+            rows.push({
+              label: 'Ремонт',
+              value: repairCost.reason,
+              color: '#ff595e'
+            });
+          }
+
           rows.push({ label: 'Лом при разборе', value: `+${scrapCredits} 💰`, color: '#ffca3a' });
 
-          openStorageInspectModal({
-            artInnerHtml: artInner,
-            rarityClass: rClass,
-            title: inst.title,
-            titleColor: rarityInfo.color,
-            subtitle: `${catTitle} • Качество: <b style="color:${rarityInfo.color};">${rarityInfo.title}</b>`,
-            desc: inst.desc || '',
-            rows,
-            actionLabel: isEquipped ? '' : `♻️ Утилизировать (+${scrapCredits} 💰)`,
-            onAction: isEquipped ? null : async () => {
-              const ok = await showGameConfirm(
+          const rowsHtml = rows.map(r => `
+            <div style="display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+              <span style="color:#bbb; flex-shrink:0;">${r.label}:</span>
+              <b style="color:${r.color || '#fff'}; text-align:right;">${r.value}</b>
+            </div>
+          `).join('');
+
+          const canRepairNow = repairCost.canRepair && canAffordRepair(repairCost);
+          const repairBtnHtml = repairCost.canRepair
+            ? `<button type="button" id="btnInspectRepairMod" class="btn-buy" style="width:100%; margin-top:8px;" ${canRepairNow ? '' : 'disabled'}>🔧 Починить (${repairCost.credits} 💰)</button>`
+            : '';
+
+          const html = `
+            <div style="display:flex; align-items:center; gap:10px; text-align:left; margin-bottom:8px;">
+              <div class="shop-item-art ${rClass}" style="margin:0; width:64px; height:64px; flex-shrink:0; cursor:default;">
+                ${artInner}
+              </div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:15px; font-weight:800; color:${rarityInfo.color}; line-height:1.25; margin-bottom:4px; word-wrap:break-word;">${inst.title}</div>
+                <div style="font-size:12px; color:#aaa; line-height:1.3;">${catTitle} • Качество: <b style="color:${rarityInfo.color};">${rarityInfo.title}</b></div>
+              </div>
+            </div>
+            ${inst.desc ? `<p style="font-size:12px; color:#ccc; text-align:left; margin-bottom:8px; line-height:1.35;">${inst.desc}</p>` : ''}
+            <div style="text-align:left; font-size:12px; background:rgba(0,0,0,0.28); padding:6px 10px; border-radius:8px;">${rowsHtml}</div>
+            ${repairBtnHtml}
+          `;
+
+          if (!isEquipped && typeof showGameConfirm === 'function') {
+            setTimeout(() => {
+              const repBtn = document.getElementById('btnInspectRepairMod');
+              if (repBtn) {
+                repBtn.addEventListener('click', () => {
+                  const modal = document.getElementById('gameConfirmModal');
+                  if (modal) modal.classList.add('hidden');
+                  executeSingleModuleRepair(entry, inst);
+                });
+              }
+            }, 0);
+
+            showGameConfirm('', '', html, `♻️ Утилизировать (+${scrapCredits} 💰)`, 'Закрыть').then(async ok => {
+              if (!ok) return;
+              const confirmScrap = await showGameConfirm(
                 '♻️',
                 'Утилизация модуля',
                 `Разобрать <b>${inst.title}</b> (${rarityInfo.title}) на лом?\nВы получите: <b>+${scrapCredits} 💰 кредитов</b>.`,
                 'Утилизировать',
                 'Отмена'
               );
-              if (!ok) return;
+              if (!confirmScrap) return;
               gameState.craftedItems.splice(idx, 1);
               if (scrapCredits > 0) addResource('credits', scrapCredits);
               saveGame();
               renderStorage();
               if (typeof renderBlueprintsArchive === 'function') renderBlueprintsArchive();
-            }
-          });
+            });
+          } else if (typeof showGameAlert === 'function') {
+            setTimeout(() => {
+              const repBtn = document.getElementById('btnInspectRepairMod');
+              if (repBtn) {
+                repBtn.addEventListener('click', () => {
+                  const modal = document.getElementById('gameAlertModal');
+                  if (modal) modal.classList.add('hidden');
+                  executeSingleModuleRepair(entry, inst);
+                });
+              }
+            }, 0);
+            showGameAlert('', '', html, 'Закрыть');
+          }
+
         }
       })
     });

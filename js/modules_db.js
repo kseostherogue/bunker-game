@@ -130,7 +130,7 @@ const TANK_MODULES_DB = {
       mass: 0.3,
       loadCapacity: 3,
       speed: 50,
-      maxRaids: 10
+      maxRaids: 20
     }
   },
     mod_chassis_bt5: {
@@ -148,7 +148,7 @@ const TANK_MODULES_DB = {
       mass: 3.3,
       loadCapacity: 12,
       speed: 50,
-      maxRaids: 10
+      maxRaids: 20
     }
   },
     //t-34
@@ -167,7 +167,7 @@ const TANK_MODULES_DB = {
       mass: 2.6,
       loadCapacity: 25.5,
       speed: 54,
-      maxRaids: 10
+      maxRaids: 20
     }
   },
   mod_hull_cis: {
@@ -193,7 +193,7 @@ const TANK_MODULES_DB = {
       armor: 2,
       ricochet: 10,
       hullMaxCaliber: 37,
-      maxRaids: 15
+      maxRaids: 30
     }
   },
   mod_hull_bt2: {
@@ -218,7 +218,7 @@ const TANK_MODULES_DB = {
       ricochet: 5,
       capacityMm: 1,
       hullMaxCaliber: 45,
-      maxRaids: 15
+      maxRaids: 30
     }
   },
   mod_hull_t28: {
@@ -243,7 +243,7 @@ const TANK_MODULES_DB = {
       armor: 30,
       ricochet: 5,
       capacityMm: 1,
-      maxRaids: 15
+      maxRaids: 40
     }
   },
   mod_hull_t34obr41k: {
@@ -268,7 +268,7 @@ const TANK_MODULES_DB = {
       ricochet: 5,
       capacityMm: 1,
       hullMaxCaliber: 80,
-      maxRaids: 15
+      maxRaids: 40
     }
   },
     mod_turret_cis: {
@@ -292,7 +292,7 @@ const TANK_MODULES_DB = {
       armor: 2,
       ricochet: 10,
       maxCaliber: 37,
-      maxRaids: 15
+      maxRaids: 30
     }
   },
     mod_turret_ms1: {
@@ -313,7 +313,7 @@ const TANK_MODULES_DB = {
       armor: 15,
       ricochet: 5,
       maxCaliber: 45,
-      maxRaids: 10
+      maxRaids: 30
     }
   },
     mod_turret_bt2: {
@@ -337,7 +337,7 @@ const TANK_MODULES_DB = {
       armor: 26,
       ricochet: 5,
       maxCaliber: 80,
-      maxRaids: 15
+      maxRaids: 35
     }
   },
   mod_turret_t34obr40k: {
@@ -361,7 +361,7 @@ const TANK_MODULES_DB = {
       armor: 75,
       ricochet: 7,
       maxCaliber: 130,
-      maxRaids: 15
+      maxRaids: 50
     }
   },
     mod_gun_20: {
@@ -385,7 +385,7 @@ const TANK_MODULES_DB = {
       critChance: 2,
       critDamage: 130,
       baseAccuracy: 50,
-      maxRaids: 10
+      maxRaids: 20
     }
   },
     mod_gun_37_goch: {
@@ -409,7 +409,7 @@ const TANK_MODULES_DB = {
       critChance: 5,
       critDamage: 130,
       baseAccuracy: 60,
-      maxRaids: 10
+      maxRaids: 30
     }
   },
     mod_gun_45_obr32: {
@@ -433,7 +433,7 @@ const TANK_MODULES_DB = {
       critChance: 5,
       critDamage: 130,
       baseAccuracy: 70,
-      maxRaids: 10
+      maxRaids: 35
     }
   },
     mod_gun_37_b3: {
@@ -457,7 +457,7 @@ const TANK_MODULES_DB = {
       critChance: 6,
       critDamage: 135,
       baseAccuracy: 75,
-      maxRaids: 10
+      maxRaids: 35
     }
   },
     mod_gun_45_20kb3: {
@@ -481,7 +481,7 @@ const TANK_MODULES_DB = {
       critChance: 6,
       critDamage: 135,
       baseAccuracy: 78,
-      maxRaids: 10
+      maxRaids: 35
     }
   },
     mod_gun_76_l11: {
@@ -506,7 +506,7 @@ const TANK_MODULES_DB = {
       critDamage: 130,
       baseAccuracy: 70,
       accuracy: 0.5,
-      maxRaids: 10
+      maxRaids: 40
     }
   },
     mod_eng_sh: {
@@ -522,7 +522,7 @@ const TANK_MODULES_DB = {
     stats: {
       mass: 0.1,
       enginePower: 5,
-      maxRaids: 10
+      maxRaids: 30
     }
   },
   mod_eng_b234: {
@@ -538,7 +538,7 @@ const TANK_MODULES_DB = {
     stats: {
       mass: 1,
       enginePower: 500,
-      maxRaids: 8
+      maxRaids: 40
     }
   },
     mod_battery_scb70: {
@@ -553,7 +553,7 @@ const TANK_MODULES_DB = {
     },
     stats: {
       mass: 0.1,
-      maxRaids: 16
+      maxRaids: 40
     }
   },
   mod_battery_lead: {
@@ -566,7 +566,7 @@ const TANK_MODULES_DB = {
     stats: {
       mass: 0.5,
       accuracy: 5,
-      maxRaids: 16
+      maxRaids: 40
     }
   },
   mod_braincase_ban: {
@@ -581,7 +581,7 @@ const TANK_MODULES_DB = {
     },
     stats: {
       mass: 0.1,
-      maxRaids: 10,
+      maxRaids: 50,
       hpBonus: 5
     }
   },
@@ -596,7 +596,7 @@ const TANK_MODULES_DB = {
       mass: 0.25,
       accuracy: 5,
       critChance: 3,
-      maxRaids: 20
+      maxRaids: 50
     }
   },
   //ящик
@@ -615,7 +615,7 @@ const TANK_MODULES_DB = {
     stats: {
       mass: 0.1,
       lootBonus: 3,
-      maxRaids: 8
+      maxRaids: 50
     }
   },
     // --- Артефакты (устанавливаются в слоты артефактов корпуса/башни) ---
