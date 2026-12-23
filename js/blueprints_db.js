@@ -26,7 +26,7 @@ const BLUEPRINTS_DB = {
   },
     bp_eng_sh: {
     id: 'bp_eng_sh',
-    moduleId: 'mod_gun_20',
+    moduleId: 'mod_eng_sh',
     dropWeight: 100,
     get price() { return TANK_MODULES_DB[this.moduleId]?.price || 100; }
   },
@@ -38,7 +38,7 @@ const BLUEPRINTS_DB = {
   },
     bp_braincase_ban: {
     id: 'bp_braincase_ban',
-    moduleId: 'mod_battery_scb70',
+    moduleId: 'mod_braincase_ban',
     dropWeight: 100,
     get price() { return TANK_MODULES_DB[this.moduleId]?.price || 100; }
   },
