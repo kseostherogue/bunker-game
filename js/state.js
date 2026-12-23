@@ -16,7 +16,7 @@ const defaultState = {
     luck: 1
   },
   items: {
-    ferrous: 0,    // Чермет
+    ferrous: 1,    // Чермет
     nonferrous: 0, // Цветмет
     oil: 0,        // Нефть
     pol: 0,        // ГСМ
@@ -51,12 +51,12 @@ const defaultState = {
     rations: {
     rusk: 0,    // Сухарь (+25% ОЗ)
     ration: 0,  // Сухпай (+50% ОЗ)
-    potato: 0,  // Картошка (ход 5с -> 6с)
+    potato: 1,  // Картошка (ход 5с -> 6с)
     choco: 0    // Шоколадка «Феликсовна» (ход 5с -> 7с)
   },
 
   perks: {},
-  unlockedBlueprints: Array.of('bp_chassis_t34obr41k'),
+  unlockedBlueprints: Array.of('bp_chassis_mop', 'bp_hull_cis', 'bp_turret_cis', 'bp_gun_20'),
   craftedItems: [],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
   unlockedPictures: ['pic_c0001'],     // Изначально открыта 1 раскраска

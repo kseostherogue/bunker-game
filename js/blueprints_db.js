@@ -1,5 +1,29 @@
 const BLUEPRINTS_DB = {
   // --- Ходовые ---
+    bp_chassis_mop: {
+    id: 'bp_chassis_mop',
+    moduleId: 'mod_chassis_mop',
+    dropWeight: 100,
+    get price() { return TANK_MODULES_DB[this.moduleId]?.price || 100; }
+  },
+    bp_hull_cis: {
+    id: 'bp_hull_cis',
+    moduleId: 'mod_hull_cis',
+    dropWeight: 100,
+    get price() { return TANK_MODULES_DB[this.moduleId]?.price || 100; }
+  },
+    bp_turret_cis: {
+    id: 'bp_turret_cis',
+    moduleId: 'mod_turret_cis',
+    dropWeight: 100,
+    get price() { return TANK_MODULES_DB[this.moduleId]?.price || 100; }
+  },
+    bp_gun_20: {
+    id: 'bp_gun_20',
+    moduleId: 'mod_gun_20',
+    dropWeight: 100,
+    get price() { return TANK_MODULES_DB[this.moduleId]?.price || 100; }
+  },
   bp_chassis_bt5: {
     id: 'bp_chassis_bt5',
     moduleId: 'mod_chassis_bt5',
