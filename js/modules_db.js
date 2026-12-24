@@ -133,6 +133,24 @@ const TANK_MODULES_DB = {
       maxRaids: 20
     }
   },
+    mod_chassis_t60: {
+    id: 'mod_chassis_t60',
+    category: 'chassis',
+    title: 'Ходовая «Т-60к»',
+    desc: 'Кустарно изготовленная ходовая часть лёгкого танка Т-60, с индивидуальной торсионной подвеской без амортизаторов.',
+    price: 180,
+    craftCost: { ferrous: 3, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_chassis_t60_base.png',
+      hullAnchor: { x: 126, y: 0 }
+    },
+    stats: {
+      mass: 2,
+      loadCapacity: 8,
+      speed: 55,
+      maxRaids: 30
+    }
+  },
     mod_chassis_bt5: {
     id: 'mod_chassis_bt5',
     category: 'chassis',
@@ -194,6 +212,28 @@ const TANK_MODULES_DB = {
       ricochet: 10,
       hullMaxCaliber: 37,
       maxRaids: 30
+    }
+  },
+  mod_hull_t60: {
+    id: 'mod_hull_t60',
+    category: 'hull',
+    title: 'Корпус «Т-60к»',
+    desc: 'Кустарный вариант корпуса «Т-60», цельносварной, коробчатой формы с рациональными углами наклона лобовых и кормовых листов и противопульным дифференцированным бронированием.',
+    price: 200,
+    craftCost: { ferrous: 4, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_hull_t60_base.png',
+      bottomPivot: { x: 138, y: 43 },
+      turretAnchor: { x: 126, y: 6 },
+      hullGunAnchor: { x: 179, y: 18 }, // Точка выхода курсового орудия из корпуса
+    },
+    stats: {
+      mass: 3,
+      armor: 20,
+      ricochet: 7,
+      capacityMm: 1,
+      hullMaxCaliber: 20,
+      maxRaids: 35
     }
   },
   mod_hull_bt2: {
@@ -316,12 +356,61 @@ const TANK_MODULES_DB = {
       maxRaids: 30
     }
   },
+    mod_turret_t40: {
+    id: 'mod_turret_t40',
+    category: 'turret',
+    title: 'Башня «Т-40к»',
+    desc: 'Кустарно изготовленная башня лёгкого плавающего танка Т-40, конической формы, сварная из катаных бронеплит и противопульным бронированием.',
+    price: 150,
+    craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_turret_t40_base.png',
+      bottomPivot: { x: 30, y: 28 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 60, y: 14 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 30, y: 8 },   // Крыша башни под танковый мозг
+      externalSlots: [
+        { x: 25, y: 2 }
+      ]
+    },
+    stats: {
+      mass: 0.5,
+      armor: 18,
+      ricochet: 8,
+      maxCaliber: 45,
+      maxRaids: 40
+    }
+  },
+    mod_turret_t60: {
+    id: 'mod_turret_t60',
+    category: 'turret',
+    title: 'Башня «Т-60к»',
+    desc: 'Кустарно изготовленная башня лёгкого танка Т-60, коническая восьмигранная, сварная из катаных бронеплит с прямоугольной лобовой нишей и очень низким силуэтом.',
+    price: 200,
+    craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_turret_t60_base.png',
+      bottomPivot: { x: 30, y: 28 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 59, y: 14 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 30, y: 7 },   // Крыша башни под танковый мозг
+      externalSlots: [
+        { x: 26, y: 2 }
+      ]
+    },
+    stats: {
+      mass: 0.6,
+      armor: 25,
+      ricochet: 8,
+      maxCaliber: 45,
+      maxRaids: 40,
+      armorBonus: 2
+    }
+  },
     mod_turret_bt2: {
     id: 'mod_turret_bt2',
     category: 'turret',
     title: 'Башня «БТ-5к»',
     desc: 'Кустарно изготовлена по чертежам танка «БТ-5к». Сварная башня из катаных бронеплит',
-    price: 400,
+    price: 220,
     craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_turret_bt2_base.png',
@@ -388,6 +477,30 @@ const TANK_MODULES_DB = {
       maxRaids: 20
     }
   },
+    mod_gun_20_tnsh: {
+    id: 'mod_gun_20_tnsh',
+    category: 'gun',
+    title: 'Орудие 20-мм ТНШк',
+    desc: 'Кустарно изготовленная 20-мм танковая пушка ТНШ (Танковая Нудельмана — Шпитального) — автоматическая скорострельная пушка, созданная на базе авиационной пушки ШВАК для вооружения лёгких танков',
+    price: 50,
+    craftCost: { ferrous: 1, nonferrous: 1, pol: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_20_tnsh_base.png',
+      mountPivot: { x: 12, y: 7 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.2,
+      caliber: 20,
+      damage: 5,
+      penetration: 20,
+      reloadTime: 1,
+      range: 350,
+      critChance: 6,
+      critDamage: 130,
+      baseAccuracy: 80,
+      maxRaids: 40
+    }
+  },
     mod_gun_37_goch: {
     id: 'mod_gun_37_goch',
     category: 'gun',
@@ -397,7 +510,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_gun_37_goch_base.png',
-      mountPivot: { x: 10, y: 11 }    // Стык маски орудия с правой стенкой башни
+      mountPivot: { x: 16, y: 8 }    // Стык маски орудия с правой стенкой башни
     },
     stats: {
       mass: 0.2,
@@ -421,7 +534,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 1, nonferrous: 2, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_gun_45_obr32_base.png',
-      mountPivot: { x: 10, y: 11 }    // Стык маски орудия с правой стенкой башни
+      mountPivot: { x: 16, y: 8 }    // Стык маски орудия с правой стенкой башни
     },
     stats: {
       mass: 0.2,
@@ -445,7 +558,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 1, nonferrous: 2, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_gun_37_b3_base.png',
-      mountPivot: { x: 25, y: 13 }    // Стык маски орудия с правой стенкой башни
+      mountPivot: { x: 21, y: 8 }    // Стык маски орудия с правой стенкой башни
     },
     stats: {
       mass: 0.2,
@@ -469,7 +582,7 @@ const TANK_MODULES_DB = {
     craftCost: { ferrous: 2, nonferrous: 2, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_gun_45_20kb3_base.png',
-      mountPivot: { x: 25, y: 13 }    // Стык маски орудия с правой стенкой башни
+      mountPivot: { x: 21, y: 9 }    // Стык маски орудия с правой стенкой башни
     },
     stats: {
       mass: 0.3,
@@ -556,17 +669,37 @@ const TANK_MODULES_DB = {
       maxRaids: 40
     }
   },
-  mod_battery_lead: {
-    id: 'mod_battery_lead',
+    mod_battery_zst80: {
+    id: 'mod_battery_zst80',
     category: 'battery',
-    title: 'Батарея «Свинец-12»',
-    desc: 'Внутренний аккумулятор. Питает ёмкость мозга и прочие узлы.',
+    title: 'Батарея «3СТ-80к»',
+    desc: 'Тяжёлая 6-вольтовая батарея 80 А·ч в темном эбонитовом корпусе с открытыми свинцовыми перемычками, залитая мастикой.',
     price: 300,
-    craftCost: { nonferrous: 3, ecb: 2, pol: 1 },
+    craftCost: { nonferrous: 2, ecb: 1, rareEarth: 1 },
+    art: {
+      base: 'img/tank_parts/mod_battery_zst80_base.png',
+    },
     stats: {
-      mass: 0.5,
-      accuracy: 5,
-      maxRaids: 40
+      mass: 0.2,
+      maxRaids: 40,
+      hpBonus: 5
+    }
+  },
+    mod_battery_6st80: {
+    id: 'mod_battery_6st80',
+    category: 'battery',
+    title: 'Батарея «6СТ-80к»',
+    desc: '12-вольтовая стартерная батарея 80 А·ч повышенной надёжности, предназначенная для бронеавтомобилей, лёгких разведывательных машин и танков малого класса.',
+    price: 500,
+    craftCost: { nonferrous: 4, ecb: 2, rareEarth: 2 },
+    art: {
+      base: 'img/tank_parts/mod_battery_6st80_base.png',
+    },
+    stats: {
+      mass: 0.3,
+      maxRaids: 45,
+      hpBonus: 7,
+      reloadBonus: 2
     }
   },
   mod_braincase_ban: {
@@ -585,20 +718,6 @@ const TANK_MODULES_DB = {
       hpBonus: 5
     }
   },
-  mod_braincase_mk1: {
-    id: 'mod_braincase_mk1',
-    category: 'brainCase',
-    title: 'Биокапсула «Око-1»',
-    desc: 'Герметичная колба жизнеобеспечения для танкового мозга. Для работы требуется любой аккумулятор.',
-    price: 650,
-    craftCost: { ecb: 3, microchip: 2, polymers: 1 },
-    stats: {
-      mass: 0.25,
-      accuracy: 5,
-      critChance: 3,
-      maxRaids: 50
-    }
-  },
   //ящик
   ext_wood_box: {
     id: 'ext_wood_box',
@@ -614,8 +733,45 @@ const TANK_MODULES_DB = {
     },
     stats: {
       mass: 0.1,
-      lootBonus: 3,
+      lootBonus: 2,
       maxRaids: 50
+    }
+  },
+  ext_wood_box2: {
+    id: 'ext_wood_box2',
+    category: 'external',
+    mountTarget: 'hull', // Можно повесить и на корпус, и на башню - any
+    title: 'Короб «Звезда-1»',
+    desc: 'Прочный дощатый короб со звездой на надгусеничную полку или корму башни. Увеличивает место под трофеи.',
+    price: 120,
+    craftCost: { nonferrous: 1, pol: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/ext_wood_box2_base.png',
+      mountPivot: { x: 47, y: 22 }
+    },
+    stats: {
+      mass: 0.1,
+      lootBonus: 3,
+      maxRaids: 50,
+      hpBonus: 1
+    }
+  },
+  ext_helm: {
+    id: 'ext_helm',
+    category: 'external',
+    mountTarget: 'turret', // Можно повесить и на корпус, и на башню - any
+    title: 'Каска «СШ-40»',
+    desc: 'Каска типа «СШ-40» изготовленная под башню танка.',
+    price: 150,
+    craftCost: { nonferrous: 1, pol: 1 },
+    art: {
+      base: 'img/tank_parts/ext_helm_base.png',
+      mountPivot: { x: 26, y: 27 }
+    },
+    stats: {
+      mass: 0.1,
+      maxRaids: 50,
+      armorBonus: 1
     }
   },
     // --- Артефакты (устанавливаются в слоты артефактов корпуса/башни) ---
