@@ -1,5 +1,5 @@
 const CPU_PROMO_CODES = {
-  showmethemoney: {
+  2: {
     desc: '+5000 💰 кредитов, +1000 ⛽ топлива и +10 ☢️ Y-изотопа',
     apply: () => {
       addResource('credits', 5000);

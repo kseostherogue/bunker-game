@@ -129,15 +129,34 @@ function wrapTreeBranch(nodeEl, childBranchEls = []) {
   return wrap;
 }
 
+let hangarTreeZoom = 1;
+
+function applyHangarTreeZoom(viewport, canvasTree, newZoom) {
+  if (!viewport || !canvasTree) return;
+  const clamped = Math.min(1.8, Math.max(0.45, Number(newZoom) || 1));
+  hangarTreeZoom = clamped;
+
+  canvasTree.style.transform = `scale(${clamped})`;
+  // Корректируем прокручиваемую область под новый масштаб
+  const rawW = canvasTree.offsetWidth;
+  const rawH = canvasTree.offsetHeight;
+  if (rawW > 0 && rawH > 0) {
+    canvasTree.style.marginRight = `${Math.round(rawW * (clamped - 1))}px`;
+    canvasTree.style.marginBottom = `${Math.round(rawH * (clamped - 1))}px`;
+  }
+}
+
 function enableDragScroll(el) {
   if (!el || el._dragScrollBound) return;
   el._dragScrollBound = true;
+
   let isDown = false;
   let startX = 0;
   let startY = 0;
   let scrollLeft = 0;
   let scrollTop = 0;
 
+  // Перетаскивание мышью на ПК
   el.addEventListener('mousedown', (e) => {
     if (e.target.closest('.ht-card')) return;
     isDown = true;
@@ -155,7 +174,46 @@ function enableDragScroll(el) {
     el.scrollLeft = scrollLeft - (x - startX);
     el.scrollTop = scrollTop - (y - startY);
   });
+
+  // Масштабирование колесом мыши (Ctrl + колесо)
+  el.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const canvasTree = el.querySelector('.hangar-tree-canvas');
+    const step = e.deltaY < 0 ? 0.1 : -0.1;
+    applyHangarTreeZoom(el, canvasTree, hangarTreeZoom + step);
+  }, { passive: false });
+
+  // Щипок двумя пальцами (pinch-to-zoom) на телефоне
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+
+  const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+  el.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+      pinchStartZoom = hangarTreeZoom;
+    }
+  }, { passive: true });
+
+  el.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinchStartDist > 0) {
+      e.preventDefault();
+      const curDist = getTouchDist(e.touches[0], e.touches[1]);
+      const ratio = curDist / pinchStartDist;
+      const canvasTree = el.querySelector('.hangar-tree-canvas');
+      applyHangarTreeZoom(el, canvasTree, pinchStartZoom * ratio);
+    }
+  }, { passive: false });
+
+  el.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+      pinchStartDist = 0;
+    }
+  }, { passive: true });
 }
+
 function renderHangar() {
   const slotsGrid = document.getElementById('hangarSlotsGrid');
   const statsBox = document.getElementById('hangarStatsSummary');

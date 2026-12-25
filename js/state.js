@@ -414,7 +414,7 @@ function getStorageUsed() {
 function getEquippedModuleUids() {
   const t = gameState.tank || {};
   const uids = new Set();
-  ['chassis', 'hull', 'turret', 'gun', 'engine', 'battery', 'brainCase'].forEach(slot => {
+  ['chassis', 'hull', 'turret', 'gun', 'engine', 'brainCase'].forEach(slot => {
     if (t[slot]) uids.add(t[slot]);
   });
   (t.hullExternal || []).forEach(uid => { if (uid) uids.add(uid); });

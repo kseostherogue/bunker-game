@@ -1877,6 +1877,7 @@ html, body {
   overflow: auto;
   cursor: grab;
   user-select: none;
+  touch-action: pan-x pan-y;
   padding: 8px 6px 24px 6px;
   background: rgba(14, 15, 20, 0.55);
   border-radius: 10px;
@@ -1893,6 +1894,7 @@ html, body {
   align-items: flex-start;
   gap: 14px;
   min-width: 100%;
+  transform-origin: 0 0;
 }
 
 .hangar-tree-top-row {
