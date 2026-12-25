@@ -1870,3 +1870,254 @@ html, body {
   background-repeat: no-repeat;
   image-rendering: pixelated;
 }
+/* ===== ИЕРАРХИЯ МОДУЛЕЙ В АНГАРЕ ===== */
+.hangar-tree-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  cursor: grab;
+  user-select: none;
+  padding: 8px 6px 24px 6px;
+  background: rgba(14, 15, 20, 0.55);
+  border-radius: 10px;
+  border: 1px solid #2f323d;
+}
+
+.hangar-tree-viewport:active {
+  cursor: grabbing;
+}
+
+.hangar-tree-canvas {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 100%;
+}
+
+.hangar-tree-top-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.ht-node-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.ht-card {
+  width: 78px;
+  background: #23252f;
+  border: 1px solid #454959;
+  border-radius: 6px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.ht-card:hover {
+  border-color: #ffca3a;
+  transform: translateY(-1px);
+}
+
+.ht-card.is-broken {
+  border-color: #ff595e;
+  box-shadow: 0 0 8px rgba(255, 89, 94, 0.45);
+}
+
+.ht-art-box {
+  width: 64px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #2a2d3a 0%, #121318 100%);
+  border: 1px solid #3c4050;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.ht-art-box img {
+  max-width: 92%;
+  max-height: 92%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.ht-temp-sprite {
+  width: 40px;
+  height: 40px;
+  background-image: url('../img/sh_temp.png');
+  background-repeat: no-repeat;
+  opacity: 0.55;
+  image-rendering: pixelated;
+}
+
+.ht-badge {
+  margin-top: 4px;
+  width: 100%;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  padding: 2px 3px;
+  border-radius: 3px;
+  background: #161820;
+  color: #ccc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ht-card.is-equipped .ht-badge {
+  background: #263829;
+  color: #a3e635;
+  border: 1px solid rgba(138, 201, 38, 0.35);
+}
+
+.ht-card.is-broken .ht-badge {
+  background: #3d1c20;
+  color: #ff757a;
+}
+
+.ht-unequip-btn {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid #ff595e;
+  background: #1b1d24;
+  color: #ff595e;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+}
+
+.ht-unequip-btn:hover {
+  background: #ff595e;
+  color: #fff;
+}
+
+/* Ветви и соединительные линии дерева */
+.ht-children {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 14px;
+  position: relative;
+}
+
+.ht-children::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 7px;
+  background: #5c6278;
+  transform: translateX(-50%);
+}
+
+.ht-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  padding-top: 7px;
+}
+
+.ht-branch::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 7px;
+  background: #5c6278;
+  transform: translateX(-50%);
+}
+
+.ht-children > .ht-branch:not(:only-child)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: 2px;
+  background: #5c6278;
+  left: -4px;
+  right: -4px;
+}
+
+.ht-children > .ht-branch:first-child:not(:only-child)::after {
+  left: 50%;
+  right: -4px;
+}
+
+.ht-children > .ht-branch:last-child:not(:only-child)::after {
+  left: -4px;
+  right: 50%;
+}
+
+.hangar-artifacts-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed #3a3e4f;
+  width: 100%;
+}
+
+/* Карточка выбора модуля в модалке (картинка как кнопка + статы) */
+.equip-pick-card {
+  background: #1b1d26;
+  border: 1px solid #383c4c;
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.equip-pick-card.is-disabled {
+  opacity: 0.55;
+}
+
+.equip-pick-art-btn {
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.equip-pick-art-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 12px rgba(255, 202, 58, 0.55);
+}
+
+.equip-pick-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 8px;
+  font-size: 11px;
+  margin-top: 5px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 5px 7px;
+  border-radius: 6px;
+}
