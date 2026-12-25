@@ -501,43 +501,22 @@ function getPowerCapacity() {
 }
 
 // Обновление цифр на экране
+// Обновление цифр на экране (единая верхняя панель)
 function updateUI() {
-  document.getElementById('playerGreeting').textContent = `Добро пожаловать, ${gameState.playerName}! (Уровень ${gameState.level})`;
-  document.getElementById('uiLevel').textContent = gameState.level;
-  document.getElementById('uiXp').textContent = gameState.xp;
-  document.getElementById('uiNextXp').textContent = getNextLevelXp(gameState.level);
-
-  document.getElementById('uiCredits').textContent = gameState.resources.credits;
-  document.getElementById('uiFuel').textContent = gameState.resources.fuel;
-    const isotopeEl = document.getElementById('uiIsotope');
-  if (isotopeEl) {
-    isotopeEl.textContent = gameState.resources.isotope || 0;
-  }
-  const usedEl = document.getElementById('uiStorageUsed');
-  const maxEl = document.getElementById('uiStorageMax');
-  if (usedEl && maxEl) {
-    const used = getStorageUsed();
-    const cap = getStorageCapacity();
-    usedEl.textContent = used;
-    maxEl.textContent = cap;
-    usedEl.style.color = used > cap ? '#ff595e' : '';
+  const greetingEl = document.getElementById('playerGreeting');
+  if (greetingEl) {
+    greetingEl.textContent = `Добро пожаловать, ${gameState.playerName}! (Уровень ${gameState.level})`;
   }
 
-  const powerUsedEl = document.getElementById('uiPowerUsed');
-  const powerMaxEl = document.getElementById('uiPowerMax');
-  if (powerUsedEl && powerMaxEl) {
-    const maxPower = getPowerCapacity();
-    const freePower = Math.max(0, maxPower - getPowerUsed());
-    powerUsedEl.textContent = freePower;
-    powerMaxEl.textContent = maxPower;
+  if (typeof updateUnifiedTopHeader === 'function') {
+    updateUnifiedTopHeader();
   }
-  document.getElementById('uiInt').textContent = gameState.skills.intelligence;
-  document.getElementById('uiCha').textContent = gameState.skills.charisma;
-  document.getElementById('uiLuck').textContent = gameState.skills.luck;
+
   if (typeof updateMergeActionButtons === 'function') {
     updateMergeActionButtons();
   }
 }
+
 // Подсчет и отображение точного размера сохранения в байтах
 function updateDebugSaveSize(jsonString) {
   const el = document.getElementById('debugSaveSize');

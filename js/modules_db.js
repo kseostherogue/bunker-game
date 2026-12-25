@@ -380,6 +380,30 @@ const TANK_MODULES_DB = {
       maxRaids: 40
     }
   },
+    mod_turret_t1: {
+    id: 'mod_turret_t1',
+    category: 'turret',
+    title: 'Башня «L.Tr.к»',
+    desc: 'Кустарно изготовленная Башня немецкого опытного лёгкого танка Leichttraktor',
+    price: 150,
+    craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_turret_t1_base.png',
+      bottomPivot: { x: 26, y: 31 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 57, y: 18 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 29, y: 14 },   // Крыша башни под танковый мозг
+      externalSlots: [
+        { x: 20, y: 5 }
+      ]
+    },
+    stats: {
+      mass: 0.7,
+      armor: 14,
+      ricochet: 8,
+      maxCaliber: 45,
+      maxRaids: 40
+    }
+  },
     mod_turret_t60: {
     id: 'mod_turret_t60',
     category: 'turret',
@@ -480,8 +504,8 @@ const TANK_MODULES_DB = {
     mod_gun_20_tnsh: {
     id: 'mod_gun_20_tnsh',
     category: 'gun',
-    title: 'Орудие 20-мм ТНШк',
-    desc: 'Кустарно изготовленная 20-мм танковая пушка ТНШ (Танковая Нудельмана — Шпитального) — автоматическая скорострельная пушка, созданная на базе авиационной пушки ШВАК для вооружения лёгких танков',
+    title: 'Орудие «20-мм ТНШк»',
+    desc: 'Кустарно изготовленная 20-мм танковая пушка ТНШ (Танковая Нудельмана — Шпитального) — автоматическая скорострельная пушка, созданная на базе авиационной пушки ШВАК для вооружения лёгких танков.',
     price: 50,
     craftCost: { ferrous: 1, nonferrous: 1, pol: 1 },
     art: {
@@ -498,6 +522,30 @@ const TANK_MODULES_DB = {
       critChance: 6,
       critDamage: 130,
       baseAccuracy: 80,
+      maxRaids: 40
+    }
+  },
+    mod_gun_20_2br: {
+    id: 'mod_gun_20_2br',
+    category: 'gun',
+    title: 'Орудие «2 cm Breda»',
+    desc: 'Кустарно изготовленная итальянская 20-мм автоматическая пушка.',
+    price: 75,
+    craftCost: { ferrous: 1, nonferrous: 2, pol: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_20_2br_base.png',
+      mountPivot: { x: 18, y: 5 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.2,
+      caliber: 20,
+      damage: 5,
+      penetration: 30,
+      reloadTime: 1.5,
+      range: 350,
+      critChance: 6,
+      critDamage: 130,
+      baseAccuracy: 85,
       maxRaids: 40
     }
   },
@@ -570,6 +618,30 @@ const TANK_MODULES_DB = {
       critChance: 6,
       critDamage: 135,
       baseAccuracy: 75,
+      maxRaids: 35
+    }
+  },
+    mod_gun_37_kwk36: {
+    id: 'mod_gun_37_kwk36',
+    category: 'gun',
+    title: 'Орудие 37-мм «3,7 cm KwK 36 L/45»',
+    desc: 'Немецкая 37-мм нарезная танковая пушка, разработанная фирмой Rheinmetall-Borsig, но изготовленная из подручных средств.',
+    price: 100,
+    craftCost: { ferrous: 1, nonferrous: 2, zip: 2 },
+    art: {
+      base: 'img/tank_parts/mod_gun_37_kwk36_base.png',
+      mountPivot: { x: 18, y: 5 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.25,
+      caliber: 37,
+      damage: 15,
+      penetration: 40,
+      reloadTime: 2.5,
+      range: 550,
+      critChance: 6,
+      critDamage: 135,
+      baseAccuracy: 85,
       maxRaids: 35
     }
   },

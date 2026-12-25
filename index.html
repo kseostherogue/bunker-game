@@ -29,21 +29,31 @@
   <div id="gameContainer" class="hidden">
     
     <!-- Верхняя панель ресурсов -->
-    <div class="top-bar">
-      <span>💰 <span id="uiCredits">100</span></span>
-      <span>⛽ <span id="uiFuel">50</span></span>
-      <span>☢️ <span id="uiIsotope">0</span></span>
-      <span>⚡ <span id="uiPowerUsed">0</span>/<span id="uiPowerMax">5</span></span>
-      <span>📦 <span id="uiStorageUsed">0</span>/<span id="uiStorageMax">10</span></span>
+  <header id="unifiedTopHeader">
+    <div class="top-brain-widget" id="topBrainWidget" title="Открыть консоль ЦПУ">
+      <div class="top-brain-sprite" id="topBrainSprite"></div>
+      <img class="top-brain-bg" src="img/t_frame.png" alt="Мозг">
+      <span class="top-brain-level" id="hdrLevelVal">1</span>
+      <button type="button" class="top-brain-badge perk-badge hidden" id="hdrPerkBadge" title="Свободные очки навыков — открыть способности">0</button>
+      <span class="top-brain-badge quest-badge hidden" id="hdrQuestBadge" title="Задания">!</span>
     </div>
 
-    <!-- Панель навыков -->
-    <div class="skills-bar">
-      <span>🎖 Ур. <span id="uiLevel">1</span> (<span id="uiXp">0</span>/<span id="uiNextXp">100</span>)</span>
-      <span>🧠 Инт: <strong id="uiInt">1</strong></span>
-      <span>⚡ Скор: <strong id="uiCha">1</strong></span>
-      <span>🍀 Уда: <strong id="uiLuck">1</strong></span>
+    <div class="top-stats-rows">
+      <div class="top-stats-row">
+        <span class="top-stat-pill" title="Кредиты"><i class="top-sprite-icon" data-top-icon="3"></i><span id="hdrCreditsVal">0</span></span>
+        <span class="top-stat-pill" title="Топливо"><i class="top-sprite-icon" data-top-icon="4"></i><span id="hdrFuelVal">0</span></span>
+        <span class="top-stat-pill" title="Y-изотоп"><i class="top-sprite-icon" data-top-icon="5"></i><span id="hdrIsotopeVal">0</span></span>
+        <span class="top-stat-pill" title="Энергия"><i class="top-sprite-icon" data-top-icon="6"></i><span id="hdrEnergyVal">0/5</span></span>
+        <span class="top-stat-pill" title="Склад"><i class="top-sprite-icon" data-top-icon="7"></i><span id="hdrStorageVal">0/10</span></span>
+      </div>
+      <div class="top-stats-row">
+        <span class="top-stat-pill" title="Интеллект"><i class="top-sprite-icon" data-top-icon="0"></i><span id="hdrIntVal">1</span></span>
+        <span class="top-stat-pill" title="Скорость / Реакция"><i class="top-sprite-icon" data-top-icon="1"></i><span id="hdrSpdVal">1</span></span>
+        <span class="top-stat-pill" title="Удача"><i class="top-sprite-icon" data-top-icon="2"></i><span id="hdrLuckVal">1</span></span>
+      </div>
     </div>
+  </header>
+
 
         <!-- Рабочая область для вкладок -->
   <main class="content-area">
@@ -230,8 +240,8 @@
 
   <script src="js/ui_modal.js?v=0.002"></script>
   <script src="js/vk.js?v=0.003"></script>
-  <script src="js/state.js?v=0.102"></script>
-  <script src="js/modules_db.js?v=0.036"></script>
+  <script src="js/state.js?v=0.104"></script>
+  <script src="js/modules_db.js?v=0.037"></script>
   <script src="js/save_codec.js?v=0.01"></script>
   <script src="js/hangar.js?v=0.012"></script>
   <script src="js/blueprints_db.js?v=0.008"></script>
@@ -246,7 +256,7 @@
   <script src="js/merge_game.js?v=0.09"></script>
   <script src="js/perks_db.js?v=0.001"></script>
   <script src="js/cpu.js?v=0.003"></script>
-  <script src="js/main.js?v=0.04"></script>
+  <script src="js/main.js?v=0.042"></script>
 
     <!-- Официальный SDK ВКонтакте -->
   <script>
