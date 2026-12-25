@@ -20,16 +20,33 @@ const SH_TEMP_INDICES = {
 };
 
 let shTempTotalFrames = 9;
+let shTempVertical = false;
 (function initShTempSprite() {
   const img = new Image();
   img.onload = () => {
     if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-      shTempTotalFrames = Math.max(1, Math.round(img.naturalHeight / img.naturalWidth));
+      if (img.naturalHeight > img.naturalWidth) {
+        shTempVertical = true;
+        shTempTotalFrames = Math.max(1, Math.round(img.naturalHeight / img.naturalWidth));
+      } else {
+        shTempVertical = false;
+        shTempTotalFrames = Math.max(1, Math.round(img.naturalWidth / img.naturalHeight));
+      }
       if (typeof renderHangar === 'function') renderHangar();
     }
   };
   img.src = 'img/sh_temp.png';
 })();
+
+function makeTempSpriteHtml(tempIdx) {
+  const total = Math.max(1, shTempTotalFrames);
+  const clamped = Math.min(total - 1, Math.max(0, Number(tempIdx) || 0));
+  const pct = total > 1 ? (clamped * 100) / (total - 1) : 0;
+  const bgSize = shTempVertical ? `100% ${total * 100}%` : `${total * 100}% 100%`;
+  const bgPos = shTempVertical ? `0% ${pct}%` : `${pct}% 0%`;
+  return `<div class="ht-temp-sprite" style="width:44px; height:44px; background-size:${bgSize}; background-position:${bgPos};"></div>`;
+}
+
 
 const BRAIN_EYE_SPRITE = {
   url: 'img/tank_parts/brain_eye.png',
@@ -49,13 +66,6 @@ function getCraftedModuleByUid(uid) {
     ? getInstanceModuleData(entry.id, entry.rarity)
     : null;
   return inst ? { ...inst, uid: entry.uid, raids: entry.raids } : null;
-}
-
-function makeTempSpriteHtml(tempIdx) {
-  const total = Math.max(1, shTempTotalFrames);
-  const clamped = Math.min(total - 1, Math.max(0, Number(tempIdx) || 0));
-  const pct = total > 1 ? (clamped * 100) / (total - 1) : 0;
-  return `<div class="ht-temp-sprite" style="background-size: 100% ${total * 100}%; background-position: 0% ${pct}%;"></div>`;
 }
 
 function buildHierarchyNodeEl({ mod, title, tempIdx, onClick, onUnequip, disabled, isFixedStub = false }) {
