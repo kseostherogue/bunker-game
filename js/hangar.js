@@ -16,8 +16,10 @@ const SH_TEMP_INDICES = {
   hullExt:   5,
   subTurret: 6,
   turretExt: 7,
-  artifact:  8
+  artifact:  8,
+  brainCase: 9
 };
+
 
 let shTempTotalFrames = 9;
 let shTempVertical = false;
@@ -295,22 +297,32 @@ function renderHangar() {
     ? '0 км/ч'
     : (isOverweight
       ? `${combatStats.finalSpeedKmh} км/ч (Перегруз!)`
-      : `${combatStats.finalSpeedKmh} км/ч (${combatStats.finalSpeedMs} м/с)`);
+      : `${combatStats.finalSpeedKmh} км/ч`);
+      // : `${combatStats.finalSpeedKmh} км/ч (${combatStats.finalSpeedMs} м/с)`); 
 
   const finalReload = combatStats.weapons.length > 0 ? `${combatStats.reloadTime.toFixed(2)} с` : '—';
 
   statsBox.innerHTML = `
     <div>❤️ <b>${combatStats.maxHp} ОЗ</b>${hpBonusNote}</div>
-    <div>⚖️ <b>${combatStats.totalMass} т</b></div>
-    <div>🏋️ <b>${combatStats.loadCapacity} т</b></div>
     <div>🛡️ <b>${combatStats.finalArmor} мм</b>${armorBonusNote}</div>
     <div>⚡ <b>${speedText}</b></div>
     <div>💥 <b>${combatStats.damageLabel} / ${combatStats.penetration} мм</b></div>
     <div>⏱ <b>${finalReload}</b></div>
     <div>🎯 <b>${combatStats.totalAccuracy}% / ${combatStats.totalCritChance}%</b></div>
-    <div>👁️ <b>${brainStatusHtml}</b></div>
     <div>🎒 <b>${combatStats.lootCapacity} т</b></div>
   `;
+  // statsBox.innerHTML = `
+  //   <div>❤️ <b>${combatStats.maxHp} ОЗ</b>${hpBonusNote}</div>
+  //   <div>⚖️ <b>${combatStats.totalMass} т</b></div>
+  //   <div>🏋️ <b>${combatStats.loadCapacity} т</b></div>
+  //   <div>🛡️ <b>${combatStats.finalArmor} мм</b>${armorBonusNote}</div>
+  //   <div>⚡ <b>${speedText}</b></div>
+  //   <div>💥 <b>${combatStats.damageLabel} / ${combatStats.penetration} мм</b></div>
+  //   <div>⏱ <b>${finalReload}</b></div>
+  //   <div>🎯 <b>${combatStats.totalAccuracy}% / ${combatStats.totalCritChance}%</b></div>
+  //   <div>👁️ <b>${brainStatusHtml}</b></div>
+  //   <div>🎒 <b>${combatStats.lootCapacity} т</b></div>
+  // `;
 
   const prevViewport = slotsGrid.querySelector('.hangar-tree-viewport');
   const savedScrollLeft = prevViewport ? prevViewport.scrollLeft : 0;
@@ -365,12 +377,13 @@ function renderHangar() {
             turretChildren.push(wrapTreeBranch(buildHierarchyNodeEl({
               mod: equipped.brainCase,
               title: 'Мозг',
-              tempIdx: SH_TEMP_INDICES.artifact,
+              tempIdx: SH_TEMP_INDICES.brainCase,
               onClick: () => openEquipModuleModal('brainCase', 'Ёмкость для мозга'),
               onUnequip: () => unequipTankModule('brainCase'),
               disabled: onExpedition
             })));
           }
+
 
           const tExtSlots = tMod.art?.externalSlots || [];
           tExtSlots.forEach((slotCfg, idx) => {
@@ -583,15 +596,17 @@ function renderPickOptionCard({ mod, blockedReason, onSelect }) {
     : `Ресурс: <b>${mod.raids}/${mod.stats?.maxRaids || 10}</b>`;
 
   itemEl.innerHTML = `
-    <div class="shop-item-art rarity-${rInfo.id} equip-pick-art-btn" title="${blockedReason ? blockedReason : 'Нажмите на картинку, чтобы установить'}">
-      ${artInner}
+    <div class="equip-pick-head">
+      <div class="shop-item-art rarity-${rInfo.id} equip-pick-art-btn" style="margin:0;" title="${blockedReason ? blockedReason : 'Нажмите на картинку, чтобы установить'}">
+        ${artInner}
+      </div>
+      <div style="flex:1; min-width:0; text-align:left;">
+        <div style="font-size:13px; font-weight:800; color:${rInfo.color}; line-height:1.25; word-wrap:break-word;">${mod.title}</div>
+        <div style="font-size:11px; color:#bbb; margin-top:2px;">${rInfo.title} • ${raidsLine}</div>
+        ${blockedReason ? `<div style="color:#ff595e; font-size:11px; margin-top:3px; font-weight:700;">${blockedReason}</div>` : ''}
+      </div>
     </div>
-    <div style="flex:1; min-width:0; text-align:left;">
-      <div style="font-size:13px; font-weight:800; color:${rInfo.color}; line-height:1.2;">${mod.title}</div>
-      <div style="font-size:11px; color:#bbb; margin-top:2px;">${rInfo.title} • ${raidsLine}</div>
-      ${blockedReason ? `<div style="color:#ff595e; font-size:11px; margin-top:3px; font-weight:700;">${blockedReason}</div>` : ''}
-      <div class="equip-pick-stats">${buildModuleStatsRowsHtml(mod)}</div>
-    </div>
+    <div class="equip-pick-stats">${buildModuleStatsRowsHtml(mod)}</div>
   `;
 
   if (!blockedReason) {
@@ -601,6 +616,7 @@ function renderPickOptionCard({ mod, blockedReason, onSelect }) {
 
   return itemEl;
 }
+
 
 function openEquipModuleModal(categoryKey, categoryTitle) {
   const modal = document.getElementById('buildModal');
