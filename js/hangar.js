@@ -302,8 +302,12 @@ function renderHangar() {
     <div>🎒 <b>${combatStats.lootCapacity} т</b></div>
   `;
 
-  slotsGrid.style.display = 'block';
+  const prevViewport = slotsGrid.querySelector('.hangar-tree-viewport');
+  const savedScrollLeft = prevViewport ? prevViewport.scrollLeft : 0;
+  const savedScrollTop = prevViewport ? prevViewport.scrollTop : 0;
+
   slotsGrid.innerHTML = '';
+
 
   const viewport = document.createElement('div');
   viewport.className = 'hangar-tree-viewport';
@@ -502,6 +506,16 @@ function renderHangar() {
 
   viewport.appendChild(canvasTree);
   slotsGrid.appendChild(viewport);
+  applyHangarTreeZoom(viewport, canvasTree, hangarTreeZoom);
+  viewport.scrollLeft = savedScrollLeft;
+  viewport.scrollTop = savedScrollTop;
+
+  requestAnimationFrame(() => {
+    applyHangarTreeZoom(viewport, canvasTree, hangarTreeZoom);
+    viewport.scrollLeft = savedScrollLeft;
+    viewport.scrollTop = savedScrollTop;
+  });
+
 
   const canvas = document.getElementById('tankPreviewCanvas');
   if (onExpedition) {

@@ -1448,7 +1448,8 @@ html, body {
 #tabHangar.active {
   display: flex !important;
   flex-direction: column;
-  height: calc(100vh - 135px); /* Высота экрана минус верхняя шапка и нижнее меню */
+  height: 100% !important;
+  min-height: 0;
   overflow: hidden !important;
 }
 
@@ -1472,10 +1473,13 @@ html, body {
 
 /* Прокручиваются только слоты модулей */
 #hangarSlotsGrid {
-  flex: 1;
-  overflow-y: auto;
-  padding-bottom: 16px;
-  align-content: start;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
 }
 .raid-overlay {
   position: fixed;
@@ -1872,8 +1876,10 @@ html, body {
 }
 /* ===== ИЕРАРХИЯ МОДУЛЕЙ В АНГАРЕ ===== */
 .hangar-tree-viewport {
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 auto !important;
+  width: 100%;
+  height: 100% !important;
+  min-height: 0 !important;
   overflow: auto;
   cursor: grab;
   user-select: none;
