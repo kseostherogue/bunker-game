@@ -752,30 +752,49 @@ function renderBattleUI() {
   renderBattleCanvases();
 }
 
-// Отрисовка танка (игрока или врага) на боевом холсте
-function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedTarget) {
-  if (!eq || !eq.chassis) return;
+const BATTLE_EYE_SPRITES = {
+  player: { url: 'img/tank_parts/brain_eye.png', frameCount: 5, pivot: { x: 16, y: 31 } },
+  enemy:  { url: 'img/tank_parts/enemy_eye.png', frameCount: 5, pivot: { x: 16, y: 31 } }
+};
 
-  const getImg = (m) => {
-    if (!m) return null;
-    const url = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(m, m.rarity) : (m.art?.base || '');
-    const cached = typeof tankPartImgCache !== 'undefined' ? tankPartImgCache[url] : null;
-    if (cached && cached.complete && cached.naturalWidth > 0) return cached;
-    if (url && typeof tankPartImgCache !== 'undefined' && !tankPartImgCache[url]) {
-      const img = new Image();
-      img.onload = () => {
-        tankPartImgCache[url] = img;
-        renderBattleCanvases();
-      };
-      img.src = url;
-    }
-    return null;
-  };
-  const chImg = getImg(eq.chassis);
-  const hImg = getImg(eq.hull);
-  const tImg = getImg(eq.turret);
-  const gImg = getImg(eq.gun);
-  const hgImg = getImg(eq.hullGun);
+function getBattleSpriteImg(url) {
+  if (!url) return null;
+  const cache = typeof tankPartImgCache !== 'undefined' ? tankPartImgCache : (window._btlImgCache = window._btlImgCache || {});
+  const cached = cache[url];
+  if (cached && cached.complete && cached.naturalWidth > 0) return cached;
+  if (!cache[url]) {
+    const img = new Image();
+    img.onload = () => {
+      cache[url] = img;
+      if (typeof renderBattleCanvases === 'function') renderBattleCanvases();
+    };
+    img.onerror = () => { cache[url] = { broken: true }; };
+    img.src = url;
+  }
+  return null;
+}
+
+function getBattleModImg(m) {
+  if (!m) return null;
+  const primaryUrl = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(m, m.rarity) : (m.art?.base || '');
+  const img = getBattleSpriteImg(primaryUrl);
+  if (img) return img;
+  const fallbackUrl = m.art?.base || '';
+  if (fallbackUrl && fallbackUrl !== primaryUrl) return getBattleSpriteImg(fallbackUrl);
+  return null;
+}
+
+function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedTarget, eyeType = null) {
+  if (!eq || !eq.chassis) return null;
+
+  const chImg = getBattleModImg(eq.chassis);
+  const hImg = getBattleModImg(eq.hull);
+  const tImg = getBattleModImg(eq.turret);
+  const gImg = getBattleModImg(eq.gun);
+  const hgImg = getBattleModImg(eq.hullGun);
+
+  const eyeCfg = eyeType ? BATTLE_EYE_SPRITES[eyeType] : null;
+  const eyeImg = eyeCfg ? getBattleSpriteImg(eyeCfg.url) : null;
 
   const chW = chImg ? chImg.width : 120;
   const chH = chImg ? chImg.height : 36;
@@ -805,26 +824,126 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
     tTop = hTop + (tAnchor.y - tPivot.y) * scale;
   }
 
+  // 1. Курсовое орудие корпуса
   if (hgImg && hImg && eq.hullGun) {
     const hgAnchor = eq.hull.art?.hullGunAnchor || { x: hImg.width - 4, y: Math.floor(hImg.height / 2) };
     const hgPivot = eq.hullGun.art?.mountPivot || { x: 6, y: Math.floor(hgImg.height / 2) };
     ctx.drawImage(hgImg, hLeft + (hgAnchor.x - hgPivot.x) * scale, hTop + (hgAnchor.y - hgPivot.y) * scale, hgImg.width * scale, hgImg.height * scale);
   }
 
+  // 2. Основное орудие башни (строго под башней)
   if (gImg && tImg && eq.gun) {
     const gAnchor = eq.turret.art?.gunAnchor || { x: tImg.width - 4, y: Math.floor(tImg.height / 2) };
     const gPivot = eq.gun.art?.mountPivot || { x: 6, y: Math.floor(gImg.height / 2) };
     ctx.drawImage(gImg, tLeft + (gAnchor.x - gPivot.x) * scale, tTop + (gAnchor.y - gPivot.y) * scale, gImg.width * scale, gImg.height * scale);
   }
 
+  // 3. Корпус (за гусеницами)
   if (hImg) ctx.drawImage(hImg, hLeft, hTop, hImg.width * scale, hImg.height * scale);
+
+  // 4. Ходовая (поверх нижней части корпуса)
   if (chImg) ctx.drawImage(chImg, chLeft, chTop, chImg.width * scale, chImg.height * scale);
-  if (tImg) ctx.drawImage(tImg, tLeft, tTop, tImg.width * scale, tImg.height * scale);
+
+  // 5. Внешний обвес и малые башни на корпусе
+  if (hImg && Array.isArray(eq.hullExternal)) {
+    const hSlots = eq.hull.art?.externalSlots || [];
+    eq.hullExternal.forEach((extMod, idx) => {
+      const resolvedMod = typeof extMod === 'string' && typeof getCraftedModuleByUid === 'function'
+        ? getCraftedModuleByUid(extMod)
+        : extMod;
+      const extImg = getBattleModImg(resolvedMod);
+      if (!extImg || !resolvedMod) return;
+      const slotPos = hSlots[idx] || { x: Math.floor(hImg.width / 2), y: Math.floor(hImg.height / 2) };
+
+      if (resolvedMod.category === 'turret') {
+        const subPivot = resolvedMod.art?.bottomPivot || { x: Math.floor(extImg.width / 2), y: extImg.height };
+        const subLeft = hLeft + (slotPos.x - subPivot.x) * scale;
+        const subTop = hTop + (slotPos.y - subPivot.y) * scale;
+
+        const subKey = resolvedMod._tempUid || resolvedMod.uid;
+        const rawSubGun = eq.subTurretGuns?.[subKey];
+        const subGunMod = typeof rawSubGun === 'string' && typeof getCraftedModuleByUid === 'function'
+          ? getCraftedModuleByUid(rawSubGun)
+          : rawSubGun;
+        const subGunImg = getBattleModImg(subGunMod);
+        if (subGunImg && subGunMod) {
+          const sgAnchor = resolvedMod.art?.gunAnchor || { x: extImg.width - 2, y: Math.floor(extImg.height / 2) };
+          const sgPivot = subGunMod.art?.mountPivot || { x: 4, y: Math.floor(subGunImg.height / 2) };
+          ctx.drawImage(subGunImg, subLeft + (sgAnchor.x - sgPivot.x) * scale, subTop + (sgAnchor.y - sgPivot.y) * scale, subGunImg.width * scale, subGunImg.height * scale);
+        }
+        ctx.drawImage(extImg, subLeft, subTop, extImg.width * scale, extImg.height * scale);
+      } else {
+        const extPivot = resolvedMod.art?.mountPivot || { x: Math.floor(extImg.width / 2), y: Math.floor(extImg.height / 2) };
+        ctx.drawImage(extImg, hLeft + (slotPos.x - extPivot.x) * scale, hTop + (slotPos.y - extPivot.y) * scale, extImg.width * scale, extImg.height * scale);
+      }
+    });
+  }
+
+  // 6. Основная башня
+  if (tImg) {
+    ctx.drawImage(tImg, tLeft, tTop, tImg.width * scale, tImg.height * scale);
+
+    // 7. Внешний обвес и малые башни на основной башне
+    if (Array.isArray(eq.turretExternal)) {
+      const tSlots = eq.turret.art?.externalSlots || [];
+      eq.turretExternal.forEach((extMod, idx) => {
+        const resolvedMod = typeof extMod === 'string' && typeof getCraftedModuleByUid === 'function'
+          ? getCraftedModuleByUid(extMod)
+          : extMod;
+        const extImg = getBattleModImg(resolvedMod);
+        if (!extImg || !resolvedMod) return;
+        const slotPos = tSlots[idx] || { x: Math.floor(tImg.width / 2), y: 2 };
+
+        if (resolvedMod.category === 'turret') {
+          const subPivot = resolvedMod.art?.bottomPivot || { x: Math.floor(extImg.width / 2), y: extImg.height };
+          const subLeft = tLeft + (slotPos.x - subPivot.x) * scale;
+          const subTop = tTop + (slotPos.y - subPivot.y) * scale;
+
+          const subKey = resolvedMod._tempUid || resolvedMod.uid;
+          const rawSubGun = eq.subTurretGuns?.[subKey];
+          const subGunMod = typeof rawSubGun === 'string' && typeof getCraftedModuleByUid === 'function'
+            ? getCraftedModuleByUid(rawSubGun)
+            : rawSubGun;
+          const subGunImg = getBattleModImg(subGunMod);
+          if (subGunImg && subGunMod) {
+            const sgAnchor = resolvedMod.art?.gunAnchor || { x: extImg.width - 2, y: Math.floor(extImg.height / 2) };
+            const sgPivot = subGunMod.art?.mountPivot || { x: 4, y: Math.floor(subGunImg.height / 2) };
+            ctx.drawImage(subGunImg, subLeft + (sgAnchor.x - sgPivot.x) * scale, subTop + (sgAnchor.y - sgPivot.y) * scale, subGunImg.width * scale, subGunImg.height * scale);
+          }
+          ctx.drawImage(extImg, subLeft, subTop, extImg.width * scale, extImg.height * scale);
+        } else {
+          const extPivot = resolvedMod.art?.mountPivot || { x: Math.floor(extImg.width / 2), y: Math.floor(extImg.height / 2) };
+          ctx.drawImage(extImg, tLeft + (slotPos.x - extPivot.x) * scale, tTop + (slotPos.y - extPivot.y) * scale, extImg.width * scale, extImg.height * scale);
+        }
+      });
+    }
+
+    // 8. Глаз на крыше башни (игрока или врага)
+    if (eyeImg && eq.turret.art?.brainAnchor) {
+      const frameW = Math.floor(eyeImg.width / eyeCfg.frameCount);
+      const frameH = eyeImg.height;
+      const bAnchor = eq.turret.art.brainAnchor;
+      const bPivot = eyeCfg.pivot;
+      const eyeScale = scale * 1.1;
+
+      const eLeft = tLeft + bAnchor.x * scale - bPivot.x * eyeScale;
+      const eTop = tTop + bAnchor.y * scale - bPivot.y * eyeScale;
+      const frameIdx = typeof eyeFrameIndex === 'number' ? eyeFrameIndex : 0;
+
+      ctx.drawImage(
+        eyeImg,
+        frameIdx * frameW, 0, frameW, frameH,
+        eLeft, eTop, frameW * eyeScale, frameH * eyeScale
+      );
+    }
+  }
 
   ctx.restore();
 
+  const hullH = hImg ? hImg.height : 45;
+  const aimY = groundY - (chH * 0.5 + hullH * 0.5) * scale;
+
   if (isSelectedTarget) {
-    const aimY = groundY - 48 * scale;
     ctx.save();
     ctx.strokeStyle = '#e63946';
     ctx.lineWidth = 3;
@@ -842,7 +961,11 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
     ctx.stroke();
     ctx.restore();
   }
+
+  return { centerX, aimY, radius: Math.max(42, (chW * scale) * 0.5) };
 }
+
+let lastEnemyHitboxes = [];
 
 function renderBattleCanvases() {
   if (!battleState) return;
@@ -857,8 +980,10 @@ function renderBattleCanvases() {
 
     const ctx = pCanvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
-    const scale = 0.62 * dpr;
-    drawBattleTankUnit(ctx, battleState.player.stats?.equipped, Math.round(w * 0.34), Math.round(h * 0.80), scale, false, false);
+    const scale = 0.58 * dpr;
+    const pEq = battleState.player.stats?.equipped || {};
+    const hasBrain = Boolean(pEq.brainCase);
+    drawBattleTankUnit(ctx, pEq, Math.round(w * 0.34), Math.round(h * 0.80), scale, false, false, hasBrain ? 'player' : null);
 
     if (battleFxFlash.player > 0) {
       ctx.fillStyle = 'rgba(255, 220, 80, 0.35)';
@@ -875,21 +1000,40 @@ function renderBattleCanvases() {
 
     const ctx = eCanvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
-    const scale = 0.60 * dpr;
+    lastEnemyHitboxes = Array.of();
+
+    const formations = {
+      1: [{ x: 0.62, y: 0.82, s: 0.58 }],
+      2: [
+        { x: 0.32, y: 0.72, s: 0.48 },
+        { x: 0.74, y: 0.86, s: 0.58 }
+      ],
+      3: [
+        { x: 0.24, y: 0.68, s: 0.44 },
+        { x: 0.54, y: 0.77, s: 0.51 },
+        { x: 0.80, y: 0.88, s: 0.58 }
+      ]
+    };
+
+    const totalCount = battleState.enemies.length;
+    const slots = formations[totalCount] || formations[1];
 
     battleState.enemies.forEach((en, idx) => {
       if (!en.alive) return;
-      const offsetX = idx === 0 ? 0.68 : 0.54;
-      const offsetY = idx === 0 ? 0.82 : 0.75;
-      drawBattleTankUnit(
+      const pos = slots[idx] || slots[slots.length - 1];
+      const hit = drawBattleTankUnit(
         ctx,
         en.equipped,
-        Math.round(w * offsetX),
-        Math.round(h * offsetY),
-        scale,
+        Math.round(w * pos.x),
+        Math.round(h * pos.y),
+        pos.s * dpr,
         true,
-        idx === battleState.selectedEnemyIdx
+        idx === battleState.selectedEnemyIdx,
+        'enemy'
       );
+      if (hit) {
+        lastEnemyHitboxes.push({ idx, cx: hit.centerX / dpr, cy: hit.aimY / dpr, r: hit.radius / dpr });
+      }
     });
 
     if (battleFxFlash.enemy > 0) {
@@ -927,15 +1071,30 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.textContent = drawer.classList.contains('collapsed') ? '▶' : '◀';
   });
 
-  bind('btlEnemyCanvas', () => {
-    if (!battleState || !battleState.active) return;
-    const aliveIndices = battleState.enemies
-      .map((e, i) => (e.alive ? i : -1))
-      .filter(i => i !== -1);
-    if (aliveIndices.length <= 1) return;
-    const curPos = aliveIndices.indexOf(battleState.selectedEnemyIdx);
-    battleState.selectedEnemyIdx = aliveIndices[(curPos + 1) % aliveIndices.length];
-    renderBattleUI();
-  });
-});
+  const enemyCanvasEl = document.getElementById('btlEnemyCanvas');
+  if (enemyCanvasEl) {
+    enemyCanvasEl.addEventListener('click', (e) => {
+      if (!battleState || !battleState.active) return;
+      const rect = enemyCanvasEl.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
 
+      for (let i = lastEnemyHitboxes.length - 1; i >= 0; i--) {
+        const hb = lastEnemyHitboxes[i];
+        if (Math.hypot(clickX - hb.cx, clickY - hb.cy) <= hb.r) {
+          battleState.selectedEnemyIdx = hb.idx;
+          renderBattleUI();
+          return;
+        }
+      }
+
+      const aliveIndices = battleState.enemies
+        .map((en, i) => (en.alive ? i : -1))
+        .filter(i => i !== -1);
+      if (aliveIndices.length <= 1) return;
+      const curPos = aliveIndices.indexOf(battleState.selectedEnemyIdx);
+      battleState.selectedEnemyIdx = aliveIndices[(curPos + 1) % aliveIndices.length];
+      renderBattleUI();
+    });
+  }
+});
