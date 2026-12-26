@@ -2505,3 +2505,29 @@ html, body {
   color: #888;
   cursor: default;
 }
+.battle-act-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.battle-act-btn .act-fill-bg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  background: rgba(46, 196, 182, 0.45);
+  transition: height 0.2s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.battle-act-btn > *:not(.act-fill-bg) {
+  position: relative;
+  z-index: 2;
+}
+
+.battle-act-btn.is-reloading {
+  background: linear-gradient(180deg, #2b2e3b 0%, #1e2029 100%);
+  color: #f1f3f5;
+  border-color: #2ec4b6;
+}

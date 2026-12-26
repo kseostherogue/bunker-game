@@ -274,12 +274,16 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
 
   const startDist = 500 + Math.floor(Math.random() * 6) * 50;
 
-  const playerWeapons = (st.weapons || []).map((w, idx) => ({
-    ...w,
-    slotIndex: idx,
-    reloadTurns: Math.max(1, Math.ceil((Number(w.reloadTime) || 3) / 4)),
-    cooldown: 0
-  }));
+  // Орудия игрока: на старте боя полностью заряжены (reloadProgress === reloadTime)
+  const playerWeapons = (st.weapons || []).map((w, idx) => {
+    const rTime = Math.max(0.5, Number(w.reloadTime) || 2.5);
+    return {
+      ...w,
+      slotIndex: idx,
+      reloadTime: rTime,
+      reloadProgress: rTime
+    };
+  });
 
   battleState = {
     active: true,
@@ -288,10 +292,9 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
     turn: 1,
     isEnemyTurn: false,
     distance: startDist,
-    baseTurnSeconds: 5,
-    bonusTurnSeconds: 0,
+    maxTurnAp: 5.0,
+    remainingAp: 5.0,
     hasMovedThisTurn: false,
-    hasFiredThisTurn: false,
     selectedEnemyIdx: 0,
     player: {
       hp: Math.max(1, st.maxHp),
@@ -322,6 +325,7 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
 
   renderBattleUI();
 }
+
 
 function addBattleLog(htmlText) {
   if (!battleState) return;
@@ -392,25 +396,33 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
   };
 }
 
-function playerFireAllWeapons() {
-  if (!battleState || !battleState.active || battleState.isEnemyTurn || battleState.hasFiredThisTurn) return;
+// Нажатие на первую кнопку: либо Огонь (если есть заряженное орудие, стоит 0 ОД), либо Перезарядка (+1с за клик)
+function handlePrimaryFireOrReloadClick() {
+  if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
+  const weapons = battleState.player.weapons;
+  if (weapons.length === 0) return;
+
+  const readyGuns = weapons.filter(w => w.reloadProgress >= w.reloadTime - 0.001);
+  if (readyGuns.length > 0) {
+    playerFireAllWeapons(readyGuns);
+  } else {
+    playerReloadStep();
+  }
+}
+
+function playerFireAllWeapons(readyGuns) {
   const target = getSelectedEnemy();
   if (!target) return;
 
-  const readyGuns = battleState.player.weapons.filter(w => w.cooldown <= 0);
-  if (readyGuns.length === 0) {
-    addBattleLog('⏳ Орудия ещё на перезарядке!');
-    return;
-  }
-
-  battleState.hasFiredThisTurn = true;
   let totalDealt = 0;
 
   readyGuns.forEach(w => {
     const curTarget = getSelectedEnemy();
     if (!curTarget) return;
 
-    w.cooldown = w.reloadTurns;
+    // Разряжаем орудие
+    w.reloadProgress = 0;
+
     const res = resolveShotBallistics({
       attackerName: 'Ваш танк',
       targetName: curTarget.title,
@@ -439,16 +451,59 @@ function playerFireAllWeapons() {
   checkBattleEndConditions();
 }
 
-function playerMoveCloser() {
-  if (!battleState || !battleState.active || battleState.isEnemyTurn || battleState.hasMovedThisTurn) return;
+function playerReloadStep() {
+  if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
+  if (battleState.remainingAp <= 0.001) {
+    addBattleLog('⏳ Закончились ОД на этот ход! Завершите ход.');
+    return;
+  }
 
-  const turnSec = battleState.baseTurnSeconds + battleState.bonusTurnSeconds;
-  const stepMeters = Math.max(20, Math.round(battleState.player.speedMs * turnSec));
+  const unready = battleState.player.weapons.filter(w => w.reloadProgress < w.reloadTime - 0.001);
+  if (unready.length === 0) return;
+
+  // Сколько секунд нужно до полной зарядки самого быстрого разряженного орудия
+  const minNeeded = Math.min(...unready.map(w => w.reloadTime - w.reloadProgress));
+  const stepSec = Number(Math.min(1.0, minNeeded, battleState.remainingAp).toFixed(2));
+  if (stepSec <= 0) return;
+
+  battleState.remainingAp = Math.max(0, Number((battleState.remainingAp - stepSec).toFixed(2)));
+
+  let newlyLoadedCount = 0;
+  unready.forEach(w => {
+    w.reloadProgress = Math.min(w.reloadTime, Number((w.reloadProgress + stepSec).toFixed(2)));
+    if (w.reloadProgress >= w.reloadTime - 0.001) {
+      newlyLoadedCount += 1;
+    }
+  });
+
+  const apPctSpent = Math.round((stepSec / 5.0) * 100);
+  if (newlyLoadedCount > 0) {
+    addBattleLog(`🔄 Дозарядка (+${stepSec}с, -${apPctSpent}% ОД): <b>орудие заряжено на 100%!</b>`);
+  } else {
+    const primary = unready[0];
+    const pct = Math.min(100, Math.round((primary.reloadProgress / primary.reloadTime) * 100));
+    addBattleLog(`🔄 Перезарядка +${stepSec}с (-${apPctSpent}% ОД): прогресс <b>${pct}%</b>.`);
+  }
+
+  renderBattleUI();
+}
+
+function playerMoveCloser() {
+  if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
+  if (battleState.remainingAp <= 0.001) {
+    addBattleLog('⏳ Недостаточно ОД для движения!');
+    return;
+  }
+
+  // Движение использует весь остаток ОД за ход (или до 5с)
+  const moveSec = battleState.remainingAp;
+  const stepMeters = Math.max(15, Math.round(battleState.player.speedMs * moveSec));
   const oldDist = battleState.distance;
   battleState.distance = Math.max(50, oldDist - stepMeters);
+  battleState.remainingAp = 0;
   battleState.hasMovedThisTurn = true;
 
-  addBattleLog(`🚜 Сближение на <b>${oldDist - battleState.distance} м</b> (${turnSec}с). Дистанция: <b>${battleState.distance} м</b>.`);
+  addBattleLog(`🚜 Сближение на <b>${oldDist - battleState.distance} м</b> (${moveSec}с). Дистанция: <b>${battleState.distance} м</b>.`);
   renderBattleUI();
 }
 
@@ -500,16 +555,14 @@ function endPlayerBattleTurn() {
     battleState.turn += 1;
     battleState.isEnemyTurn = false;
     battleState.hasMovedThisTurn = false;
-    battleState.hasFiredThisTurn = false;
-    battleState.bonusTurnSeconds = 0;
-    battleState.player.weapons.forEach(w => {
-      if (w.cooldown > 0) w.cooldown -= 1;
-    });
+    battleState.maxTurnAp = 5.0;
+    battleState.remainingAp = 5.0;
 
     renderBattleUI();
     checkBattleEndConditions();
   }, 550);
 }
+
 let battleFxFlash = { player: 0, enemy: 0 };
 
 function triggerBattleMuzzleFlash(side, isHit) {
@@ -571,12 +624,15 @@ function useBattleRation(key) {
     battleState.player.hp = Math.min(battleState.player.maxHp, battleState.player.hp + heal);
     addBattleLog(`🥫 Использован Сухпай: восстановлено <b>+${heal} ОЗ</b>.`);
   } else if (key === 'potato') {
-    battleState.bonusTurnSeconds += 1;
-    addBattleLog(`🥔 Съедена картошка: длительность хода увеличена до <b>${battleState.baseTurnSeconds + battleState.bonusTurnSeconds}с</b>!`);
+    battleState.maxTurnAp += 1.0;
+    battleState.remainingAp = Number((battleState.remainingAp + 1.0).toFixed(2));
+    addBattleLog(`🥔 Съедена картошка: добавлено <b>+1с (+20% ОД)</b>!`);
   } else if (key === 'choco') {
-    battleState.bonusTurnSeconds += 2;
-    addBattleLog(`🍫 Шоколадка «Феликсовна»: длительность хода увеличена до <b>${battleState.baseTurnSeconds + battleState.bonusTurnSeconds}с</b>!`);
+    battleState.maxTurnAp += 2.0;
+    battleState.remainingAp = Number((battleState.remainingAp + 2.0).toFixed(2));
+    addBattleLog(`🍫 Шоколадка «Феликсовна»: добавлено <b>+2с (+40% ОД)</b>!`);
   }
+
 
   renderBattleUI();
 }
@@ -673,18 +729,19 @@ function renderBattleUI() {
   const p = battleState.player;
   const target = getSelectedEnemy();
 
-  // Полоса ОЗ и ОД игрока
+  // Полоса ОЗ игрока
   const pHpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
   const pHpFill = document.getElementById('btlPlayerHpFill');
   const pHpText = document.getElementById('btlPlayerHpText');
   if (pHpFill) pHpFill.style.width = `${pHpPct}%`;
   if (pHpText) pHpText.textContent = `${p.hp}/${p.maxHp}`;
 
-  const turnSec = battleState.baseTurnSeconds + battleState.bonusTurnSeconds;
+  // Полоса Очков Действия (ОД) в процентах и секундах
+  const apPct = Math.max(0, Math.round((battleState.remainingAp / 5.0) * 100));
   const apFill = document.getElementById('btlPlayerApFill');
   const apText = document.getElementById('btlPlayerApText');
-  if (apFill) apFill.style.width = battleState.hasMovedThisTurn && battleState.hasFiredThisTurn ? '0%' : '100%';
-  if (apText) apText.textContent = `Ход: ${turnSec}с`;
+  if (apFill) apFill.style.width = `${Math.min(100, apPct)}%`;
+  if (apText) apText.textContent = `ОД: ${apPct}% (${battleState.remainingAp}с)`;
 
   // Центральная полоса дистанции и радара
   const distEl = document.getElementById('btlDistanceText');
@@ -719,29 +776,53 @@ function renderBattleUI() {
     if (enHpText) enHpText.textContent = `${target.hp}/${target.maxHp}`;
   }
 
-  // Состояние кнопок управления
-  const readyGuns = p.weapons.filter(w => w.cooldown <= 0);
-  const minCd = p.weapons.length > 0 ? Math.min(...p.weapons.map(w => w.cooldown)) : 0;
-
+  // Первая кнопка: Огонь (если заряжено) или Перезарядка с индикатором заполнения
   const btnFire = document.getElementById('btlBtnFire');
   const fireSub = document.getElementById('btlFireSub');
-  if (btnFire) {
-    btnFire.disabled = battleState.isEnemyTurn || battleState.hasFiredThisTurn || readyGuns.length === 0;
-  }
-  if (fireSub) {
-    if (p.weapons.length === 0) fireSub.textContent = 'Нет пушек';
-    else if (readyGuns.length > 0) fireSub.textContent = `Огонь (${readyGuns.length})`;
-    else fireSub.textContent = `Заряд (${minCd}х)`;
+  const readyGuns = p.weapons.filter(w => w.reloadProgress >= w.reloadTime - 0.001);
+
+  if (btnFire && fireSub) {
+    let fillBg = btnFire.querySelector('.act-fill-bg');
+    if (!fillBg) {
+      fillBg = document.createElement('div');
+      fillBg.className = 'act-fill-bg';
+      btnFire.prepend(fillBg);
+    }
+    const iconEl = btnFire.querySelector('.act-icon');
+
+    if (p.weapons.length === 0) {
+      btnFire.disabled = true;
+      btnFire.classList.remove('is-reloading');
+      fillBg.style.height = '0%';
+      if (iconEl) iconEl.textContent = '🚫';
+      fireSub.textContent = 'Нет пушек';
+    } else if (readyGuns.length > 0) {
+      btnFire.disabled = battleState.isEnemyTurn;
+      btnFire.classList.remove('is-reloading');
+      fillBg.style.height = '0%';
+      if (iconEl) iconEl.textContent = '🎯';
+      fireSub.textContent = `Огонь (${readyGuns.length})`;
+    } else {
+      const primary = p.weapons[0];
+      const chargePct = Math.min(100, Math.round((primary.reloadProgress / primary.reloadTime) * 100));
+      const remSec = Math.max(0, Number((primary.reloadTime - primary.reloadProgress).toFixed(1)));
+      btnFire.disabled = battleState.isEnemyTurn || battleState.remainingAp <= 0.001;
+      btnFire.classList.add('is-reloading');
+      fillBg.style.height = `${chargePct}%`;
+      if (iconEl) iconEl.textContent = '🔄';
+      fireSub.textContent = `Заряд ${chargePct}% (${remSec}с)`;
+    }
   }
 
+  // Кнопка движения (тратит остаток ОД)
   const btnMove = document.getElementById('btlBtnMove');
   const moveSub = document.getElementById('btlMoveSub');
   if (btnMove) {
-    btnMove.disabled = battleState.isEnemyTurn || battleState.hasMovedThisTurn || battleState.distance <= 50;
+    btnMove.disabled = battleState.isEnemyTurn || battleState.remainingAp <= 0.001 || battleState.distance <= 50;
   }
   if (moveSub) {
-    const stepM = Math.max(20, Math.round(p.speedMs * turnSec));
-    moveSub.textContent = battleState.hasMovedThisTurn ? 'Выполнено' : `-${stepM}м`;
+    const stepM = Math.max(15, Math.round(p.speedMs * battleState.remainingAp));
+    moveSub.textContent = battleState.remainingAp <= 0.001 ? 'Нет ОД' : `-${stepM}м (${battleState.remainingAp}с)`;
   }
 
   const btnEndTurn = document.getElementById('btlBtnEndTurn');
@@ -751,6 +832,7 @@ function renderBattleUI() {
 
   renderBattleCanvases();
 }
+
 
 const BATTLE_EYE_SPRITES = {
   player: { url: 'img/tank_parts/brain_eye.png', frameCount: 5, pivot: { x: 16, y: 31 } },
@@ -1049,7 +1131,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (el) el.addEventListener('click', fn);
   };
 
-  bind('btlBtnFire', playerFireAllWeapons);
+  bind('btlBtnFire', handlePrimaryFireOrReloadClick);
+
   bind('btlBtnMove', playerMoveCloser);
   bind('btlBtnSkills', toggleBattleRationsPopup);
   bind('btlBtnEndTurn', endPlayerBattleTurn);
