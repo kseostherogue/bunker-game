@@ -936,7 +936,7 @@ const TANK_MODULES_DB = {
     price: 10,
     craftCost: { pol: 1 },
     art: {
-      base: 'img/tank_parts/ext_wood_box_base.png',
+      base: 'img/tank_parts/ext_sidor_base.png',
       mountPivot: { x: 18, y: 24 }
     },
     stats: {
