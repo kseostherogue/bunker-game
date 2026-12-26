@@ -246,7 +246,7 @@ const TANK_MODULES_DB = {
       hullGunAnchor: { x: 179, y: 18 }, // Точка выхода курсового орудия из корпуса
             externalSlots: [
         { x: 172, y: 28 }, 
-        { x: 235, y: 26, maxTurretMass: 0.7, turretOnly: true}
+        { x: 242, y: 26, maxTurretMass: 0.5, turretOnly: true}
             ]
     },
     stats: {
@@ -371,7 +371,7 @@ const TANK_MODULES_DB = {
       ]
     },
     stats: {
-      mass: 0.2,
+      mass: 0.6,
       armor: 2,
       ricochet: 10,
       maxCaliber: 37,
@@ -386,7 +386,7 @@ const TANK_MODULES_DB = {
     price: 90,
     craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
     art: {
-      base: 'img/tank_parts/mod_turret_t1e1.png',
+      base: 'img/tank_parts/mod_turret_t1e1_base.png',
       bottomPivot: { x: 30, y: 30 }, // Нижний погон, садится на turretAnchor корпуса
       gunAnchor: { x: 56, y: 18 },    // Маска орудия, откуда выходит ствол
       brainAnchor: { x: 32, y: 15 }   // Крыша башни под танковый мозг
@@ -437,7 +437,7 @@ const TANK_MODULES_DB = {
       brainAnchor: { x: 44, y: 15 }   // Крыша башни под танковый мозг
     },
     stats: {
-      mass: 0.2,
+      mass: 0.55,
       armor: 15,
       ricochet: 5,
       maxCaliber: 45,
@@ -461,7 +461,7 @@ const TANK_MODULES_DB = {
       ]
     },
     stats: {
-      mass: 0.5,
+      mass: 0.45,
       armor: 18,
       ricochet: 8,
       maxCaliber: 45,
@@ -509,7 +509,7 @@ const TANK_MODULES_DB = {
       ]
     },
     stats: {
-      mass: 0.6,
+      mass: 0.5,
       armor: 25,
       ricochet: 8,
       maxCaliber: 45,

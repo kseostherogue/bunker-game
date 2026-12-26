@@ -527,7 +527,6 @@ function renderHangar() {
   }
 
   viewport.appendChild(canvasTree);
-  viewport.appendChild(canvasTree);
   treeBox.appendChild(viewport);
   slotsGrid.appendChild(treeBox);
 
@@ -1660,6 +1659,21 @@ function getPlayerTankCombatStats() {
   const maxHp = Math.round(baseHp + baseHp * (totalHpBonusPct / 100));
 
   const isOverweight = totalMass > loadCapacity && totalMass > 0;
+  // Множитель расхода топлива: растёт от массы, слабого двигателя и перегруза
+  let fuelMultiplier = 1;
+  if (totalMass > 0 && enginePower > 0) {
+    const hpPerTon = enginePower / totalMass;
+    // Тяжёлая машина требует больше топлива (+2% за каждую тонну свыше 5 т)
+    const massFactor = 1 + Math.max(0, totalMass - 5) * 0.02;
+    // Слабый двигатель (< 20 л.с./т) работает на износ и жжёт больше топлива (до +50%)
+    const strainFactor = hpPerTon < 20
+      ? 1 + Math.min(0.5, (20 - hpPerTon) * 0.03)
+      : 1;
+    // Перегруз ходовой добавляет ещё +30% к расходу
+    const weightPenalty = isOverweight ? 1.3 : 1;
+    fuelMultiplier = Number((massFactor * strainFactor * weightPenalty).toFixed(2));
+  }
+
   const pilotSpeedSkill = Math.max(0, Number(gameState?.skills?.charisma) || 0);
   const perksSpeedBonus = typeof getTankPerksSpeedBonus === 'function' ? getTankPerksSpeedBonus() : 0;
   let finalSpeedKmh = 0;
@@ -1698,7 +1712,8 @@ function getPlayerTankCombatStats() {
       reloadTime: finalGunReload,
       totalAccuracy: Math.min(99, baseGunAcc + gunAccBonus + accuracyBonus + perksAccBonus),
       totalCritChance: critChance + perksCritBonus + (Number(g.stats?.critChance) || 0),
-      critDamage: Number(g.stats?.critDamage) || 130
+      critDamage: Number(g.stats?.critDamage) || 130,
+      fuelMultiplier
     };
   });
 
@@ -1750,6 +1765,7 @@ function getPlayerTankCombatStats() {
     accuracyBonus,
     totalCritChance,
     critDamage,
+    fuelMultiplier,
     hasBrokenModule,
     canDeploy
   };
