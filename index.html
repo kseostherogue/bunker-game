@@ -248,7 +248,7 @@
   <script src="js/shop_work.js?v=0.004"></script>
   <script src="js/coloring.js?v=0.061"></script>
   <script src="js/expeditions.js?v=0.03"></script>
-  <script src="js/raid.js?v=0.01"></script>
+  <script src="js/raid.js?v=0.011"></script>
   <script src="js/base.js?v=0.02"></script>
   <script src="js/collection.js?v=0.005"></script>
   <script src="js/storage.js?v=0.089"></script>
@@ -307,7 +307,7 @@
           </div>
         </div>
       </section>
-    <div id="raidScreen" class="raid-overlay hidden">
+<div id="raidScreen" class="raid-overlay hidden">
   <!-- Экран 1: Карта окрестностей бункера -->
   <div id="raidMapView" class="raid-view">
     <div class="raid-top-bar">
@@ -341,6 +341,86 @@
     </div>
   </div>
 </div>
+  <!-- ЭКРАН ПОШАГОВОГО ТАНКОВОГО БОЯ -->
+  <div id="battleScreen" class="battle-overlay hidden">
+    <!-- ВЕРХНЯЯ ПОЛОВИНА: ИГРОК -->
+    <div class="battle-half battle-player-zone">
+      <div class="battle-hud-row">
+        <div class="battle-bar-wrap hp-bar">
+          <div class="battle-bar-fill" id="btlPlayerHpFill" style="width:100%;"></div>
+          <span class="battle-bar-text" id="btlPlayerHpText">0 / 0</span>
+        </div>
+        <div class="battle-bar-wrap ap-bar">
+          <div class="battle-bar-fill" id="btlPlayerApFill" style="width:100%;"></div>
+          <span class="battle-bar-text" id="btlPlayerApText">ОД: 5с</span>
+        </div>
+      </div>
+
+      <canvas id="btlPlayerCanvas" class="battle-canvas"></canvas>
+
+      <!-- Выдвижная правая панель действий игрока -->
+      <div class="battle-drawer right-drawer" id="btlActionsDrawer">
+        <button type="button" class="battle-drawer-toggle" id="btlToggleActionsBtn" title="Свернуть/развернуть действия">▶</button>
+        <div class="battle-drawer-body">
+          <button type="button" class="battle-act-btn" id="btlBtnFire" title="Выстрел из всех заряженных орудий">
+            <span class="act-icon">🎯</span>
+            <span class="act-label" id="btlFireSub">Огонь</span>
+          </button>
+          <button type="button" class="battle-act-btn" id="btlBtnSkills" title="Пайки и способности">
+            <span class="act-icon">🥫</span>
+            <span class="act-label">Пайки / Перки</span>
+          </button>
+          <button type="button" class="battle-act-btn" id="btlBtnMove" title="Сближение с противником">
+            <span class="act-icon">⤵️</span>
+            <span class="act-label" id="btlMoveSub">Сближение</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Всплывающее меню пайков и перков поверх верхней зоны -->
+      <div id="btlRationsPopup" class="battle-rations-popup hidden"></div>
+    </div>
+
+    <!-- ЦЕНТРАЛЬНАЯ ПОЛОСА ДИСТАНЦИИ И РАДАРА -->
+    <div class="battle-mid-bar">
+      <div class="battle-radar-side left" id="btlRadarPlayer">🚜</div>
+      <div class="battle-distance-box">
+        <span id="btlDistanceText">720м</span>
+        <span class="battle-turn-badge" id="btlTurnBadge">Ход 1</span>
+      </div>
+      <div class="battle-radar-side right" id="btlRadarEnemies"></div>
+    </div>
+
+    <!-- НИЖНЯЯ ПОЛОВИНА: ПРОТИВНИКИ -->
+    <div class="battle-half battle-enemy-zone">
+      <div class="battle-hud-row right-align">
+        <div class="battle-enemy-name" id="btlEnemyName">Противник</div>
+        <div class="battle-bar-wrap enemy-hp-bar">
+          <div class="battle-bar-fill" id="btlEnemyHpFill" style="width:100%;"></div>
+          <span class="battle-bar-text" id="btlEnemyHpText">0 / 0</span>
+        </div>
+      </div>
+
+      <canvas id="btlEnemyCanvas" class="battle-canvas"></canvas>
+
+      <!-- Выдвижной левый лог боя -->
+      <div class="battle-drawer left-drawer collapsed" id="btlLogDrawer">
+        <div class="battle-drawer-body log-body">
+          <div class="battle-log-title">ЛОГ БОЯ</div>
+          <div class="battle-log-feed" id="btlLogFeed"></div>
+        </div>
+        <button type="button" class="battle-drawer-toggle" id="btlToggleLogBtn" title="Открыть/скрыть лог боя">▶</button>
+      </div>
+    </div>
+
+    <!-- НИЖНЯЯ ПАНЕЛЬ ЗАВЕРШЕНИЯ ХОДА И ОТСТУПЛЕНИЯ -->
+    <div class="battle-bottom-bar">
+      <button type="button" class="battle-bottom-btn end-turn" id="btlBtnEndTurn">⏭ Завершить ход</button>
+      <button type="button" class="battle-bottom-btn retreat" id="btlBtnRetreat">🏳 Отступление</button>
+    </div>
+  </div>
+  <script src="js/battle.js?v=1"></script>
+
 
 </body>
 </html>

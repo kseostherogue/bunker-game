@@ -339,11 +339,24 @@ function resolveRaidCellOutcome(sec, cell) {
   if (cell.hasEnemy) {
     cell.status = 'enemy';
     cell.label = isMed ? 'Патруль' : 'Дозор';
-    if (typeof showGameAlert === 'function') {
-      showGameAlert('⚔️', 'Контакт с противником!', `В этом квадрате обнаружен вражеский <b>${cell.label}</b>!\nБоевой режим подключаем на следующем этапе.`);
+    if (typeof startTankBattle === 'function') {
+      startTankBattle({
+        difficulty: sec.difficulty || 'easy',
+        title: `${sec.title}: ${cell.label}`,
+        onFinish: (result) => {
+          if (result === 'defeat' || result === 'retreat') {
+            raidState.activeSector = null;
+            saveRaidLocalState();
+            closeRaidScreen();
+          } else {
+            renderRaidSectorGrid();
+          }
+        }
+      });
     }
-    return { logText: `⚔️ Обнаружен противник: <b>${cell.label}</b>!` };
+    return { logText: `⚔️ Контакт с противником: <b>${cell.label}</b>!` };
   }
+
 
   // 2. Пустой квадрат (шанс ~35%, снижается Удачей)
   const emptyChance = Math.max(0.15, 0.38 - luck * 0.005);
