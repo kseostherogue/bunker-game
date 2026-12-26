@@ -28,8 +28,8 @@ const defaultState = {
   },
   // ящики
   crates: {
-    1: 0,
-    2: 0,
+    1: 5,
+    2: 1,
     3: 0,
     4: 0,
     5: 0
@@ -57,7 +57,10 @@ const defaultState = {
 
   perks: {},
   unlockedBlueprints: Array.of('bp_chassis_mop', 'bp_hull_cis', 'bp_turret_cis', 'bp_gun_20', 'bp_braincase_ban', 'bp_eng_sh', 'bp_battery_scb70'),
-  craftedItems: [],                    // Собранные орудия и модули на складе
+  craftedItems: [
+    { id: 'mod_braincase_ban', rarity: 'trash', raids: 12 },
+    { id: 'mod_eng_sh', rarity: 'trash', raids: 10 },
+  ],                    // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
   unlockedPictures: ['pic_c0001'],     // Изначально открыта 1 раскраска
   usedPromoCodes: [], 
@@ -109,10 +112,7 @@ function enterDemoState() {
     { uid: 'demo_tu',  id: 'mod_turret_t34obr40k',  rarity: 'epic', raids: 16 },
     { uid: 'demo_gu',  id: 'mod_gun_76_l11',        rarity: 'rare', raids: 12 },
     { uid: 'demo_en',  id: 'mod_eng_b234',          rarity: 'common', raids: 10 },
-    { uid: 'demo_ba',  id: 'mod_battery_lead',      rarity: 'common', raids: 16 },
-    { uid: 'demo_br',  id: 'mod_braincase_mk1',     rarity: 'rare', raids: 20 },
     // Запасные детали и артефакт на складе для тестов
-    { uid: 'demo_art1', id: 'art_reloader',         rarity: 'rare' },
     { uid: 'demo_box1', id: 'ext_wood_box',         rarity: 'common', raids: 8 }
   ];
 

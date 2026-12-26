@@ -1961,8 +1961,8 @@ html, body {
 }
 
 .ht-temp-sprite {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   background-image: url('../img/sh_temp.png');
   background-repeat: no-repeat;
   opacity: 0.55;
@@ -2091,55 +2091,7 @@ html, body {
   width: 100%;
 }
 
-/* Карточка выбора модуля в модалке (картинка как кнопка + статы) */
-.equip-pick-card {
-  background: #1b1d26;
-  border: 1px solid #383c4c;
-  border-radius: 10px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.equip-pick-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-}
-
-
-.equip-pick-card.is-disabled {
-  opacity: 0.55;
-}
-
-.equip-pick-art-btn {
-  width: 68px;
-  height: 68px;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: transform 0.12s, box-shadow 0.12s;
-}
-
-.equip-pick-art-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 12px rgba(255, 202, 58, 0.55);
-}
-
-.equip-pick-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 8px;
-  font-size: 11px;
-  margin-top: 5px;
-  background: rgba(0, 0, 0, 0.25);
-  padding: 5px 7px;
-  border-radius: 6px;
-}
+/* Окно и карточки выбора модуля */
 #buildModal .modal-header {
   gap: 8px;
 }
@@ -2160,11 +2112,35 @@ html, body {
   border-radius: 10px;
   padding: 8px;
   display: flex;
-  gap: 8px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 6px;
   width: 100%;
   box-sizing: border-box;
-  overflow: hidden;
+}
+
+.equip-pick-card.is-disabled {
+  opacity: 0.55;
+}
+
+.equip-pick-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.equip-pick-art-btn {
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.equip-pick-art-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 12px rgba(255, 202, 58, 0.55);
 }
 
 .equip-pick-stats {
@@ -2172,10 +2148,35 @@ html, body {
   grid-template-columns: 1fr;
   gap: 3px;
   font-size: 11px;
-  margin-top: 5px;
   background: rgba(0, 0, 0, 0.25);
-  padding: 5px 7px;
+  padding: 6px 8px;
   border-radius: 6px;
   width: 100%;
   box-sizing: border-box;
+}
+.hangar-tree-box {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: rgba(14, 15, 20, 0.55);
+  border-radius: 10px;
+  border: 1px solid #2f323d;
+  overflow: hidden;
+}
+
+.hangar-tree-actions {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(24, 26, 34, 0.9);
+  border-bottom: 1px solid #2f323d;
+  flex-shrink: 0;
+}
+
+.hangar-tree-box .hangar-tree-viewport {
+  background: transparent;
+  border: none;
+  border-radius: 0;
 }

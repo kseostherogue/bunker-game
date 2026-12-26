@@ -268,26 +268,6 @@ function renderHangar() {
     weightEl.style.color = isOverweight ? '#ff595e' : '#8ac926';
   }
 
-  let autoBar = document.getElementById('hangarAutoActionsBar');
-  if (!autoBar && statsBox.parentNode) {
-    autoBar = document.createElement('div');
-    autoBar.id = 'hangarAutoActionsBar';
-    autoBar.style.cssText = 'display:flex; gap:6px; margin-bottom:8px; flex-shrink:0;';
-    autoBar.innerHTML = `
-      <button type="button" id="btnHangarAutoBuild" class="btn-buy" style="flex:1; padding:6px 8px; font-size:12px;">⚡ Автосбор</button>
-      <button type="button" id="btnHangarRepairAll" class="btn-buy" style="flex:1; padding:6px 8px; font-size:12px; background:#3a86ff;">🔧 Починить всё</button>
-      <button type="button" id="btnHangarDisassemble" class="btn-small" style="flex:1; padding:6px 8px; font-size:12px;">🗑️ Разобрать</button>
-    `;
-    statsBox.parentNode.insertBefore(autoBar, statsBox);
-    autoBar.querySelector('#btnHangarAutoBuild').addEventListener('click', autoAssembleTank);
-    autoBar.querySelector('#btnHangarRepairAll').addEventListener('click', () => {
-      if (typeof openRepairAllModal === 'function') openRepairAllModal();
-    });
-    autoBar.querySelector('#btnHangarDisassemble').addEventListener('click', disassembleTank);
-  }
-  if (autoBar) {
-    autoBar.querySelectorAll('button').forEach(b => { b.disabled = onExpedition; });
-  }
 
   const brainStatusHtml = equipped.brainCase
     ? '<span style="color:#8ac926;">ON</span>'
@@ -330,10 +310,29 @@ function renderHangar() {
 
   slotsGrid.innerHTML = '';
 
+  const treeBox = document.createElement('div');
+  treeBox.className = 'hangar-tree-box';
+
+  const autoBar = document.createElement('div');
+  autoBar.id = 'hangarAutoActionsBar';
+  autoBar.className = 'hangar-tree-actions';
+  autoBar.innerHTML = `
+    <button type="button" id="btnHangarAutoBuild" class="btn-buy" style="flex:1; padding:5px 6px; font-size:11px;">⚡ Автосбор</button>
+    <button type="button" id="btnHangarRepairAll" class="btn-buy" style="flex:1; padding:5px 6px; font-size:11px; background:#3a86ff;">🔧 Починить всё</button>
+    <button type="button" id="btnHangarDisassemble" class="btn-small" style="flex:1; padding:5px 6px; font-size:11px;">🗑️ Разобрать</button>
+  `;
+  autoBar.querySelector('#btnHangarAutoBuild').addEventListener('click', autoAssembleTank);
+  autoBar.querySelector('#btnHangarRepairAll').addEventListener('click', () => {
+    if (typeof openRepairAllModal === 'function') openRepairAllModal();
+  });
+  autoBar.querySelector('#btnHangarDisassemble').addEventListener('click', disassembleTank);
+  autoBar.querySelectorAll('button').forEach(b => { b.disabled = onExpedition; });
+  treeBox.appendChild(autoBar);
 
   const viewport = document.createElement('div');
   viewport.className = 'hangar-tree-viewport';
   enableDragScroll(viewport);
+
 
   const canvasTree = document.createElement('div');
   canvasTree.className = 'hangar-tree-canvas';
@@ -528,7 +527,10 @@ function renderHangar() {
   }
 
   viewport.appendChild(canvasTree);
-  slotsGrid.appendChild(viewport);
+  viewport.appendChild(canvasTree);
+  treeBox.appendChild(viewport);
+  slotsGrid.appendChild(treeBox);
+
   applyHangarTreeZoom(viewport, canvasTree, hangarTreeZoom);
   viewport.scrollLeft = savedScrollLeft;
   viewport.scrollTop = savedScrollTop;
@@ -656,12 +658,66 @@ function openEquipModuleModal(categoryKey, categoryTitle) {
       mod,
       blockedReason,
       onSelect: () => {
-        if (categoryKey === 'turret' && gameState.tank.gun && mod.stats?.maxCaliber) {
-          const currentGun = getCraftedModuleByUid(gameState.tank.gun);
-          if (currentGun?.stats?.caliber && currentGun.stats.caliber > mod.stats.maxCaliber) {
+        const oldUid = gameState.tank[categoryKey];
+        if (oldUid && oldUid !== mod.uid) {
+          const uidsToFree = new Set([oldUid]);
+
+          if (categoryKey === 'hull') {
+            ['turret', 'gun', 'hullGun', 'brainCase'].forEach(k => {
+              if (gameState.tank[k]) uidsToFree.add(gameState.tank[k]);
+            });
+            (gameState.tank.hullExternal || []).forEach(u => { if (u) uidsToFree.add(u); });
+            (gameState.tank.turretExternal || []).forEach(u => { if (u) uidsToFree.add(u); });
+            Object.values(gameState.tank.subTurretGuns || {}).forEach(u => { if (u) uidsToFree.add(u); });
+            (gameState.tank.artifacts || []).forEach(u => { if (u) uidsToFree.add(u); });
+          } else if (categoryKey === 'turret') {
+            ['gun', 'brainCase'].forEach(k => {
+              if (gameState.tank[k]) uidsToFree.add(gameState.tank[k]);
+            });
+            (gameState.tank.turretExternal || []).forEach(u => {
+              if (u) {
+                uidsToFree.add(u);
+                if (gameState.tank.subTurretGuns?.[u]) uidsToFree.add(gameState.tank.subTurretGuns[u]);
+              }
+            });
+          }
+
+          let freedSpace = 0;
+          uidsToFree.forEach(u => {
+            const m = getCraftedModuleByUid(u);
+            freedSpace += m && typeof getModuleStorageSize === 'function' ? getModuleStorageSize(m.id) : 1;
+          });
+          const newModSpace = typeof getModuleStorageSize === 'function' ? getModuleStorageSize(mod.id) : 1;
+          const netNeeded = Math.max(0, freedSpace - newModSpace);
+
+          if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
+            if (getStorageUsed() + netNeeded > getStorageCapacity()) {
+              if (typeof showGameAlert === 'function') {
+                showGameAlert('📦', 'Склад переполнен', `Для замены узла и снятия его навесного оборудования нужно ещё ${netNeeded} ед. места на складе!`);
+              }
+              return;
+            }
+          }
+
+          if (categoryKey === 'hull') {
+            gameState.tank.hullGun = null;
+            gameState.tank.turret = null;
             gameState.tank.gun = null;
+            gameState.tank.brainCase = null;
+            gameState.tank.hullExternal = [];
+            gameState.tank.turretExternal = [];
+            gameState.tank.subTurretGuns = {};
+            gameState.tank.artifacts = [];
+          } else if (categoryKey === 'turret') {
+            (gameState.tank.turretExternal || []).forEach(u => {
+              if (u && gameState.tank.subTurretGuns) delete gameState.tank.subTurretGuns[u];
+            });
+            gameState.tank.gun = null;
+            gameState.tank.brainCase = null;
+            gameState.tank.turretExternal = [];
           }
         }
+
         gameState.tank[categoryKey] = mod.uid;
         modal.classList.add('hidden');
         saveGame();
@@ -669,6 +725,7 @@ function openEquipModuleModal(categoryKey, categoryTitle) {
         if (typeof renderStorage === 'function') renderStorage();
         if (typeof renderBunkerMiniTank === 'function') renderBunkerMiniTank();
       }
+
     });
     list.appendChild(card);
   });
@@ -801,6 +858,33 @@ function openEquipExternalModal(mountTarget, arrKey, slotIndex, slotTitle) {
       blockedReason: '',
       onSelect: () => {
         if (!Array.isArray(gameState.tank[arrKey])) gameState.tank[arrKey] = [];
+        const oldUid = gameState.tank[arrKey][slotIndex];
+
+        if (oldUid && oldUid !== mod.uid) {
+          const oldMod = getCraftedModuleByUid(oldUid);
+          const subGunUid = gameState.tank?.subTurretGuns?.[oldUid] || null;
+          const subGunMod = subGunUid ? getCraftedModuleByUid(subGunUid) : null;
+
+          const freedSpace =
+            (oldMod && typeof getModuleStorageSize === 'function' ? getModuleStorageSize(oldMod.id) : 1) +
+            (subGunMod ? (typeof getModuleStorageSize === 'function' ? getModuleStorageSize(subGunMod.id) : 1) : 0);
+          const newModSpace = typeof getModuleStorageSize === 'function' ? getModuleStorageSize(mod.id) : 1;
+          const netNeeded = Math.max(0, freedSpace - newModSpace);
+
+          if (typeof getStorageUsed === 'function' && typeof getStorageCapacity === 'function') {
+            if (getStorageUsed() + netNeeded > getStorageCapacity()) {
+              if (typeof showGameAlert === 'function') {
+                showGameAlert('📦', 'Склад переполнен', `Для замены обвеса нужно ещё ${netNeeded} ед. свободного места на складе!`);
+              }
+              return;
+            }
+          }
+
+          if (subGunUid && gameState.tank.subTurretGuns) {
+            delete gameState.tank.subTurretGuns[oldUid];
+          }
+        }
+
         gameState.tank[arrKey][slotIndex] = mod.uid;
         modal.classList.add('hidden');
         saveGame();
@@ -808,6 +892,7 @@ function openEquipExternalModal(mountTarget, arrKey, slotIndex, slotTitle) {
         if (typeof renderStorage === 'function') renderStorage();
         if (typeof renderBunkerMiniTank === 'function') renderBunkerMiniTank();
       }
+
     });
     list.appendChild(card);
   });

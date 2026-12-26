@@ -166,7 +166,25 @@ const TANK_MODULES_DB = {
       mass: 3.3,
       loadCapacity: 12,
       speed: 50,
-      maxRaids: 20
+      maxRaids: 40
+    }
+  },
+    mod_chassis_mk1: {
+    id: 'mod_chassis_mk1',
+    category: 'chassis',
+    title: 'Ходовая «MK1к»',
+    desc: 'Чертеж был с заголовком MK1, дальше на английском, ничего не понятно.',
+    price: 250,
+    craftCost: { ferrous: 3, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_chassis_mk1_base.png',
+      hullAnchor: { x: 168, y: 0 }
+    },
+    stats: {
+      mass: 3.3,
+      loadCapacity: 12,
+      speed: 40,
+      maxRaids: 40
     }
   },
     //t-34
@@ -185,7 +203,7 @@ const TANK_MODULES_DB = {
       mass: 2.6,
       loadCapacity: 25.5,
       speed: 54,
-      maxRaids: 20
+      maxRaids: 40
     }
   },
   mod_hull_cis: {
@@ -214,13 +232,38 @@ const TANK_MODULES_DB = {
       maxRaids: 30
     }
   },
+  mod_hull_cru1: {
+    id: 'mod_hull_cru1',
+    category: 'hull',
+    title: 'Корпус «Cruiser 1»',
+    desc: 'Кустарный вариант корпуса «Cruiser 1»',
+    price: 180,
+    craftCost: { ferrous: 4, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_hull_cru1_base.png',
+      bottomPivot: { x: 160, y: 36 },
+      turretAnchor: { x: 175, y: 6 },
+      hullGunAnchor: { x: 179, y: 18 }, // Точка выхода курсового орудия из корпуса
+            externalSlots: [
+        { x: 172, y: 28 }, 
+        { x: 235, y: 26, maxTurretMass: 0.7, turretOnly: true}
+            ]
+    },
+    stats: {
+      mass: 4,
+      armor: 14,
+      ricochet: 4,
+      capacityMm: 1,
+      maxRaids: 40
+    }
+  },
   mod_hull_t60: {
     id: 'mod_hull_t60',
     category: 'hull',
     title: 'Корпус «Т-60к»',
     desc: 'Кустарный вариант корпуса «Т-60», цельносварной, коробчатой формы с рациональными углами наклона лобовых и кормовых листов и противопульным дифференцированным бронированием.',
     price: 200,
-    craftCost: { ferrous: 4, nonferrous: 1, zip: 1 },
+    craftCost: { ferrous: 3, nonferrous: 1, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_hull_t60_base.png',
       bottomPivot: { x: 138, y: 43 },
@@ -333,6 +376,51 @@ const TANK_MODULES_DB = {
       ricochet: 10,
       maxCaliber: 37,
       maxRaids: 30
+    }
+  },
+    mod_turret_t1e1: {
+    id: 'mod_turret_t1e1',
+    category: 'turret',
+    title: 'Башня «T1E1»',
+    desc: 'Кустарно изготовлена по чертежам «T1E1», все по-английски ничего не понятно.',
+    price: 90,
+    craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_turret_t1e1.png',
+      bottomPivot: { x: 30, y: 30 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 56, y: 18 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 32, y: 15 }   // Крыша башни под танковый мозг
+    },
+    stats: {
+      mass: 0.2,
+      armor: 10,
+      ricochet: 6,
+      maxCaliber: 45,
+      maxRaids: 40
+    }
+  },
+    mod_turret_mk1: {
+    id: 'mod_turret_mk1',
+    category: 'turret',
+    title: 'Башня «MK1к»',
+    desc: 'Кустарно изготовлена по чертежам танка «MK1»',
+    price: 120,
+    craftCost: { ferrous: 2, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_turret_mk1_base.png',
+      bottomPivot: { x: 60, y: 42 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 91, y: 24 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 58, y: 17 },
+      externalSlots: [
+        { x: 40, y: 4, maxTurretMass: 0.5 } // Сюда можно поставить обвес ИЛИ башню весом <= 0.5 т
+      ]
+    },
+    stats: {
+      mass: 2,
+      armor: 14,
+      ricochet: 3,
+      maxCaliber: 60,
+      maxRaids: 40
     }
   },
     mod_turret_ms1: {
@@ -549,6 +637,54 @@ const TANK_MODULES_DB = {
       maxRaids: 40
     }
   },
+    mod_gun_37_m1916: {
+    id: 'mod_gun_37_m1916',
+    category: 'gun',
+    title: 'Орудие 37-мм «M1916ф»',
+    desc: 'Лёгкое фугасное орудие поддержки пехоты, разработанное во Франции в 1916 году и адаптированное в США',
+    price: 45,
+    craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_37_m1916_base.png',
+      mountPivot: { x: 9, y: 9 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.15,
+      caliber: 37,
+      damage: 20,
+      penetration: 15,
+      reloadTime: 2,
+      range: 400,
+      critChance: 10,
+      critDamage: 300,
+      baseAccuracy: 60,
+      maxRaids: 35
+    }
+  },
+    mod_gun_37_m1924: {
+    id: 'mod_gun_37_m1924',
+    category: 'gun',
+    title: 'Орудие 37-мм «M1916»',
+    desc: 'Американская опытная 37-мм полуавтоматическая танковая пушка конструкции Джона Браунинга, собрана на коленке.',
+    price: 55,
+    craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_37_m1924_base.png',
+      mountPivot: { x: 9, y: 9 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.15,
+      caliber: 37,
+      damage: 12,
+      penetration: 31,
+      reloadTime: 1.8,
+      range: 420,
+      critChance: 5,
+      critDamage: 130,
+      baseAccuracy: 60,
+      maxRaids: 35
+    }
+  },
     mod_gun_37_goch: {
     id: 'mod_gun_37_goch',
     category: 'gun',
@@ -645,12 +781,60 @@ const TANK_MODULES_DB = {
       maxRaids: 35
     }
   },
+    mod_gun_40_qf2pdr: {
+    id: 'mod_gun_40_qf2pdr',
+    category: 'gun',
+    title: 'Орудие 40-мм «Ordnance QF 2-pdr»',
+    desc: 'Британская «двухфунтовка», нарезная противотанковая и танковая пушка Соединенных Королевств.',
+    price: 120,
+    craftCost: { ferrous: 1, nonferrous: 2, zip: 2 },
+    art: {
+      base: 'img/tank_parts/mod_gun_40_qf2pdr_base.png',
+      mountPivot: { x: 22, y: 9 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.6,
+      caliber: 40,
+      damage: 15,
+      penetration: 45,
+      reloadTime: 3,
+      range: 550,
+      critChance: 5,
+      critDamage: 135,
+      baseAccuracy: 80,
+      maxRaids: 40
+    }
+  },
+    mod_gun_40_pp: {
+    id: 'mod_gun_40_pp',
+    category: 'gun',
+    title: 'Орудие 40-мм «40 mm Pom-Pom»',
+    desc: 'Британская 40-мм автоматическая скорострельная пушка фирмы Vickers.',
+    price: 125,
+    craftCost: { ferrous: 1, nonferrous: 2, zip: 2 },
+    art: {
+      base: 'img/tank_parts/mod_gun_40_pp_base.png',
+      mountPivot: { x: 22, y: 9 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.6,
+      caliber: 40,
+      damage: 15,
+      penetration: 40,
+      reloadTime: 2,
+      range: 530,
+      critChance: 5,
+      critDamage: 135,
+      baseAccuracy: 80,
+      maxRaids: 40
+    }
+  },
     mod_gun_45_20kb3: {
     id: 'mod_gun_45_20kb3',
     category: 'gun',
     title: 'Орудие 45-мм «20-кк»',
     desc: 'Кустарно изготовленная по чертежам орудие, созданное на базе противотанковой пушки 19-К',
-    price: 75,
+    price: 125,
     craftCost: { ferrous: 2, nonferrous: 2, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_gun_45_20kb3_base.png',
@@ -726,54 +910,6 @@ const TANK_MODULES_DB = {
       maxRaids: 40
     }
   },
-    mod_battery_scb70: {
-    id: 'mod_battery_scb70',
-    category: 'battery',
-    title: 'Батарея «СЦБ-70»',
-    desc: 'Какой-то военный аккумулятор для непонятных целей, его едва хватает поддерживать жизнедеятельность мозга.',
-    price: 50,
-    craftCost: { nonferrous: 1, ecb: 1, pol: 1 },
-    art: {
-      base: 'img/tank_parts/mod_battery_scb70_base.png',
-    },
-    stats: {
-      mass: 0.1,
-      maxRaids: 40
-    }
-  },
-    mod_battery_zst80: {
-    id: 'mod_battery_zst80',
-    category: 'battery',
-    title: 'Батарея «3СТ-80к»',
-    desc: 'Тяжёлая 6-вольтовая батарея 80 А·ч в темном эбонитовом корпусе с открытыми свинцовыми перемычками, залитая мастикой.',
-    price: 300,
-    craftCost: { nonferrous: 2, ecb: 1, rareEarth: 1 },
-    art: {
-      base: 'img/tank_parts/mod_battery_zst80_base.png',
-    },
-    stats: {
-      mass: 0.2,
-      maxRaids: 40,
-      hpBonus: 5
-    }
-  },
-    mod_battery_6st80: {
-    id: 'mod_battery_6st80',
-    category: 'battery',
-    title: 'Батарея «6СТ-80к»',
-    desc: '12-вольтовая стартерная батарея 80 А·ч повышенной надёжности, предназначенная для бронеавтомобилей, лёгких разведывательных машин и танков малого класса.',
-    price: 500,
-    craftCost: { nonferrous: 4, ecb: 2, rareEarth: 2 },
-    art: {
-      base: 'img/tank_parts/mod_battery_6st80_base.png',
-    },
-    stats: {
-      mass: 0.3,
-      maxRaids: 45,
-      hpBonus: 7,
-      reloadBonus: 2
-    }
-  },
   mod_braincase_ban: {
     id: 'mod_braincase_ban',
     category: 'brainCase',
@@ -791,6 +927,24 @@ const TANK_MODULES_DB = {
     }
   },
   //ящик
+  ext_sidor: {
+    id: 'ext_sidor',
+    category: 'external',
+    mountTarget: 'any', // Можно повесить и на корпус, и на башню
+    title: 'Вещмешок «Сидор»',
+    desc: 'Мешок из брезента, дешево, просто, эффективно.',
+    price: 10,
+    craftCost: { pol: 1 },
+    art: {
+      base: 'img/tank_parts/ext_wood_box_base.png',
+      mountPivot: { x: 18, y: 24 }
+    },
+    stats: {
+      mass: 0.1,
+      lootBonus: 1,
+      maxRaids: 50
+    }
+  },
   ext_wood_box: {
     id: 'ext_wood_box',
     category: 'external',
@@ -828,6 +982,26 @@ const TANK_MODULES_DB = {
       hpBonus: 1
     }
   },
+  ext_wood_box3: {
+    id: 'ext_wood_box3',
+    category: 'external',
+    mountTarget: 'hull', // Можно повесить и на корпус, и на башню - any
+    title: 'Короб «Прочный»',
+    desc: 'Прочный металлический короб для ЗИП и снаряжения.',
+    price: 120,
+    craftCost: { ferrous: 1, pol: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/ext_wood_box3_base.png',
+      mountPivot: { x: 34, y: 16 }
+    },
+    stats: {
+      mass: 0.1,
+      lootBonus: 2,
+      maxRaids: 50,
+      armorBonus: 1,
+      hpBonus: 1
+    }
+  },
   ext_helm: {
     id: 'ext_helm',
     category: 'external',
@@ -847,64 +1021,54 @@ const TANK_MODULES_DB = {
     }
   },
     // --- Артефакты (устанавливаются в слоты артефактов корпуса/башни) ---
-  art_reloader: {
-    id: 'art_reloader',
+  art_scb70: {
+    id: 'art_scb70',
     category: 'artifact',
-    title: 'Досылатель казённика',
-    desc: 'Модификация системы заряжания. Ускоряет перезарядку орудий.',
+    title: 'Батарея «СЦБ-70»',
+    desc: 'Военный аккумулятор для усиления функций мозга.',
     price: 450,
+   craftCost: { nonferrous: 2, ecb: 1 },
+    art: {
+      base: 'img/tank_parts/mod_battery_scb70_base.png',
+    },
     stats: {
       mass: 0.1,
       reloadBonus: 2,
     }
   },
-  art_targeting: {
-    id: 'art_targeting',
+  art_zst80: {
+    id: 'art_zst80',
     category: 'artifact',
-    title: 'Оптический дальномер',
-    desc: 'Юстировочный узел системы наведения. Повышает точность стрельбы.',
-    price: 450,
+    title: 'Батарея «3СТ-80к',
+    desc: 'Тяжёлая 6-вольтовая батарея для усиления функций мозга.',
+    price: 650,
+    craftCost: { nonferrous: 2, ecb: 1, rareEarth: 1 },
+    art: {
+      base: 'img/tank_parts/mod_battery_scb70_base.png',
+    },
     stats: {
-      mass: 0.1,
-      accuracy: 2
+      mass: 0.15,
+      reloadBonus: 3,
+      accuracy: 1
     }
   },
-  art_cargo: {
-    id: 'art_cargo',
+  art_6st80: {
+    id: 'art_6st80',
     category: 'artifact',
-    title: 'Усиленные рессоры трюма',
-    desc: 'Модернизация грузового отсека. Увеличивает вместимость трофеев.',
-    price: 400,
+    title: 'Батарея «6СТ-80к»',
+    desc: '12-вольтовая стартерная батарея для усиления функций мозга, повышенной надёжности.',
+    price: 850,
+    craftCost: { nonferrous: 3, ecb: 1, rareEarth: 2 },
+    art: {
+      base: 'img/tank_parts/mod_battery_scb70_base.png',
+    },
     stats: {
-      mass: 0.1,
-      lootBonus: 1
+      mass: 0.2,
+      reloadBonus: 4,
+      accuracy: 1,
+      hpBonus: 5
     }
   },
-  art_drive: {
-    id: 'art_drive',
-    category: 'artifact',
-    title: 'Форсажный жиклёр',
-    desc: 'Тонкая настройка подачи топлива. Добавляет скорости на марше.',
-    price: 420,
-    stats: {
-      mass: 0.1,
-      speed: 2
-    }
-  },
-  art_armor_rivets: {
-    id: 'art_armor_rivets',
-    category: 'artifact',
-    title: 'Броневые накладки стыков',
-    desc: 'Закалённые накладки на уязвимые швы корпуса и башни.',
-    price: 450,
-    stats: {
-      mass: 0.1,
-      armorBonus: 3
-    }
-  }
-
-
-
 };
 const MODULE_CATEGORY_SCHEMA = {
   chassis:   { title: 'Ходовая' },
