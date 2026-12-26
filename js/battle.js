@@ -402,13 +402,14 @@ function handlePrimaryFireOrReloadClick() {
   const weapons = battleState.player.weapons;
   if (weapons.length === 0) return;
 
-  const readyGuns = weapons.filter(w => w.reloadProgress >= w.reloadTime - 0.001);
-  if (readyGuns.length > 0) {
-    playerFireAllWeapons(readyGuns);
+  const anyUnready = weapons.some(w => w.reloadProgress < w.reloadTime - 0.001);
+  if (!anyUnready) {
+    playerFireAllWeapons(weapons);
   } else {
     playerReloadStep();
   }
 }
+
 
 function playerFireAllWeapons(readyGuns) {
   const target = getSelectedEnemy();
@@ -461,32 +462,31 @@ function playerReloadStep() {
   const unready = battleState.player.weapons.filter(w => w.reloadProgress < w.reloadTime - 0.001);
   if (unready.length === 0) return;
 
-  // Сколько секунд нужно до полной зарядки самого быстрого разряженного орудия
-  const minNeeded = Math.min(...unready.map(w => w.reloadTime - w.reloadProgress));
-  const stepSec = Number(Math.min(1.0, minNeeded, battleState.remainingAp).toFixed(2));
+  // Считаем шаг строго 1.0 сек (или меньше, если до полной зарядки осталось 0.5 сек или мало ОД)
+  const maxRem = Math.max(...unready.map(w => w.reloadTime - w.reloadProgress));
+  const stepSec = Number(Math.min(1.0, maxRem, battleState.remainingAp).toFixed(2));
   if (stepSec <= 0) return;
 
   battleState.remainingAp = Math.max(0, Number((battleState.remainingAp - stepSec).toFixed(2)));
 
-  let newlyLoadedCount = 0;
   unready.forEach(w => {
     w.reloadProgress = Math.min(w.reloadTime, Number((w.reloadProgress + stepSec).toFixed(2)));
-    if (w.reloadProgress >= w.reloadTime - 0.001) {
-      newlyLoadedCount += 1;
-    }
   });
 
+  const stillUnready = battleState.player.weapons.filter(w => w.reloadProgress < w.reloadTime - 0.001);
   const apPctSpent = Math.round((stepSec / 5.0) * 100);
-  if (newlyLoadedCount > 0) {
-    addBattleLog(`🔄 Дозарядка (+${stepSec}с, -${apPctSpent}% ОД): <b>орудие заряжено на 100%!</b>`);
+
+  if (stillUnready.length === 0) {
+    addBattleLog(`🔄 Дозарядка (+${stepSec}с, -${apPctSpent}% ОД): <b>все орудия заряжены!</b>`);
   } else {
-    const primary = unready[0];
-    const pct = Math.min(100, Math.round((primary.reloadProgress / primary.reloadTime) * 100));
+    const slowest = [...stillUnready].sort((a, b) => (b.reloadTime - b.reloadProgress) - (a.reloadTime - a.reloadProgress))[0];
+    const pct = Math.min(100, Math.round((slowest.reloadProgress / slowest.reloadTime) * 100));
     addBattleLog(`🔄 Перезарядка +${stepSec}с (-${apPctSpent}% ОД): прогресс <b>${pct}%</b>.`);
   }
 
   renderBattleUI();
 }
+
 
 function playerMoveCloser() {
   if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
@@ -779,7 +779,7 @@ function renderBattleUI() {
   // Первая кнопка: Огонь (если заряжено) или Перезарядка с индикатором заполнения
   const btnFire = document.getElementById('btlBtnFire');
   const fireSub = document.getElementById('btlFireSub');
-  const readyGuns = p.weapons.filter(w => w.reloadProgress >= w.reloadTime - 0.001);
+  const unreadyGuns = p.weapons.filter(w => w.reloadProgress < w.reloadTime - 0.001);
 
   if (btnFire && fireSub) {
     let fillBg = btnFire.querySelector('.act-fill-bg');
@@ -796,16 +796,16 @@ function renderBattleUI() {
       fillBg.style.height = '0%';
       if (iconEl) iconEl.textContent = '🚫';
       fireSub.textContent = 'Нет пушек';
-    } else if (readyGuns.length > 0) {
+    } else if (unreadyGuns.length === 0) {
       btnFire.disabled = battleState.isEnemyTurn;
       btnFire.classList.remove('is-reloading');
       fillBg.style.height = '0%';
       if (iconEl) iconEl.textContent = '🎯';
-      fireSub.textContent = `Огонь (${readyGuns.length})`;
+      fireSub.textContent = `Огонь (${p.weapons.length})`;
     } else {
-      const primary = p.weapons[0];
-      const chargePct = Math.min(100, Math.round((primary.reloadProgress / primary.reloadTime) * 100));
-      const remSec = Math.max(0, Number((primary.reloadTime - primary.reloadProgress).toFixed(1)));
+      const slowest = [...unreadyGuns].sort((a, b) => (b.reloadTime - b.reloadProgress) - (a.reloadTime - a.reloadProgress))[0];
+      const chargePct = Math.min(100, Math.round((slowest.reloadProgress / slowest.reloadTime) * 100));
+      const remSec = Math.max(0, Number((slowest.reloadTime - slowest.reloadProgress).toFixed(1)));
       btnFire.disabled = battleState.isEnemyTurn || battleState.remainingAp <= 0.001;
       btnFire.classList.add('is-reloading');
       fillBg.style.height = `${chargePct}%`;
@@ -813,6 +813,7 @@ function renderBattleUI() {
       fireSub.textContent = `Заряд ${chargePct}% (${remSec}с)`;
     }
   }
+
 
   // Кнопка движения (тратит остаток ОД)
   const btnMove = document.getElementById('btlBtnMove');
@@ -1063,7 +1064,14 @@ function renderBattleCanvases() {
     const ctx = pCanvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
     const scale = 0.58 * dpr;
-    const pEq = battleState.player.stats?.equipped || {};
+    const pEq = {
+      ...(battleState.player.stats?.equipped || {}),
+      hullGun: typeof getCraftedModuleByUid === 'function' ? getCraftedModuleByUid(gameState.tank?.hullGun) : null,
+      hullExternal: gameState.tank?.hullExternal || [],
+      turretExternal: gameState.tank?.turretExternal || [],
+      subTurretGuns: gameState.tank?.subTurretGuns || {}
+    };
+
     const hasBrain = Boolean(pEq.brainCase);
     drawBattleTankUnit(ctx, pEq, Math.round(w * 0.34), Math.round(h * 0.80), scale, false, false, hasBrain ? 'player' : null);
 
