@@ -396,6 +396,28 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
 
   renderBattleUI();
 }
+function addBattleLog(htmlText) {
+  if (!battleState) return;
+  battleState.logs.unshift(htmlText);
+  if (battleState.logs.length > 40) battleState.logs.pop();
+  const feed = document.getElementById('btlLogFeed');
+  if (feed) {
+    feed.innerHTML = battleState.logs.map(line => `<div style="border-bottom:1px solid rgba(0,0,0,0.12); padding-bottom:3px;">${line}</div>`).join('');
+  }
+}
+
+function getSelectedEnemy() {
+  if (!battleState) return null;
+  let target = battleState.enemies[battleState.selectedEnemyIdx];
+  if (!target || !target.alive) {
+    const firstAlive = battleState.enemies.findIndex(e => e.alive);
+    if (firstAlive === -1) return null;
+    battleState.selectedEnemyIdx = firstAlive;
+    target = battleState.enemies[firstAlive];
+  }
+  return target;
+}
+
 function resolveShotBallistics({ attackerName, targetName, weapon, distance, targetArmor, targetRicochet, isPlayer = false, shotMode = null, aimBonusPct = 0, targetTracked = false }) {
   const maxRange = Number(weapon.range) || 400;
   if (distance > maxRange + 150) {
