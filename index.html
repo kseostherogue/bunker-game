@@ -241,7 +241,7 @@
   <script src="js/ui_modal.js?v=0.002"></script>
   <script src="js/vk.js?v=0.003"></script>
   <script src="js/state.js?v=0.105"></script>
-  <script src="js/modules_db.js?v=0.039"></script>
+  <script src="js/modules_db.js?v=0.04"></script>
   <script src="js/save_codec.js?v=0.01"></script>
   <script src="js/hangar.js?v=0.017"></script>
   <script src="js/blueprints_db.js?v=0.008"></script>
@@ -345,16 +345,20 @@
   <div id="battleScreen" class="battle-overlay hidden">
     <!-- ВЕРХНЯЯ ПОЛОВИНА: ИГРОК -->
     <div class="battle-half battle-player-zone">
-      <div class="battle-hud-row">
-        <div class="battle-bar-wrap hp-bar">
-          <div class="battle-bar-fill" id="btlPlayerHpFill" style="width:100%;"></div>
-          <span class="battle-bar-text" id="btlPlayerHpText">0 / 0</span>
+      <div class="battle-hud-col">
+        <div class="battle-hud-row">
+          <div class="battle-bar-wrap hp-bar">
+            <div class="battle-bar-fill" id="btlPlayerHpFill" style="width:100%;"></div>
+            <span class="battle-bar-text" id="btlPlayerHpText">0 / 0</span>
+          </div>
+          <div class="battle-bar-wrap ap-bar">
+            <div class="battle-bar-fill" id="btlPlayerApFill" style="width:100%;"></div>
+            <span class="battle-bar-text" id="btlPlayerApText">ОД: 5с</span>
+          </div>
         </div>
-        <div class="battle-bar-wrap ap-bar">
-          <div class="battle-bar-fill" id="btlPlayerApFill" style="width:100%;"></div>
-          <span class="battle-bar-text" id="btlPlayerApText">ОД: 5с</span>
-        </div>
+        <div class="battle-effects-row" id="btlPlayerEffects"></div>
       </div>
+
 
       <canvas id="btlPlayerCanvas" class="battle-canvas"></canvas>
 
@@ -393,13 +397,17 @@
 
     <!-- НИЖНЯЯ ПОЛОВИНА: ПРОТИВНИКИ -->
     <div class="battle-half battle-enemy-zone">
-      <div class="battle-hud-row right-align">
-        <div class="battle-enemy-name" id="btlEnemyName">Противник</div>
-        <div class="battle-bar-wrap enemy-hp-bar">
-          <div class="battle-bar-fill" id="btlEnemyHpFill" style="width:100%;"></div>
-          <span class="battle-bar-text" id="btlEnemyHpText">0 / 0</span>
+      <div class="battle-hud-col right-align">
+        <div class="battle-hud-row right-align">
+          <div class="battle-enemy-name" id="btlEnemyName">Противник</div>
+          <div class="battle-bar-wrap enemy-hp-bar">
+            <div class="battle-bar-fill" id="btlEnemyHpFill" style="width:100%;"></div>
+            <span class="battle-bar-text" id="btlEnemyHpText">0 / 0</span>
+          </div>
         </div>
+        <div class="battle-effects-row right-align" id="btlEnemyEffects"></div>
       </div>
+
 
       <canvas id="btlEnemyCanvas" class="battle-canvas"></canvas>
 
@@ -418,7 +426,16 @@
       <button type="button" class="battle-bottom-btn end-turn" id="btlBtnEndTurn">⏭ Завершить ход</button>
       <button type="button" class="battle-bottom-btn retreat" id="btlBtnRetreat">🏳 Отступление</button>
     </div>
+    <!-- Окно информации по нажатию на иконку перка / антиперка -->
+    <div id="btlEffectInfoModal" class="battle-effect-info hidden">
+      <div class="btl-eff-info-head">
+        <span id="btlEffInfoTitle">Эффект</span>
+        <button type="button" id="btlEffInfoClose" class="btl-eff-close">✕</button>
+      </div>
+      <div id="btlEffInfoDesc" class="btl-eff-info-body"></div>
+    </div>
+
   </div>
-  <script src="js/battle.js?v=1.008"></script>
+  <script src="js/battle.js?v=1.010"></script>
 </body>
 </html>

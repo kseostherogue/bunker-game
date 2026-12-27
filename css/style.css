@@ -2575,3 +2575,120 @@ html, body {
   border-color: #8ac926;
   background: #1f2d22;
 }
+/* ===== ИКОНКИ ПЕРКОВ И АНТИПЕРКОВ ПОД ПОЛОСКОЙ ОЗ ===== */
+.battle-hud-col {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px 2px 10px;
+}
+
+.battle-hud-col .battle-hud-row {
+  padding: 0;
+}
+
+.battle-hud-col.right-align {
+  align-items: flex-end;
+}
+
+.battle-effects-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 24px;
+}
+
+.battle-effects-row.right-align {
+  justify-content: flex-end;
+}
+
+.btl-eff-badge {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1.5px solid #8ac926;
+  background: rgba(20, 32, 22, 0.92);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  padding: 0;
+  transition: transform 0.1s;
+}
+
+.btl-eff-badge:active {
+  transform: scale(0.92);
+}
+
+.btl-eff-badge.is-debuff {
+  border-color: #ff595e;
+  background: rgba(42, 18, 22, 0.92);
+}
+
+.btl-eff-turns {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  background: #14161a;
+  color: #ffca3a;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 3px;
+  border: 1px solid #3c4052;
+}
+
+.battle-effect-info {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(290px, 86vw);
+  z-index: 40;
+  background: rgba(20, 22, 29, 0.97);
+  border: 2px solid #ffca3a;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #f1f3f5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+}
+
+.battle-effect-info.is-debuff-box {
+  border-color: #ff595e;
+}
+
+.btl-eff-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 900;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #333747;
+}
+
+.btl-eff-close {
+  background: #2b2e3b;
+  border: 1px solid #4a4f63;
+  color: #fff;
+  border-radius: 5px;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.btl-eff-info-body {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #d1d5db;
+}

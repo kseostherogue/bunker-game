@@ -151,6 +151,24 @@ const TANK_MODULES_DB = {
       maxRaids: 30
     }
   },
+    mod_chassis_pz2f: {
+    id: 'mod_chassis_pz2f',
+    category: 'chassis',
+    title: 'Ходовая «PzKpfw II Ausf. Fк»',
+    desc: 'Ходовая часть лёгкого танка PzKpfw II Ausf. F, с индивидуальной подвеской пяти опорных катков на борт на четвертьэллиптических листовых рессорах.',
+    price: 190,
+    craftCost: { ferrous: 3, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_chassis_pz2f_base.png',
+      hullAnchor: { x: 160, y: 0 }
+    },
+    stats: {
+      mass: 3.3,
+      loadCapacity: 10,
+      speed: 40,
+      maxRaids: 40
+    }
+  },
     mod_chassis_bt5: {
     id: 'mod_chassis_bt5',
     category: 'chassis',
@@ -302,6 +320,32 @@ const TANK_MODULES_DB = {
       capacityMm: 1,
       hullMaxCaliber: 45,
       maxRaids: 30
+    }
+  },
+  mod_hull_pz2: {
+    id: 'mod_hull_pz2',
+    category: 'hull',
+    title: 'Корпус «PzKpfw IIк»',
+    desc: 'Броневой корпус лёгкого танка PzKpfw II — сварной, коробчатой формы с развитой надгусеничной подбашенной коробкой, классической немецкой компоновкой.',
+    price: 310,
+    craftCost: { ferrous: 7, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_hull_pz2_base.png',
+      bottomPivot: { x: 171, y: 43 },
+      turretAnchor: { x: 198, y: 6 },
+      hullGunAnchor: { x: 263, y: 20 }, // Точка выхода курсового орудия из корпуса
+      externalSlots: [
+        { x: 94, y: 32 },
+        { x: 186, y: 32 },
+      ]
+    },
+    stats: {
+      mass: 5.5,
+      armor: 32,
+      ricochet: 4,
+      capacityMm: 1,
+      hullMaxCaliber: 37,
+      maxRaids: 40
     }
   },
   mod_hull_t28: {
@@ -538,6 +582,30 @@ const TANK_MODULES_DB = {
       armor: 26,
       ricochet: 5,
       maxCaliber: 80,
+      maxRaids: 35
+    }
+  },
+    mod_turret_pz2ab: {
+    id: 'mod_turret_pz2ab',
+    category: 'turret',
+    title: 'Башня « PzKpfw II Ausf. bк»',
+    desc: 'Башня немецкого лёгкого танка PzKpfw II Ausf. b, многогранная коническая, сварная из катаных листов безникелевой бронестали с круговым противопульным бронированием.',
+    price: 240,
+    craftCost: { ferrous: 1, nonferrous: 1, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_turret_pz2ab_base.png',
+      bottomPivot: { x: 36, y: 43 }, // Нижний погон, садится на turretAnchor корпуса
+      gunAnchor: { x: 72, y: 23 },    // Маска орудия, откуда выходит ствол
+      brainAnchor: { x: 42, y: 17 },   // Крыша башни под танковый мозг
+      externalSlots: [
+        { x: 38, y: 7 }
+      ]
+    },
+    stats: {
+      mass: 0.9,
+      armor: 30,
+      ricochet: 5,
+      maxCaliber: 50,
       maxRaids: 35
     }
   },

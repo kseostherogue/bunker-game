@@ -393,6 +393,8 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
 
   const rationsPopup = document.getElementById('btlRationsPopup');
   if (rationsPopup) rationsPopup.classList.add('hidden');
+  const effModal = document.getElementById('btlEffectInfoModal');
+  if (effModal) effModal.classList.add('hidden');
 
   renderBattleUI();
 }
@@ -1074,6 +1076,148 @@ function finishTankBattle(result) {
     cb(result);
   }
 }
+function openBattleEffectInfo(eff) {
+  const modal = document.getElementById('btlEffectInfoModal');
+  const titleEl = document.getElementById('btlEffInfoTitle');
+  const descEl = document.getElementById('btlEffInfoDesc');
+  if (!modal || !titleEl || !descEl || !eff) return;
+
+  modal.classList.toggle('is-debuff-box', eff.type === 'debuff');
+  titleEl.style.color = eff.type === 'debuff' ? '#ff757a' : '#a3e635';
+  titleEl.textContent = `${eff.icon} ${eff.title}`;
+  descEl.innerHTML = eff.desc;
+  modal.classList.remove('hidden');
+}
+
+function collectPlayerBattleEffects() {
+  if (!battleState?.player) return [];
+  const list = [];
+  const buffs = battleState.player.buffs || {};
+  const debuffs = battleState.player.debuffs || {};
+
+  if (buffs.aimBonusPct > 0) {
+    list.push({
+      type: 'buff',
+      icon: '🎯',
+      badge: '',
+      title: `Прицеливание (+${buffs.aimBonusPct}%)`,
+      desc: `Точность следующего выстрела повышена на <b>+${buffs.aimBonusPct}%</b>.<br><span style="color:#aaa;">Сбрасывается после выстрела или движения.</span>`
+    });
+  }
+
+  if (buffs.defendArmorPct > 0) {
+    list.push({
+      type: 'buff',
+      icon: '🛡️',
+      badge: '',
+      title: `Постановка ромбом (+${buffs.defendArmorPct}%)`,
+      desc: `Эффективная броня танка увеличена на <b>+${buffs.defendArmorPct}%</b>.<br><span style="color:#aaa;">Сбрасывается после выстрела или движения.</span>`
+    });
+  }
+
+  const shotModesMap = {
+    weakspot: {
+      icon: '🔍',
+      title: 'Выцеливание уязвимого места',
+      desc: 'Следующий выстрел нацелен в уязвимую точку: снижена точность, но при пробитии гарантирован <b>100% критический урон</b>.'
+    },
+    ammorack: {
+      icon: '💣',
+      title: 'Выстрел в боеукладку',
+      desc: 'Рискованный выстрел по боекомплекту: низкий шанс попадания, но при пробитии наносит <b>крит ×2</b> и даёт <b>2% шанс мгновенного подрыва</b>.'
+    },
+    track: {
+      icon: '⛓️',
+      title: 'Выстрел по гусенице',
+      desc: 'Следующий выстрел бьёт по ходовой: наносит 35% урона и накладывает <b>«Сбитую гуслю» на 2 хода</b>.'
+    },
+    optics: {
+      icon: '👁️',
+      title: 'Выстрел в триплекс',
+      desc: 'Следующий выстрел бьёт по приборам наблюдения: наносит 35% урона и накладывает <b>«Слепоту» на 2 хода</b>.'
+    }
+  };
+
+  if (buffs.shotMode && shotModesMap[buffs.shotMode]) {
+    const m = shotModesMap[buffs.shotMode];
+    list.push({
+      type: 'buff',
+      icon: m.icon,
+      badge: '',
+      title: m.title,
+      desc: m.desc
+    });
+  }
+
+  if ((debuffs.tracked || 0) > 0) {
+    list.push({
+      type: 'debuff',
+      icon: '⛓️',
+      badge: `${debuffs.tracked}х`,
+      title: 'Антиперк: Сбитая гусля',
+      desc: `Танк обездвижен (осталось ходов: <b>${debuffs.tracked}</b>). Нельзя двигаться, а врагам легче попасть по неподвижной цели.<br><span style="color:#ffca3a;">Можно снять приёмом «🔧 Чинить».</span>`
+    });
+  }
+
+  if ((debuffs.blinded || 0) > 0) {
+    list.push({
+      type: 'debuff',
+      icon: '👁️',
+      badge: `${debuffs.blinded}х`,
+      title: 'Антиперк: Слепота',
+      desc: `Разбит триплекс (осталось ходов: <b>${debuffs.blinded}</b>). Резко снижена точность стрельбы.<br><span style="color:#ffca3a;">Можно снять приёмом «🔧 Чинить».</span>`
+    });
+  }
+
+  return list;
+}
+
+function collectEnemyBattleEffects(enemy) {
+  if (!enemy) return [];
+  const list = [];
+  const debuffs = enemy.debuffs || {};
+
+  if ((debuffs.tracked || 0) > 0) {
+    list.push({
+      type: 'debuff',
+      icon: '⛓️',
+      badge: `${debuffs.tracked}х`,
+      title: 'Антиперк: Сбитая гусля',
+      desc: `Гусеница противника перебита (осталось ходов: <b>${debuffs.tracked}</b>). Танк не может сближаться, а точность стрельбы по нему повышена на <b>+15%</b>.`
+    });
+  }
+
+  if ((debuffs.blinded || 0) > 0) {
+    list.push({
+      type: 'debuff',
+      icon: '👁️',
+      badge: `${debuffs.blinded}х`,
+      title: 'Антиперк: Слепота',
+      desc: `Приборы наблюдения противника разбиты (осталось ходов: <b>${debuffs.blinded}</b>). Противник полностью пропускает свой ход.`
+    });
+  }
+
+  return list;
+}
+
+function renderBattleEffectsRow(containerId, effectsList) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  box.innerHTML = '';
+
+  effectsList.forEach(eff => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `btl-eff-badge${eff.type === 'debuff' ? ' is-debuff' : ''}`;
+    btn.title = eff.title;
+    btn.innerHTML = `<span>${eff.icon}</span>${eff.badge ? `<span class="btl-eff-turns">${eff.badge}</span>` : ''}`;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openBattleEffectInfo(eff);
+    });
+    box.appendChild(btn);
+  });
+}
 
 function renderBattleUI() {
   if (!battleState) return;
@@ -1203,6 +1347,8 @@ function renderBattleUI() {
       btnEndTurn.textContent = '⏭ Завершить ход';
     }
   }
+  renderBattleEffectsRow('btlPlayerEffects', collectPlayerBattleEffects());
+  renderBattleEffectsRow('btlEnemyEffects', collectEnemyBattleEffects(target));
 
   renderBattleCanvases();
 
@@ -1824,11 +1970,15 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
 let lastEnemyHitboxes = Array.of();
 
 document.addEventListener('DOMContentLoaded', () => {
+
   const bind = (id, fn) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('click', fn);
   };
-
+  bind('btlEffInfoClose', () => {
+    const modal = document.getElementById('btlEffectInfoModal');
+    if (modal) modal.classList.add('hidden');
+  });
   bind('btlBtnFire', handlePrimaryFireOrReloadClick);
 
   bind('btlBtnMove', playerMoveCloser);
