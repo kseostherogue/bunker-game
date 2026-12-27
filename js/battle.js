@@ -444,9 +444,8 @@ function playerFireAllWeapons(readyGuns) {
     }
   });
 
-  if (typeof triggerBattleMuzzleFlash === 'function') {
-    triggerBattleMuzzleFlash('player', totalDealt > 0);
-  }
+    triggerTankShotAnimation('player', 0, readyGuns);
+
 
   renderBattleUI();
   checkBattleEndConditions();
@@ -520,6 +519,7 @@ function endPlayerBattleTurn() {
 
     const aliveEnemies = battleState.enemies.filter(e => e.alive);
     aliveEnemies.forEach(en => {
+      const realEnemyIdx = battleState.enemies.indexOf(en);
       const maxEnRange = Math.max(...en.weapons.map(w => w.range || 350));
       if (battleState.distance > maxEnRange) {
         const moveM = Math.max(25, Math.round((en.speedMs || 10) * 5));
@@ -527,12 +527,15 @@ function endPlayerBattleTurn() {
         addBattleLog(`⚠️ <b>${en.title}</b> сближается на ${moveM} м (дистанция <b>${battleState.distance} м</b>).`);
       }
 
+      const firedEnemyGuns = [];
       en.weapons.forEach(w => {
         if (w.cooldown > 0) {
           w.cooldown -= 1;
           return;
         }
         w.cooldown = Math.max(0, (w.reloadTurns || 1) - 1);
+        firedEnemyGuns.push(w);
+
         const res = resolveShotBallistics({
           attackerName: en.title,
           targetName: 'ваш танк',
@@ -545,12 +548,14 @@ function endPlayerBattleTurn() {
         addBattleLog(res.text);
         if (res.hit) {
           battleState.player.hp = Math.max(0, battleState.player.hp - res.damage);
-          if (typeof triggerBattleMuzzleFlash === 'function') {
-            triggerBattleMuzzleFlash('enemy', true);
-          }
         }
       });
+
+      if (firedEnemyGuns.length > 0) {
+        triggerTankShotAnimation('enemy', realEnemyIdx, firedEnemyGuns);
+      }
     });
+
 
     battleState.turn += 1;
     battleState.isEnemyTurn = false;
@@ -840,6 +845,64 @@ const BATTLE_EYE_SPRITES = {
   enemy:  { url: 'img/tank_parts/enemy_eye.png', frameCount: 5, pivot: { x: 16, y: 31 } }
 };
 
+const SHOT_FX_SPRITE = {
+  url: 'img/fx_shot_80.png',
+  frameCount: 10
+};
+
+let activeShotEffects = {
+  player: null,
+  enemy: null
+};
+let battleAnimRafId = null;
+
+function triggerTankShotAnimation(side, enemyIdx = 0, firedWeapons = []) {
+  const slots = new Set(firedWeapons.map(w => w.slotIndex ?? 0));
+  if (slots.size === 0) slots.add(0);
+
+  activeShotEffects[side] = {
+    startTime: performance.now(),
+    duration: 280,
+    enemyIdx,
+    gunSlots: slots
+  };
+
+  if (!battleAnimRafId) {
+    const loop = (now) => {
+      const pActive = activeShotEffects.player && (now - activeShotEffects.player.startTime < activeShotEffects.player.duration);
+      const eActive = activeShotEffects.enemy && (now - activeShotEffects.enemy.startTime < activeShotEffects.enemy.duration);
+
+      if (!pActive) activeShotEffects.player = null;
+      if (!eActive) activeShotEffects.enemy = null;
+
+      if (typeof renderBattleCanvases === 'function') {
+        renderBattleCanvases();
+      }
+
+      if (pActive || eActive) {
+        battleAnimRafId = requestAnimationFrame(loop);
+      } else {
+        battleAnimRafId = null;
+      }
+    };
+    battleAnimRafId = requestAnimationFrame(loop);
+  }
+}
+
+function getShotAnimProgress(side, enemyIdx = 0) {
+
+  const fx = activeShotEffects[side];
+  if (!fx) return null;
+  if (side === 'enemy' && fx.enemyIdx !== enemyIdx) return null;
+  const elapsed = performance.now() - fx.startTime;
+  if (elapsed < 0 || elapsed >= fx.duration) return null;
+  return {
+    t: elapsed / fx.duration, // 0 .. 1
+    frameIdx: Math.min(SHOT_FX_SPRITE.frameCount - 1, Math.floor((elapsed / fx.duration) * SHOT_FX_SPRITE.frameCount)),
+    gunSlots: fx.gunSlots
+  };
+}
+
 function getBattleSpriteImg(url) {
   if (!url) return null;
   const cache = typeof tankPartImgCache !== 'undefined' ? tankPartImgCache : (window._btlImgCache = window._btlImgCache || {});
@@ -867,7 +930,7 @@ function getBattleModImg(m) {
   return null;
 }
 
-function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedTarget, eyeType = null) {
+function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedTarget, eyeType = null, shotAnim = null) {
   if (!eq || !eq.chassis) return null;
 
   const chImg = getBattleModImg(eq.chassis);
@@ -875,6 +938,7 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   const tImg = getBattleModImg(eq.turret);
   const gImg = getBattleModImg(eq.gun);
   const hgImg = getBattleModImg(eq.hullGun);
+  const shotImg = shotAnim ? getBattleSpriteImg(SHOT_FX_SPRITE.url) : null;
 
   const eyeCfg = eyeType ? BATTLE_EYE_SPRITES[eyeType] : null;
   const eyeImg = eyeCfg ? getBattleSpriteImg(eyeCfg.url) : null;
@@ -882,12 +946,26 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   const chW = chImg ? chImg.width : 120;
   const chH = chImg ? chImg.height : 36;
 
+  // Расчёт отдачи (откат назад по локальной оси -X и лёгкий кивок корпуса/башни)
+  let recoilX = 0;
+  let recoilPitch = 0;
+  if (shotAnim) {
+    const k = Math.sin(shotAnim.t * Math.PI); // плавный пик в середине и возврат в 0
+    recoilX = -9 * scale * k;
+    recoilPitch = -0.035 * k;
+  }
+
   ctx.save();
   ctx.translate(centerX, groundY);
   if (flipX) ctx.scale(-1, 1);
 
   const chLeft = -Math.floor((chW * scale) / 2);
   const chTop = -chH * scale;
+
+  // Надстройка (корпус + башня + пушки) откатывается назад при выстреле
+  ctx.save();
+  ctx.translate(recoilX, 0);
+  ctx.rotate(recoilPitch);
 
   let hLeft = chLeft;
   let hTop = chTop;
@@ -907,27 +985,39 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
     tTop = hTop + (tAnchor.y - tPivot.y) * scale;
   }
 
+  const muzzles = [];
+
   // 1. Курсовое орудие корпуса
   if (hgImg && hImg && eq.hullGun) {
     const hgAnchor = eq.hull.art?.hullGunAnchor || { x: hImg.width - 4, y: Math.floor(hImg.height / 2) };
     const hgPivot = eq.hullGun.art?.mountPivot || { x: 6, y: Math.floor(hgImg.height / 2) };
-    ctx.drawImage(hgImg, hLeft + (hgAnchor.x - hgPivot.x) * scale, hTop + (hgAnchor.y - hgPivot.y) * scale, hgImg.width * scale, hgImg.height * scale);
+    const gx = hLeft + (hgAnchor.x - hgPivot.x) * scale;
+    const gy = hTop + (hgAnchor.y - hgPivot.y) * scale;
+    ctx.drawImage(hgImg, gx, gy, hgImg.width * scale, hgImg.height * scale);
+    muzzles.push({ x: gx + hgImg.width * scale, y: gy + (hgImg.height * scale) / 2 });
   }
 
-  // 2. Основное орудие башни (строго под башней)
+  // 2. Основное орудие башни
   if (gImg && tImg && eq.gun) {
     const gAnchor = eq.turret.art?.gunAnchor || { x: tImg.width - 4, y: Math.floor(tImg.height / 2) };
     const gPivot = eq.gun.art?.mountPivot || { x: 6, y: Math.floor(gImg.height / 2) };
-    ctx.drawImage(gImg, tLeft + (gAnchor.x - gPivot.x) * scale, tTop + (gAnchor.y - gPivot.y) * scale, gImg.width * scale, gImg.height * scale);
+    const gx = tLeft + (gAnchor.x - gPivot.x) * scale;
+    const gy = tTop + (gAnchor.y - gPivot.y) * scale;
+    ctx.drawImage(gImg, gx, gy, gImg.width * scale, gImg.height * scale);
+    muzzles.push({ x: gx + gImg.width * scale, y: gy + (gImg.height * scale) / 2 });
   }
 
-  // 3. Корпус (за гусеницами)
+  // 3. Корпус
   if (hImg) ctx.drawImage(hImg, hLeft, hTop, hImg.width * scale, hImg.height * scale);
 
-  // 4. Ходовая (поверх нижней части корпуса)
-  if (chImg) ctx.drawImage(chImg, chLeft, chTop, chImg.width * scale, chImg.height * scale);
+  // 4. Ходовая (рисуется без поворота отдачи, слегка сдвигается по X)
+  ctx.restore();
+  if (chImg) ctx.drawImage(chImg, chLeft + recoilX * 0.45, chTop, chImg.width * scale, chImg.height * scale);
+  ctx.save();
+  ctx.translate(recoilX, 0);
+  ctx.rotate(recoilPitch);
 
-  // 5. Внешний обвес и малые башни на корпусе
+  // 5. Обвес и малые башни на корпусе
   if (hImg && Array.isArray(eq.hullExternal)) {
     const hSlots = eq.hull.art?.externalSlots || [];
     eq.hullExternal.forEach((extMod, idx) => {
@@ -952,7 +1042,10 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
         if (subGunImg && subGunMod) {
           const sgAnchor = resolvedMod.art?.gunAnchor || { x: extImg.width - 2, y: Math.floor(extImg.height / 2) };
           const sgPivot = subGunMod.art?.mountPivot || { x: 4, y: Math.floor(subGunImg.height / 2) };
-          ctx.drawImage(subGunImg, subLeft + (sgAnchor.x - sgPivot.x) * scale, subTop + (sgAnchor.y - sgPivot.y) * scale, subGunImg.width * scale, subGunImg.height * scale);
+          const sgx = subLeft + (sgAnchor.x - sgPivot.x) * scale;
+          const sgy = subTop + (sgAnchor.y - sgPivot.y) * scale;
+          ctx.drawImage(subGunImg, sgx, sgy, subGunImg.width * scale, subGunImg.height * scale);
+          muzzles.push({ x: sgx + subGunImg.width * scale, y: sgy + (subGunImg.height * scale) / 2 });
         }
         ctx.drawImage(extImg, subLeft, subTop, extImg.width * scale, extImg.height * scale);
       } else {
@@ -966,7 +1059,7 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   if (tImg) {
     ctx.drawImage(tImg, tLeft, tTop, tImg.width * scale, tImg.height * scale);
 
-    // 7. Внешний обвес и малые башни на основной башне
+    // 7. Обвес и малые башни на основной башне
     if (Array.isArray(eq.turretExternal)) {
       const tSlots = eq.turret.art?.externalSlots || [];
       eq.turretExternal.forEach((extMod, idx) => {
@@ -991,7 +1084,10 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
           if (subGunImg && subGunMod) {
             const sgAnchor = resolvedMod.art?.gunAnchor || { x: extImg.width - 2, y: Math.floor(extImg.height / 2) };
             const sgPivot = subGunMod.art?.mountPivot || { x: 4, y: Math.floor(subGunImg.height / 2) };
-            ctx.drawImage(subGunImg, subLeft + (sgAnchor.x - sgPivot.x) * scale, subTop + (sgAnchor.y - sgPivot.y) * scale, subGunImg.width * scale, subGunImg.height * scale);
+            const sgx = subLeft + (sgAnchor.x - sgPivot.x) * scale;
+            const sgy = subTop + (sgAnchor.y - sgPivot.y) * scale;
+            ctx.drawImage(subGunImg, sgx, sgy, subGunImg.width * scale, subGunImg.height * scale);
+            muzzles.push({ x: sgx + subGunImg.width * scale, y: sgy + (subGunImg.height * scale) / 2 });
           }
           ctx.drawImage(extImg, subLeft, subTop, extImg.width * scale, extImg.height * scale);
         } else {
@@ -1001,7 +1097,7 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
       });
     }
 
-    // 8. Глаз на крыше башни (игрока или врага)
+    // 8. Глаз на крыше башни
     if (eyeImg && eq.turret.art?.brainAnchor) {
       const frameW = Math.floor(eyeImg.width / eyeCfg.frameCount);
       const frameH = eyeImg.height;
@@ -1021,6 +1117,23 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
     }
   }
 
+  // 9. Спрайт вспышки выстрела (fx_shot_80.png) на дульном срезе стреляющих пушек
+  if (shotAnim && shotImg && muzzles.length > 0) {
+    const fw = Math.floor(shotImg.width / SHOT_FX_SPRITE.frameCount);
+    const fh = shotImg.height;
+    const drawW = fw * scale * 1.15;
+    const drawH = fh * scale * 1.15;
+
+    muzzles.forEach(mz => {
+      ctx.drawImage(
+        shotImg,
+        shotAnim.frameIdx * fw, 0, fw, fh,
+        mz.x - 4 * scale, mz.y - drawH / 2, drawW, drawH
+      );
+    });
+  }
+
+  ctx.restore();
   ctx.restore();
 
   const hullH = hImg ? hImg.height : 45;
@@ -1048,7 +1161,7 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   return { centerX, aimY, radius: Math.max(42, (chW * scale) * 0.5) };
 }
 
-let lastEnemyHitboxes = [];
+let lastEnemyHitboxes = Array.of();
 
 function renderBattleCanvases() {
   if (!battleState) return;
@@ -1067,18 +1180,18 @@ function renderBattleCanvases() {
     const pEq = {
       ...(battleState.player.stats?.equipped || {}),
       hullGun: typeof getCraftedModuleByUid === 'function' ? getCraftedModuleByUid(gameState.tank?.hullGun) : null,
-      hullExternal: gameState.tank?.hullExternal || [],
-      turretExternal: gameState.tank?.turretExternal || [],
+      hullExternal: gameState.tank?.hullExternal || Array.of(),
+      turretExternal: gameState.tank?.turretExternal || Array.of(),
       subTurretGuns: gameState.tank?.subTurretGuns || {}
     };
-
     const hasBrain = Boolean(pEq.brainCase);
-    drawBattleTankUnit(ctx, pEq, Math.round(w * 0.34), Math.round(h * 0.80), scale, false, false, hasBrain ? 'player' : null);
-
-    if (battleFxFlash.player > 0) {
-      ctx.fillStyle = 'rgba(255, 220, 80, 0.35)';
-      ctx.fillRect(0, 0, w, h);
-    }
+    drawBattleTankUnit(
+      ctx, pEq,
+      Math.round(w * 0.34), Math.round(h * 0.80),
+      scale, false, false,
+      hasBrain ? 'player' : null,
+      getShotAnimProgress('player')
+    );
   }
 
   const eCanvas = document.getElementById('btlEnemyCanvas');
@@ -1119,19 +1232,16 @@ function renderBattleCanvases() {
         pos.s * dpr,
         true,
         idx === battleState.selectedEnemyIdx,
-        'enemy'
+        'enemy',
+        getShotAnimProgress('enemy', idx)
       );
       if (hit) {
         lastEnemyHitboxes.push({ idx, cx: hit.centerX / dpr, cy: hit.aimY / dpr, r: hit.radius / dpr });
       }
     });
-
-    if (battleFxFlash.enemy > 0) {
-      ctx.fillStyle = 'rgba(230, 57, 70, 0.32)';
-      ctx.fillRect(0, 0, w, h);
-    }
   }
 }
+
 
 document.addEventListener('DOMContentLoaded', () => {
   const bind = (id, fn) => {
