@@ -259,6 +259,66 @@ function generateProceduralEnemyTank(difficulty, index) {
   };
 }
 
+// Множители характеристик пилота: 100 инт = х2 к силе, 100 реакции = х0.5 к расходу времени
+function getPilotBattleModifiers() {
+  const intVal = Math.max(1, Number(gameState?.skills?.intelligence) || 1);
+  const spdVal = Math.max(1, Number(gameState?.skills?.charisma) || 1);
+  const luckVal = Math.max(1, Number(gameState?.skills?.luck) || 1);
+
+  return {
+    intMult: 1 + (intVal - 1) / 99,           // 1.00 .. 2.00 при 100 инт
+    timeMult: 1 / (1 + (spdVal - 1) / 99),    // 1.00 .. 0.50 при 100 реакции
+    luckAccBonus: (luckVal - 1) * 0.15,       // до +15% к точности
+    luckCritBonus: (luckVal - 1) * 0.20,      // до +20% к шансу крита
+    luckPenMult: 1 + (luckVal - 1) * 0.0015   // до +15% к бронепробитию
+  };
+}
+
+function getBattleSkillCosts() {
+  const st = battleState?.player?.stats || {};
+  const mods = getPilotBattleModifiers();
+  const caliber = Number(st.caliber) || 37;
+  const speedKmh = Number(st.finalSpeedKmh) || 30;
+  const isOverweight = Boolean(st.isOverweight);
+
+  const roundSec = (raw) => Math.max(0.3, Number((raw * mods.timeMult).toFixed(1)));
+
+  // Прицелиться: база 2.0с + калибр/50 (для 50мм = 3.0с), ускоряется Реакцией
+  const aimSec = roundSec(2.0 + caliber / 50);
+  const aimBonusPct = Math.round(25 * mods.intMult);
+
+  // Оборониться (ромб): база 2.5с + штраф за низкую скорость/перегруз
+  const slowPenalty = speedKmh < 25 ? (25 - speedKmh) * 0.04 : 0;
+  const weightPenalty = isOverweight ? 1.0 : 0;
+  const defendSec = roundSec(2.5 + slowPenalty + weightPenalty);
+  const defendArmorPct = Math.round(25 * mods.intMult);
+
+  // Спецвыстрелы (активируют режим следующего выстрела)
+  const aimedShotSec = roundSec(1.5);
+  const ammoRackSec = roundSec(2.0);
+  const trackShotSec = roundSec(1.5);
+  const opticsShotSec = roundSec(1.5);
+  const repairSec = roundSec(2.0);
+
+  // Подъехать на 10м: 10 / speedMs * штраф за перегруз * Реакция
+  const speedMs = Math.max(3, Number(st.finalSpeedMs) || 8);
+  const move10Sec = roundSec((10 / speedMs) * (isOverweight ? 1.35 : 1.0));
+
+  return {
+    mods,
+    aimSec,
+    aimBonusPct,
+    defendSec,
+    defendArmorPct,
+    aimedShotSec,
+    ammoRackSec,
+    trackShotSec,
+    opticsShotSec,
+    repairSec,
+    move10Sec
+  };
+}
+
 function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish = null } = {}) {
   const st = typeof getPlayerTankCombatStats === 'function' ? getPlayerTankCombatStats() : null;
   if (!st) return;
@@ -271,15 +331,11 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
   const enemies = [];
   for (let i = 0; i < count; i++) {
     const en = generateProceduralEnemyTank(difficulty, i);
-    // У каждого врага своя дистанция (второй/третий танк в эшелоне стоит дальше)
     en.distance = baseDist + i * (60 + Math.floor(Math.random() * 3) * 30);
+    en.debuffs = { tracked: 0, blinded: 0 };
     enemies.push(en);
   }
 
-
-  const startDist = 500 + Math.floor(Math.random() * 6) * 50;
-
-  // Орудия игрока: на старте боя полностью заряжены (reloadProgress === reloadTime)
   const playerWeapons = (st.weapons || []).map((w, idx) => {
     const rTime = Math.max(0.5, Number(w.reloadTime) || 2.5);
     return {
@@ -296,10 +352,9 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
     title,
     turn: 1,
     isEnemyTurn: false,
-    distance: startDist,
+    isFiringSequence: false,
     maxTurnAp: 5.0,
     remainingAp: 5.0,
-    hasMovedThisTurn: false,
     selectedEnemyIdx: 0,
     player: {
       hp: Math.max(1, st.maxHp),
@@ -310,13 +365,23 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
       critChance: st.totalCritChance || 5,
       critDamage: st.critDamage || 130,
       weapons: playerWeapons,
-      stats: st
+      stats: st,
+      buffs: {
+        aimBonusPct: 0,     // от «Прицелиться» (до выстрела или движения)
+        defendArmorPct: 0,  // от «Оборониться» (до выстрела или движения)
+        shotMode: null      // 'weakspot' | 'ammorack' | 'track' | 'optics'
+      },
+      debuffs: {
+        tracked: 0,
+        blinded: 0
+      }
     },
     enemies,
     logs: [],
     pendingResult: null,
     onFinish
   };
+
   const distSummary = enemies.map(e => `${e.distance} м`).join(', ');
   addBattleLog(`⚔️ <b>${title}</b>! Противников: <b>${enemies.length}</b>. Дистанция: <b>${distSummary}</b>.`);
   if (playerWeapons.length === 0) {
@@ -331,31 +396,7 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
 
   renderBattleUI();
 }
-
-
-function addBattleLog(htmlText) {
-  if (!battleState) return;
-  battleState.logs.unshift(htmlText);
-  if (battleState.logs.length > 40) battleState.logs.pop();
-  const feed = document.getElementById('btlLogFeed');
-  if (feed) {
-    feed.innerHTML = battleState.logs.map(line => `<div style="border-bottom:1px solid rgba(0,0,0,0.12); padding-bottom:3px;">${line}</div>`).join('');
-  }
-}
-
-function getSelectedEnemy() {
-  if (!battleState) return null;
-  let target = battleState.enemies[battleState.selectedEnemyIdx];
-  if (!target || !target.alive) {
-    const firstAlive = battleState.enemies.findIndex(e => e.alive);
-    if (firstAlive === -1) return null;
-    battleState.selectedEnemyIdx = firstAlive;
-    target = battleState.enemies[firstAlive];
-  }
-  return target;
-}
-
-function resolveShotBallistics({ attackerName, targetName, weapon, distance, targetArmor, targetRicochet }) {
+function resolveShotBallistics({ attackerName, targetName, weapon, distance, targetArmor, targetRicochet, isPlayer = false, shotMode = null, aimBonusPct = 0, targetTracked = false }) {
   const maxRange = Number(weapon.range) || 400;
   if (distance > maxRange + 150) {
     return {
@@ -367,8 +408,24 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
     };
   }
 
+  const pMods = isPlayer ? getPilotBattleModifiers() : { intMult: 1, luckAccBonus: 0, luckCritBonus: 0, luckPenMult: 1 };
   const rangePenalty = distance > maxRange ? (distance - maxRange) * 0.25 : (distance / maxRange) * 12;
-  const hitChance = Math.min(96, Math.max(12, Math.round((Number(weapon.totalAccuracy || weapon.accuracy) || 65) - rangePenalty)));
+  const trackedBonus = targetTracked ? 15 : 0;
+
+  // Спецвыстрелы меняют точность (Интеллект смягчает штраф)
+  let modeAccMod = 0;
+  if (shotMode === 'weakspot') modeAccMod = -Math.max(8, Math.round(25 / pMods.intMult));
+  else if (shotMode === 'track') modeAccMod = -Math.max(5, Math.round(15 / pMods.intMult));
+  else if (shotMode === 'optics') modeAccMod = -Math.max(7, Math.round(20 / pMods.intMult));
+
+  let hitChance = Math.min(97, Math.max(8, Math.round(
+    (Number(weapon.totalAccuracy || weapon.accuracy) || 65) - rangePenalty + aimBonusPct + trackedBonus + modeAccMod + pMods.luckAccBonus
+  )));
+
+  // «В боеукладку» — фиксированный базовый шанс 10% (растёт от Интеллекта и Удачи)
+  if (shotMode === 'ammorack') {
+    hitChance = Math.min(45, Math.max(10, Math.round(10 * pMods.intMult + pMods.luckAccBonus * 0.5)));
+  }
 
   if (Math.random() * 100 > hitChance) {
     return {
@@ -380,7 +437,8 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
     };
   }
 
-  const ricChance = Math.min(45, Math.max(0, Number(targetRicochet) || 0));
+  // Прицельные выстрелы по гусле/триплексу не рикошетят, обычные проверяют рикошет
+  const ricChance = (shotMode === 'track' || shotMode === 'optics') ? 0 : Math.min(45, Math.max(0, Number(targetRicochet) || 0));
   if (Math.random() * 100 < ricChance) {
     return {
       hit: false,
@@ -391,8 +449,30 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
     };
   }
 
+  // Попадание в гуслю или триплекс не требует пробития основной лобовой брони, но наносит 35% урона + дебафф
+  if (shotMode === 'track' || shotMode === 'optics') {
+    const lightDmg = Math.max(1, Math.round((Number(weapon.damage) || 5) * 0.35));
+    const debuffType = shotMode === 'track' ? 'tracked' : 'blinded';
+    const badgeLabel = shotMode === 'track' ? `ГУСЛЯ! -${lightDmg}` : `СЛЕПОТА! -${lightDmg}`;
+    const logLabel = shotMode === 'track'
+      ? `⛓️ <b>${attackerName}</b> перебивает гусеницу ${targetName} (<b>-${lightDmg} ОЗ</b>, обездвижен на 2 хода)!`
+      : `👁️ <b>${attackerName}</b> разбивает триплекс ${targetName} (<b>-${lightDmg} ОЗ</b>, ослеплён на 2 хода)!`;
+
+    return {
+      hit: true,
+      outcomeType: 'hit',
+      damage: lightDmg,
+      isCrit: false,
+      appliedDebuff: debuffType,
+      badgeText: badgeLabel,
+      badgeKind: 'crit',
+      text: logLabel
+    };
+  }
+
+  // Проверка бронепробития (с бонусом Удачи)
   const distPenMult = Math.max(0.75, 1 - (distance / 2500));
-  const penRoll = (Number(weapon.penetration) || 10) * distPenMult * (0.85 + Math.random() * 0.30);
+  const penRoll = (Number(weapon.penetration) || 10) * distPenMult * pMods.luckPenMult * (0.85 + Math.random() * 0.30);
   const effArmor = Number(targetArmor) || 0;
 
   if (penRoll < effArmor) {
@@ -406,31 +486,36 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
   }
 
   let dmg = Math.max(1, Math.round((Number(weapon.damage) || 5) * (0.9 + Math.random() * 0.2)));
-  const critChance = Number(weapon.totalCritChance) || 5;
-  const isCrit = Math.random() * 100 < critChance;
+  const critChance = (Number(weapon.totalCritChance) || 5) + pMods.luckCritBonus;
+  const isCrit = shotMode === 'weakspot' || shotMode === 'ammorack' || (Math.random() * 100 < critChance);
+
   if (isCrit) {
-    const critMult = (Number(weapon.critDamage) || 130) / 100;
+    let critMult = (Number(weapon.critDamage) || 130) / 100;
+    if (shotMode === 'ammorack') critMult *= 2;
     dmg = Math.max(dmg + 1, Math.round(dmg * critMult));
   }
+
+  // 2% шанс мгновенного подрыва боеукладки (если не босс)
+  const instantKill = shotMode === 'ammorack' && Math.random() < 0.02;
 
   return {
     hit: true,
     outcomeType: 'hit',
     damage: dmg,
     isCrit,
-    badgeText: isCrit ? `КРИТ! -${dmg}` : `-${dmg}`,
+    instantKill,
+    badgeText: instantKill ? '💥 ВЗРЫВ БК!' : (isCrit ? `КРИТ! -${dmg}` : `-${dmg}`),
     badgeKind: isCrit ? 'crit' : 'hit',
-    text: isCrit
-      ? `💥 <b>КРИТ! ${attackerName}</b> (${weapon.title}) пробивает ${targetName} на <b>-${dmg} ОЗ</b>!`
-      : `🔥 <b>${attackerName}</b> (${weapon.title}) пробивает ${targetName} на <b>-${dmg} ОЗ</b>.`
+    text: instantKill
+      ? `☢️ <b>ДЕТОНАЦИЯ БОЕУКЛАДКИ!</b> ${attackerName} уничтожает ${targetName} одним попаданием!`
+      : (isCrit
+        ? `💥 <b>КРИТ! ${attackerName}</b> (${weapon.title}) пробивает ${targetName} на <b>-${dmg} ОЗ</b>!`
+        : `🔥 <b>${attackerName}</b> (${weapon.title}) пробивает ${targetName} на <b>-${dmg} ОЗ</b>.`)
   };
 }
 
-
-
-// Нажатие на первую кнопку: либо Огонь (если есть заряженное орудие, стоит 0 ОД), либо Перезарядка (+1с за клик)
 function handlePrimaryFireOrReloadClick() {
-  if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
+  if (!battleState || !battleState.active || battleState.isEnemyTurn || battleState.isFiringSequence) return;
   const weapons = battleState.player.weapons;
   if (weapons.length === 0) return;
 
@@ -442,12 +527,29 @@ function handlePrimaryFireOrReloadClick() {
   }
 }
 
+const battleWaitMs = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-function playerFireAllWeapons(readyGuns) {
+async function playerFireAllWeapons(readyGuns) {
   const target = getSelectedEnemy();
-  if (!target) return;
+  if (!target || battleState.isFiringSequence) return;
 
-  let totalDealt = 0;
+  battleState.isFiringSequence = true;
+  const activeAimBonus = battleState.player.buffs.aimBonusPct || 0;
+  const activeShotMode = battleState.player.buffs.shotMode || null;
+
+  // При выстреле сбрасываются «Прицелиться», «Оборониться» и режим спецвыстрела
+  battleState.player.buffs.aimBonusPct = 0;
+  battleState.player.buffs.defendArmorPct = 0;
+  battleState.player.buffs.shotMode = null;
+
+  readyGuns.forEach(w => {
+    w.reloadProgress = 0;
+  });
+  triggerTankShotAnimation('player', 0, readyGuns);
+  renderBattleUI();
+
+  await battleWaitMs(280);
+  if (!battleState || !battleState.active) return;
 
   let bestHitOutcome = null;
   const targetIdxForFx = battleState.selectedEnemyIdx;
@@ -457,26 +559,31 @@ function playerFireAllWeapons(readyGuns) {
     if (!curTarget) return;
 
     const curTargetIdx = battleState.selectedEnemyIdx;
-    w.reloadProgress = 0;
-
     const res = resolveShotBallistics({
       attackerName: 'Ваш танк',
       targetName: curTarget.title,
       weapon: w,
       distance: curTarget.distance,
       targetArmor: curTarget.armor,
-      targetRicochet: curTarget.ricochet
+      targetRicochet: curTarget.ricochet,
+      isPlayer: true,
+      shotMode: wIdx === 0 ? activeShotMode : null,
+      aimBonusPct: activeAimBonus,
+      targetTracked: (curTarget.debuffs?.tracked || 0) > 0
     });
 
     if (res.outcomeType === 'hit') bestHitOutcome = 'hit';
     else if (res.outcomeType === 'block' && bestHitOutcome !== 'hit') bestHitOutcome = 'block';
 
-    spawnBattleFloatingText('enemy', curTargetIdx, res.badgeText, res.badgeKind, 110 + wIdx * 150);
-
+    spawnBattleFloatingText('enemy', curTargetIdx, res.badgeText, res.badgeKind, wIdx * 300, wIdx);
     addBattleLog(res.text);
+
     if (res.hit) {
-      curTarget.hp = Math.max(0, curTarget.hp - res.damage);
-      totalDealt += res.damage;
+      if (res.appliedDebuff) {
+        if (!curTarget.debuffs) curTarget.debuffs = { tracked: 0, blinded: 0 };
+        curTarget.debuffs[res.appliedDebuff] = 2;
+      }
+      curTarget.hp = res.instantKill ? 0 : Math.max(0, curTarget.hp - res.damage);
       if (curTarget.hp <= 0) {
         curTarget.alive = false;
         addBattleLog(`💀 <b>${curTarget.title} уничтожен!</b>`);
@@ -485,14 +592,11 @@ function playerFireAllWeapons(readyGuns) {
     }
   });
 
-
-  triggerTankShotAnimation('player', 0, readyGuns);
   if (bestHitOutcome) {
-    triggerTankHitAnimation('enemy', targetIdxForFx, bestHitOutcome);
+    triggerTankHitAnimation('enemy', targetIdxForFx, bestHitOutcome, 0);
   }
 
-
-
+  battleState.isFiringSequence = false;
   renderBattleUI();
   checkBattleEndConditions();
 }
@@ -507,7 +611,6 @@ function playerReloadStep() {
   const unready = battleState.player.weapons.filter(w => w.reloadProgress < w.reloadTime - 0.001);
   if (unready.length === 0) return;
 
-  // Считаем шаг строго 1.0 сек (или меньше, если до полной зарядки осталось 0.5 сек или мало ОД)
   const maxRem = Math.max(...unready.map(w => w.reloadTime - w.reloadProgress));
   const stepSec = Number(Math.min(1.0, maxRem, battleState.remainingAp).toFixed(2));
   if (stepSec <= 0) return;
@@ -532,84 +635,112 @@ function playerReloadStep() {
   renderBattleUI();
 }
 
-
+// Движение игрока: «Подъехать» — каждое нажатие сокращает дистанцию на 10м и тратит ОД по скорости/перегрузу
 function playerMoveCloser() {
-  if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
-  if (battleState.remainingAp <= 0.001) {
-    addBattleLog('⏳ Недостаточно ОД для движения!');
+  if (!battleState || !battleState.active || battleState.isEnemyTurn || battleState.isFiringSequence) return;
+  if ((battleState.player.debuffs?.tracked || 0) > 0) {
+    addBattleLog('⛓️ Гусеница сбита! Используйте «Чинить» в способностях.');
     return;
   }
 
-  const moveSec = battleState.remainingAp;
-  const stepMeters = Math.max(15, Math.round(battleState.player.speedMs * moveSec));
+  const costs = getBattleSkillCosts();
+  if (battleState.remainingAp + 0.001 < costs.move10Sec) {
+    addBattleLog(`⏳ Для рывка на 10м нужно <b>${costs.move10Sec}с ОД</b>!`);
+    return;
+  }
 
+  // При движении сбрасываются «Прицелиться» и «Оборониться»
+  battleState.player.buffs.aimBonusPct = 0;
+  battleState.player.buffs.defendArmorPct = 0;
+
+  battleState.remainingAp = Math.max(0, Number((battleState.remainingAp - costs.move10Sec).toFixed(2)));
   battleState.enemies.forEach(en => {
     if (en.alive) {
-      en.distance = Math.max(50, (Number(en.distance) || 500) - stepMeters);
+      en.distance = Math.max(50, (Number(en.distance) || 500) - 10);
     }
   });
 
-  battleState.remainingAp = 0;
-  battleState.hasMovedThisTurn = true;
-
   const target = getSelectedEnemy();
   const targetDistText = target ? ` До цели: <b>${target.distance} м</b>.` : '';
-  addBattleLog(`🚜 Сближение на <b>${stepMeters} м</b> (${moveSec}с).${targetDistText}`);
+  addBattleLog(`🚜 Подъехали на <b>10 м</b> (-${costs.move10Sec}с ОД).${targetDistText}`);
   triggerTankMoveAnimation('player', 0);
-
   renderBattleUI();
 }
 
-
-function endPlayerBattleTurn() {
-  if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
+async function endPlayerBattleTurn() {
+  if (!battleState || !battleState.active || battleState.isEnemyTurn || battleState.isFiringSequence) return;
 
   battleState.isEnemyTurn = true;
   const rationsPopup = document.getElementById('btlRationsPopup');
   if (rationsPopup) rationsPopup.classList.add('hidden');
   renderBattleUI();
 
-  setTimeout(() => {
-    if (!battleState || !battleState.active) return;
-    
-    const aliveEnemies = battleState.enemies.filter(e => e.alive);
-    aliveEnemies.forEach(en => {
-      const realEnemyIdx = battleState.enemies.indexOf(en);
+  await battleWaitMs(300);
+
+  const playerArmorMult = 1 + (battleState.player.buffs.defendArmorPct || 0) / 100;
+  const effectivePlayerArmor = Number((battleState.player.armor * playerArmorMult).toFixed(1));
+
+  for (let i = 0; i < battleState.enemies.length; i++) {
+    if (!battleState || !battleState.active || battleState.player.hp <= 0) break;
+    const en = battleState.enemies[i];
+    if (!en || !en.alive) continue;
+
+    if ((en.debuffs?.blinded || 0) > 0) {
+      en.debuffs.blinded -= 1;
+      addBattleLog(`👁️ <b>${en.title}</b> ослеплён и пропускает ход!`);
+      await battleWaitMs(450);
+      continue;
+    }
+
+    const isTracked = (en.debuffs?.tracked || 0) > 0;
+    if (isTracked) {
+      en.debuffs.tracked -= 1;
+      addBattleLog(`⛓️ <b>${en.title}</b> обездвижен (сбита гусеница)!`);
+    } else {
       const maxEnRange = Math.max(...en.weapons.map(w => w.range || 350));
       if (en.distance > maxEnRange) {
         const moveM = Math.max(25, Math.round((en.speedMs || 10) * 5));
         en.distance = Math.max(50, en.distance - moveM);
-        triggerTankMoveAnimation('enemy', realEnemyIdx);
+        triggerTankMoveAnimation('enemy', i);
         addBattleLog(`⚠️ <b>${en.title}</b> сближается на ${moveM} м (дистанция <b>${en.distance} м</b>).`);
+        renderBattleUI();
+        await battleWaitMs(520);
       }
+    }
 
+    const firedEnemyGuns = [];
+    en.weapons.forEach(w => {
+      if (w.cooldown > 0) {
+        w.cooldown -= 1;
+        return;
+      }
+      w.cooldown = Math.max(0, (w.reloadTurns || 1) - 1);
+      firedEnemyGuns.push(w);
+    });
 
-      const firedEnemyGuns = [];
+    if (firedEnemyGuns.length > 0) {
+      triggerTankShotAnimation('enemy', i, firedEnemyGuns);
+      await battleWaitMs(520);
+      if (!battleState || !battleState.active) break;
+
       let enemyHitOutcome = null;
-
-      en.weapons.forEach((w, wIdx) => {
-        if (w.cooldown > 0) {
-          w.cooldown -= 1;
-          return;
-        }
-        w.cooldown = Math.max(0, (w.reloadTurns || 1) - 1);
-        firedEnemyGuns.push(w);
-
+      firedEnemyGuns.forEach((w, wIdx) => {
         const res = resolveShotBallistics({
           attackerName: en.title,
           targetName: 'ваш танк',
           weapon: w,
           distance: en.distance,
-          targetArmor: battleState.player.armor,
-          targetRicochet: battleState.player.ricochet
+          targetArmor: effectivePlayerArmor,
+          targetRicochet: battleState.player.ricochet,
+          isPlayer: false
         });
 
         if (res.outcomeType === 'hit') enemyHitOutcome = 'hit';
         else if (res.outcomeType === 'block' && enemyHitOutcome !== 'hit') enemyHitOutcome = 'block';
 
-        spawnBattleFloatingText('player', 0, res.badgeText, res.badgeKind, 110 + wIdx * 150);
-
+        spawnBattleFloatingText('player', 0, res.badgeText, res.badgeKind, wIdx * 300, wIdx);
         addBattleLog(res.text);
+
         if (res.hit) {
           battleState.player.hp = Math.max(0, battleState.player.hp - res.damage);
           if (battleState.player.hp <= 0) {
@@ -618,62 +749,136 @@ function endPlayerBattleTurn() {
         }
       });
 
-
-      if (firedEnemyGuns.length > 0) {
-        triggerTankShotAnimation('enemy', realEnemyIdx, firedEnemyGuns);
-      }
       if (enemyHitOutcome) {
-        triggerTankHitAnimation('player', 0, enemyHitOutcome);
+        triggerTankHitAnimation('player', 0, enemyHitOutcome, 0);
       }
 
-    });
+      renderBattleUI();
+      if (battleState.player.hp <= 0) break;
+    }
 
+    await battleWaitMs(550);
+  }
 
-    battleState.turn += 1;
-    battleState.isEnemyTurn = false;
-    battleState.hasMovedThisTurn = false;
-    battleState.maxTurnAp = 5.0;
-    battleState.remainingAp = 5.0;
+  if (!battleState || !battleState.active) return;
 
-    renderBattleUI();
-    checkBattleEndConditions();
-  }, 550);
-}
+  battleState.turn += 1;
+  battleState.isEnemyTurn = false;
+  battleState.maxTurnAp = 5.0;
+  battleState.remainingAp = 5.0;
 
-let battleFxFlash = { player: 0, enemy: 0 };
-
-function triggerBattleMuzzleFlash(side, isHit) {
-  battleFxFlash[side] = isHit ? 2 : 1;
-  renderBattleCanvases();
-  setTimeout(() => {
-    battleFxFlash[side] = 0;
-    renderBattleCanvases();
-  }, 240);
+  renderBattleUI();
+  checkBattleEndConditions();
 }
 
 function toggleBattleRationsPopup() {
   const popup = document.getElementById('btlRationsPopup');
-  if (!popup || !battleState || !battleState.active) return;
+  if (!popup || !battleState || !battleState.active || battleState.isEnemyTurn) return;
 
   if (!popup.classList.contains('hidden')) {
     popup.classList.add('hidden');
     return;
   }
 
+  const c = getBattleSkillCosts();
+  const ap = battleState.remainingAp;
+  const buffs = battleState.player.buffs;
+  const debuffs = battleState.player.debuffs;
+  const hasDebuff = (debuffs.tracked || 0) > 0 || (debuffs.blinded || 0) > 0;
   const r = gameState.rations || {};
-  const items = [
-    { key: 'rusk', title: '🍞 Сухарь', desc: '+25% ОЗ', qty: Number(r.rusk) || 0 },
-    { key: 'ration', title: '🥫 Сухпай', desc: '+50% ОЗ', qty: Number(r.ration) || 0 },
-    { key: 'potato', title: '🥔 Картошка', desc: 'Ход +1с (6с)', qty: Number(r.potato) || 0 },
-    { key: 'choco', title: '🍫 Шоколадка', desc: 'Ход +2с (7с)', qty: Number(r.choco) || 0 }
-  ];
 
-  popup.innerHTML = items.map(it => `
-    <button type="button" class="btn-buy" data-ration-use="${it.key}" style="display:flex; justify-content:space-between; padding:6px 10px; font-size:12px;" ${it.qty <= 0 ? 'disabled' : ''}>
-      <span>${it.title} (${it.desc})</span>
-      <b>${it.qty} шт.</b>
+  const skillsHtml = [
+    {
+      id: 'aim',
+      title: `🎯 Прицелиться (+${c.aimBonusPct}% точн.)`,
+      sub: 'До выстрела/движения',
+      cost: `${c.aimSec}с`,
+      active: buffs.aimBonusPct > 0,
+      disabled: ap + 0.001 < c.aimSec || buffs.aimBonusPct > 0
+    },
+    {
+      id: 'defend',
+      title: `🛡️ Оборониться (+${c.defendArmorPct}% брони)`,
+      sub: 'Встать ромбом до действия',
+      cost: `${c.defendSec}с`,
+      active: buffs.defendArmorPct > 0,
+      disabled: ap + 0.001 < c.defendSec || buffs.defendArmorPct > 0
+    },
+    {
+      id: 'weakspot',
+      title: '🔍 Выцелить (100% крит)',
+      sub: 'Штраф точности, гарантированный крит',
+      cost: `${c.aimedShotSec}с`,
+      active: buffs.shotMode === 'weakspot',
+      disabled: ap + 0.001 < c.aimedShotSec || buffs.shotMode === 'weakspot'
+    },
+    {
+      id: 'ammorack',
+      title: '💣 В боеукладку (крит ×2)',
+      sub: 'Низкий шанс, 2% мгновенный подрыв',
+      cost: `${c.ammoRackSec}с`,
+      active: buffs.shotMode === 'ammorack',
+      disabled: ap + 0.001 < c.ammoRackSec || buffs.shotMode === 'ammorack'
+    },
+    {
+      id: 'track',
+      title: '⛓️ В гуслю (обездвижить)',
+      sub: 'Сбивает гусеницу на 2 хода',
+      cost: `${c.trackShotSec}с`,
+      active: buffs.shotMode === 'track',
+      disabled: ap + 0.001 < c.trackShotSec || buffs.shotMode === 'track'
+    },
+    {
+      id: 'optics',
+      title: '👁️ В триплекс (ослепить)',
+      sub: 'Враг пропускает 2 хода',
+      cost: `${c.opticsShotSec}с`,
+      active: buffs.shotMode === 'optics',
+      disabled: ap + 0.001 < c.opticsShotSec || buffs.shotMode === 'optics'
+    },
+    {
+      id: 'repair',
+      title: '🔧 Чинить (снять дебафф)',
+      sub: hasDebuff ? 'Убирает сбитую гуслю/слепоту' : 'Нет повреждений',
+      cost: `${c.repairSec}с`,
+      active: false,
+      disabled: !hasDebuff || ap + 0.001 < c.repairSec
+    }
+  ].map(s => `
+    <button type="button" class="btl-skill-row${s.active ? ' is-active-buff' : ''}" data-btl-skill="${s.id}" ${s.disabled ? 'disabled' : ''}>
+      <div style="min-width:0;">
+        <div style="font-size:12px; font-weight:800;">${s.title}</div>
+        <div style="font-size:10px; color:#aaa;">${s.sub}</div>
+      </div>
+      <b style="color:#ffca3a; font-size:11px; white-space:nowrap;">${s.active ? 'АКТИВНО' : s.cost}</b>
     </button>
   `).join('');
+
+  const rationsHtml = [
+    { key: 'rusk', title: '🍞 Сухарь', desc: '+25% ОЗ', qty: Number(r.rusk) || 0 },
+    { key: 'ration', title: '🥫 Сухпай', desc: '+50% ОЗ', qty: Number(r.ration) || 0 },
+    { key: 'potato', title: '🥔 Картошка', desc: '+1с ОД', qty: Number(r.potato) || 0 },
+    { key: 'choco', title: '🍫 Шоколадка', desc: '+2с ОД', qty: Number(r.choco) || 0 }
+  ].map(it => `
+    <button type="button" class="btl-skill-row" data-ration-use="${it.key}" ${it.qty <= 0 ? 'disabled' : ''}>
+      <span style="font-size:11px; font-weight:700;">${it.title} (${it.desc})</span>
+      <b style="color:#8ac926; font-size:11px;">${it.qty} шт.</b>
+    </button>
+  `).join('');
+
+  popup.innerHTML = `
+    <div style="font-size:10px; font-weight:900; color:#ffca3a; text-transform:uppercase; letter-spacing:0.5px;">Боевые приёмы</div>
+    ${skillsHtml}
+    <div style="font-size:10px; font-weight:900; color:#8ac926; text-transform:uppercase; letter-spacing:0.5px; margin-top:4px;">Пайки из бункера</div>
+    ${rationsHtml}
+  `;
+
+  popup.querySelectorAll('[data-btl-skill]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activateBattleSkill(btn.dataset.btlSkill);
+      popup.classList.add('hidden');
+    });
+  });
 
   popup.querySelectorAll('[data-ration-use]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -683,6 +888,46 @@ function toggleBattleRationsPopup() {
   });
 
   popup.classList.remove('hidden');
+}
+
+function activateBattleSkill(skillId) {
+  if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
+  const c = getBattleSkillCosts();
+  const spend = (sec) => {
+    if (battleState.remainingAp + 0.001 < sec) return false;
+    battleState.remainingAp = Math.max(0, Number((battleState.remainingAp - sec).toFixed(2)));
+    return true;
+  };
+
+  if (skillId === 'aim' && spend(c.aimSec)) {
+    battleState.player.buffs.aimBonusPct = c.aimBonusPct;
+    addBattleLog(`🎯 <b>Прицелиться</b> (-${c.aimSec}с): точность следующего выстрела <b>+${c.aimBonusPct}%</b>.`);
+  } else if (skillId === 'defend' && spend(c.defendSec)) {
+    battleState.player.buffs.defendArmorPct = c.defendArmorPct;
+    addBattleLog(`🛡️ <b>Оборониться</b> (-${c.defendSec}с): танк встал ромбом, броня <b>+${c.defendArmorPct}%</b>.`);
+  } else if (skillId === 'weakspot' && spend(c.aimedShotSec)) {
+    battleState.player.buffs.shotMode = 'weakspot';
+    addBattleLog(`🔍 <b>Выцелить</b> (-${c.aimedShotSec}с): следующий выстрел бьёт в уязвимое место.`);
+  } else if (skillId === 'ammorack' && spend(c.ammoRackSec)) {
+    battleState.player.buffs.shotMode = 'ammorack';
+    addBattleLog(`💣 <b>В боеукладку</b> (-${c.ammoRackSec}с): рискованный выстрел по БК!`);
+  } else if (skillId === 'track' && spend(c.trackShotSec)) {
+    battleState.player.buffs.shotMode = 'track';
+    addBattleLog(`⛓️ <b>В гуслю</b> (-${c.trackShotSec}с): прицеливание по ходовой врага.`);
+  } else if (skillId === 'optics' && spend(c.opticsShotSec)) {
+    battleState.player.buffs.shotMode = 'optics';
+    addBattleLog(`👁️ <b>В триплекс</b> (-${c.opticsShotSec}с): прицеливание по приборам наблюдения.`);
+  } else if (skillId === 'repair' && spend(c.repairSec)) {
+    if (battleState.player.debuffs.tracked > 0) {
+      battleState.player.debuffs.tracked = 0;
+      addBattleLog(`🔧 <b>Чинить</b> (-${c.repairSec}с): гусеница восстановлена!`);
+    } else if (battleState.player.debuffs.blinded > 0) {
+      battleState.player.debuffs.blinded = 0;
+      addBattleLog(`🔧 <b>Чинить</b> (-${c.repairSec}с): триплекс заменён!`);
+    }
+  }
+
+  renderBattleUI();
 }
 
 function useBattleRation(key) {
@@ -696,13 +941,11 @@ function useBattleRation(key) {
     const heal = Math.max(10, Math.round(battleState.player.maxHp * 0.25));
     battleState.player.hp = Math.min(battleState.player.maxHp, battleState.player.hp + heal);
     spawnBattleFloatingText('player', 0, `+${heal} ОЗ`, 'heal', 0);
-
     addBattleLog(`🍞 Использован Сухарь: восстановлено <b>+${heal} ОЗ</b>.`);
   } else if (key === 'ration') {
     const heal = Math.max(20, Math.round(battleState.player.maxHp * 0.50));
     battleState.player.hp = Math.min(battleState.player.maxHp, battleState.player.hp + heal);
     spawnBattleFloatingText('player', 0, `+${heal} ОЗ`, 'heal', 0);
-
     addBattleLog(`🥫 Использован Сухпай: восстановлено <b>+${heal} ОЗ</b>.`);
   } else if (key === 'potato') {
     battleState.maxTurnAp += 1.0;
@@ -714,9 +957,9 @@ function useBattleRation(key) {
     addBattleLog(`🍫 Шоколадка «Феликсовна»: добавлено <b>+2с (+40% ОД)</b>!`);
   }
 
-  
   renderBattleUI();
 }
+
 
 async function handleBattleRetreat() {
   if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
@@ -884,7 +1127,8 @@ function renderBattleUI() {
       if (iconEl) iconEl.textContent = '🚫';
       fireSub.textContent = 'Нет пушек';
     } else if (unreadyGuns.length === 0) {
-      btnFire.disabled = battleState.isEnemyTurn;
+      btnFire.disabled = battleState.isEnemyTurn || battleState.isFiringSequence;
+
       btnFire.classList.remove('is-reloading');
       fillBg.style.height = '0%';
       if (iconEl) iconEl.textContent = '🎯';
@@ -905,15 +1149,16 @@ function renderBattleUI() {
   // Кнопка движения (тратит остаток ОД)
   const btnMove = document.getElementById('btlBtnMove');
   const moveSub = document.getElementById('btlMoveSub');
+  const costs = getBattleSkillCosts();
   const anyEnemyFar = battleState.enemies.some(e => e.alive && (e.distance || 0) > 50);
+  const isPlayerTracked = (battleState.player.debuffs?.tracked || 0) > 0;
   if (btnMove) {
-    btnMove.disabled = battleState.isEnemyTurn || battleState.remainingAp <= 0.001 || !anyEnemyFar;
+    btnMove.disabled = battleState.isEnemyTurn || battleState.isFiringSequence || isPlayerTracked || battleState.remainingAp + 0.001 < costs.move10Sec || !anyEnemyFar;
+  }
+  if (moveSub) {
+    moveSub.textContent = isPlayerTracked ? 'Гусля сбита' : `-10м (${costs.move10Sec}с)`;
   }
 
-  if (moveSub) {
-    const stepM = Math.max(15, Math.round(p.speedMs * battleState.remainingAp));
-    moveSub.textContent = battleState.remainingAp <= 0.001 ? 'Нет ОД' : `-${stepM}м (${battleState.remainingAp}с)`;
-  }
 
   const btnSkills = document.getElementById('btlBtnSkills');
   const btnEndTurn = document.getElementById('btlBtnEndTurn');
@@ -1052,9 +1297,9 @@ function triggerTankShotAnimation(side, enemyIdx = 0, firedWeapons = []) {
   ensureBattleAnimLoop();
 }
 
-function triggerTankHitAnimation(side, enemyIdx = 0, hitType = 'hit') {
+function triggerTankHitAnimation(side, enemyIdx = 0, hitType = 'hit', delayMs = 0) {
   const cfg = HIT_FX_SPRITES[hitType] || HIT_FX_SPRITES.hit;
-  setTimeout(() => {
+  const run = () => {
     activeHitEffects[side] = {
       startTime: performance.now(),
       duration: cfg.duration,
@@ -1064,8 +1309,11 @@ function triggerTankHitAnimation(side, enemyIdx = 0, hitType = 'hit') {
       offsetY: Math.round((Math.random() - 0.5) * 14)
     };
     ensureBattleAnimLoop();
-  }, 110);
+  };
+  if (delayMs > 0) setTimeout(run, delayMs);
+  else run();
 }
+
 
 function triggerTankDestrAnimation(side, enemyIdx = 0) {
   const item = { startTime: performance.now(), duration: DESTR_FX_SPRITE.duration };
@@ -1095,10 +1343,11 @@ function getMoveAnimProgress(side, enemyIdx = 0) {
     t: elapsed / fx.duration
   };
 }
-function spawnBattleFloatingText(side, enemyIdx, text, kind = 'hit', delayMs = 110) {
+function spawnBattleFloatingText(side, enemyIdx, text, kind = 'hit', delayMs = 110, stackIdx = 0) {
   if (!text) return;
-  const duration = kind === 'crit' ? 1150 : 950;
+  const duration = kind === 'crit' ? 2200 : 1850;
   setTimeout(() => {
+    const dir = stackIdx % 2 === 0 ? -1 : 1;
     activeFloatingTexts.push({
       side,
       enemyIdx,
@@ -1106,7 +1355,8 @@ function spawnBattleFloatingText(side, enemyIdx, text, kind = 'hit', delayMs = 1
       kind,
       startTime: performance.now(),
       duration,
-      offsetX: Math.round((Math.random() - 0.5) * 34)
+      offsetX: dir * (8 + stackIdx * 14),
+      startLiftY: stackIdx * 16
     });
     ensureBattleAnimLoop();
   }, delayMs);
@@ -1123,36 +1373,35 @@ function drawBattleFloatingTextsForSide(ctx, side, dpr, getAnchorPos) {
     const pos = getAnchorPos(ft.enemyIdx);
     if (!pos) return;
 
-    const riseY = t * 52 * dpr;
-    const alpha = t > 0.72 ? Math.max(0, 1 - (t - 0.72) / 0.28) : 1;
+    const riseY = (t * 48 + (ft.startLiftY || 0)) * dpr;
+    const alpha = t > 0.82 ? Math.max(0, 1 - (t - 0.82) / 0.18) : 1;
 
-    // Крит крупнее (22px с эффектом увеличения), остальные 15-17px
-    let baseFontPx = 16;
+    let baseFontPx = 17;
     let fillColor = '#ffca3a';
     let strokeColor = '#14161a';
     let popScale = 1;
 
     if (ft.kind === 'crit') {
-      baseFontPx = 23;
+      baseFontPx = 25;
       fillColor = '#ff4d4d';
       strokeColor = '#fff3b0';
-      popScale = t < 0.15 ? 0.7 + (t / 0.15) * 0.55 : (t < 0.3 ? 1.25 - ((t - 0.15) / 0.15) * 0.25 : 1);
+      popScale = t < 0.12 ? 0.7 + (t / 0.12) * 0.55 : (t < 0.24 ? 1.25 - ((t - 0.12) / 0.12) * 0.25 : 1);
     } else if (ft.kind === 'hit') {
-      baseFontPx = 18;
+      baseFontPx = 19;
       fillColor = '#ff595e';
     } else if (ft.kind === 'block') {
-      baseFontPx = 15;
+      baseFontPx = 16;
       fillColor = '#4cc9f0';
     } else if (ft.kind === 'miss') {
-      baseFontPx = 14;
-      fillColor = '#e5e7eb';
+      baseFontPx = 15;
+      fillColor = '#f1f5f9';
     } else if (ft.kind === 'heal') {
-      baseFontPx = 17;
+      baseFontPx = 18;
       fillColor = '#8ac926';
     }
 
     const x = pos.x + ft.offsetX * dpr;
-    const y = pos.y - riseY;
+    const y = Math.max(24 * dpr, pos.y + 16 * dpr - riseY);
 
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -1163,7 +1412,6 @@ function drawBattleFloatingTextsForSide(ctx, side, dpr, getAnchorPos) {
     ctx.textBaseline = 'middle';
 
     if (ft.kind === 'crit') {
-      // Двойная обводка для крита: тёмная внешняя и светлая внутренняя
       ctx.lineWidth = 5 * dpr;
       ctx.strokeStyle = '#111';
       ctx.strokeText(ft.text, 0, 0);
@@ -1181,6 +1429,8 @@ function drawBattleFloatingTextsForSide(ctx, side, dpr, getAnchorPos) {
     ctx.restore();
   });
 }
+
+
 
 
 function getShotAnimProgress(side, enemyIdx = 0) {

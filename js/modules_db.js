@@ -869,7 +869,7 @@ const TANK_MODULES_DB = {
       caliber: 76,
       damage: 38,
       penetration: 70,
-      reloadTime: 10,
+      reloadTime: 7,
       range: 600,
       critChance: 5,
       critDamage: 130,

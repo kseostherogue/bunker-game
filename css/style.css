@@ -2531,3 +2531,47 @@ html, body {
   color: #f1f3f5;
   border-color: #2ec4b6;
 }
+.battle-rations-popup {
+  position: absolute;
+  left: 8px;
+  right: 104px;
+  top: 34px;
+  bottom: 8px;
+  z-index: 25;
+  background: rgba(18, 20, 26, 0.96);
+  border: 2px solid #ffca3a;
+  border-radius: 8px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-y: auto;
+}
+
+.btl-skill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #252834;
+  border: 1px solid #3c4052;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: #f1f3f5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.btl-skill-row:hover:not(:disabled) {
+  border-color: #ffca3a;
+}
+
+.btl-skill-row:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btl-skill-row.is-active-buff {
+  border-color: #8ac926;
+  background: #1f2d22;
+}
