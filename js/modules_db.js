@@ -681,6 +681,30 @@ const TANK_MODULES_DB = {
       maxRaids: 40
     }
   },
+    mod_gun_20_kwk38: {
+    id: 'mod_gun_20_kwk38',
+    category: 'gun',
+    title: 'Орудие «20-мм KwK 38к»',
+    desc: 'Кустарно изготовленная германская 20-мм автоматическая нарезная танковая пушка, разработанная фирмой Mauser.',
+    price: 60,
+    craftCost: { ferrous: 1, nonferrous: 1, pol: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_20_kwk38_base.png',
+      mountPivot: { x: 22, y: 5 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.1,
+      caliber: 20,
+      damage: 6,
+      penetration: 23,
+      reloadTime: 0.6,
+      range: 400,
+      critChance: 5,
+      critDamage: 130,
+      baseAccuracy: 80,
+      maxRaids: 40
+    }
+  },
     mod_gun_20_2br: {
     id: 'mod_gun_20_2br',
     category: 'gun',
@@ -703,6 +727,30 @@ const TANK_MODULES_DB = {
       critDamage: 130,
       baseAccuracy: 85,
       maxRaids: 40
+    }
+  },
+    mod_gun_20_flack38: {
+    id: 'mod_gun_20_flack38',
+    category: 'gun',
+    title: 'Орудие «20-мм FlaK 38к»',
+    desc: 'Кустарно изготовленная германская 20-мм автоматическая зенитная пушка, разработанная фирмой Mauser.',
+    price: 120,
+    craftCost: { ferrous: 1, nonferrous: 2, pol: 2, zip: 1 },
+    art: {
+      base: 'img/tank_parts/mod_gun_20_flack38_base.png',
+      mountPivot: { x: 22, y: 5 }    // Стык маски орудия с правой стенкой башни
+    },
+    stats: {
+      mass: 0.6,
+      caliber: 20,
+      damage: 6,
+      penetration: 39,
+      reloadTime: 0.5,
+      range: 400,
+      critChance: 7,
+      critDamage: 130,
+      baseAccuracy: 90,
+      maxRaids: 30
     }
   },
     mod_gun_37_m1916: {

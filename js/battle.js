@@ -1,14 +1,43 @@
 // ===== ПОШАГОВЫЙ ТАНКОВЫЙ БОЙ =====
+// ===== ПОШАГОВЫЙ ТАНКОВЫЙ БОЙ =====
+const ENEMY_FIRST_NAMES = [
+  'Йозеф', 'Миша', 'Ганс', 'Борис', 'Отто', 'Карл', 'Фриц',
+  'Вася', 'Игнат', 'Курт', 'Вальтер', 'Семён', 'Рудольф', 'Гриша', 'Эрих'
+];
+
+const ENEMY_NICKNAMES = [
+  'Резкий', 'Бык', 'Грустный', 'Ржавый', 'Хмурый', 'Глухой',
+  'Хитрый', 'Бешеный', 'Сварной', 'Кривой', 'Тяжёлый', 'Копчёный', 'Угрюмый', 'Лютый'
+];
+
+const ENEMY_PERSONALITIES = {
+  reckless: {
+    id: 'reckless',
+    label: '🔥 Безрассудный',
+    eyeUrl: 'img/tank_parts/enemy_eye_b.png'
+  },
+  dumb: {
+    id: 'dumb',
+    label: '🪨 Тупой',
+    eyeUrl: 'img/tank_parts/enemy_eye_t.png'
+  },
+  strategist: {
+    id: 'strategist',
+    label: '🧠 Стратег',
+    eyeUrl: 'img/tank_parts/enemy_eye_s.png'
+  }
+};
+
 const ENEMY_ARCHETYPES = {
   easy: [
-    { title: 'Разведчик пустошей', priceRatio: 0.60, rarities: ['trash', 'common'], extChance: 0.35, artChance: 0.1 },
-    { title: 'Дозорный мусорщиков', priceRatio: 0.72, rarities: ['trash', 'common', 'rare'], extChance: 0.55, artChance: 0.25 },
-    { title: 'Лёгкий перехватчик', priceRatio: 0.80, rarities: ['common', 'rare'], extChance: 0.65, artChance: 0.35 }
+    { title: 'Разведчик', priceRatio: 0.60, rarities: ['trash', 'common'], extChance: 0.35, artChance: 0.1 },
+    { title: 'Дозорный', priceRatio: 0.72, rarities: ['trash', 'common', 'rare'], extChance: 0.55, artChance: 0.25 },
+    { title: 'Перехватчик', priceRatio: 0.80, rarities: ['common', 'rare'], extChance: 0.65, artChance: 0.35 }
   ],
   medium: [
-    { title: 'Бронепатруль рейдеров', priceRatio: 0.90, rarities: ['common', 'rare'], extChance: 0.75, artChance: 0.5 },
-    { title: 'Штурмовой танк', priceRatio: 1.05, rarities: ['common', 'rare', 'epic'], extChance: 0.9, artChance: 0.75 },
-    { title: 'Тяжёлый каратель', priceRatio: 1.15, rarities: ['rare', 'epic'], extChance: 1.0, artChance: 0.9 }
+    { title: 'Рейдер', priceRatio: 0.90, rarities: ['common', 'rare'], extChance: 0.75, artChance: 0.5 },
+    { title: 'Штурмовик', priceRatio: 1.05, rarities: ['common', 'rare', 'epic'], extChance: 0.9, artChance: 0.75 },
+    { title: 'Каратель', priceRatio: 1.15, rarities: ['rare', 'epic'], extChance: 1.0, artChance: 0.9 }
   ]
 };
 
@@ -17,6 +46,17 @@ let battleState = null;
 function pickRandomFrom(arr) {
   if (!Array.isArray(arr) || arr.length === 0) return null;
   return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function generateEnemyPilotName(usedNames = new Set()) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const full = `${pickRandomFrom(ENEMY_FIRST_NAMES)} ${pickRandomFrom(ENEMY_NICKNAMES)}`;
+    if (!usedNames.has(full)) {
+      usedNames.add(full);
+      return full;
+    }
+  }
+  return `${pickRandomFrom(ENEMY_FIRST_NAMES)} ${pickRandomFrom(ENEMY_NICKNAMES)}`;
 }
 
 // Считает эталонную стоимость модулей танка игрока для подбора равного/слабого врага
@@ -36,15 +76,18 @@ function getPlayerReferenceModuleBudget() {
   if (prices.length === 0) return 150;
   const maxP = Math.max(...prices);
   const avgP = prices.reduce((s, p) => s + p, 0) / prices.length;
-  // Опорный бюджет учитывает и самый дорогой узел, и средний уровень сборки
   return Math.max(80, Math.round((maxP * 0.6 + avgP * 0.4)));
 }
 
 // Автосборка вражеского танка из реальных модулей TANK_MODULES_DB (без ёмкости для мозга)
-function generateProceduralEnemyTank(difficulty, index) {
+function generateProceduralEnemyTank(difficulty, index, usedNames = new Set()) {
   const archPool = ENEMY_ARCHETYPES[difficulty] || ENEMY_ARCHETYPES.easy;
   const arch = pickRandomFrom(archPool);
   const allMods = typeof TANK_MODULES_DB !== 'undefined' ? Object.values(TANK_MODULES_DB) : [];
+
+  const persKeys = Object.keys(ENEMY_PERSONALITIES);
+  const personality = ENEMY_PERSONALITIES[pickRandomFrom(persKeys)] || ENEMY_PERSONALITIES.reckless;
+  const pilotName = generateEnemyPilotName(usedNames);
 
   const refBudget = getPlayerReferenceModuleBudget();
   const dynamicMaxPrice = Math.max(60, Math.round(refBudget * arch.priceRatio));
@@ -57,7 +100,6 @@ function generateProceduralEnemyTank(difficulty, index) {
       : { ...baseMod, rarity: rId };
   };
 
-  // Вспомогательный подбор: ищем в пределах dynamicMaxPrice, а если таких нет — берём самый дешёвый из категории
   const pickCategoryMod = (cat, extraFilter = null) => {
     const inCat = allMods.filter(m => m.category === cat && (!extraFilter || extraFilter(m)));
     if (inCat.length === 0) return null;
@@ -67,15 +109,11 @@ function generateProceduralEnemyTank(difficulty, index) {
     return getInst(cheapest);
   };
 
-  // 1. Ходовая и корпус
   const chassis = pickCategoryMod('chassis');
   const loadCap = Number(chassis?.stats?.loadCapacity) || 12;
   const hull = pickCategoryMod('hull', m => (Number(m.stats?.mass) || 1) <= loadCap * 0.75) || pickCategoryMod('hull');
-
-  // 2. Двигатель
   const engine = pickCategoryMod('engine');
 
-  // 3. Основная башня и подходящее по калибру орудие
   let turret = null;
   let gun = null;
   if (hull?.art?.turretAnchor) {
@@ -86,14 +124,12 @@ function generateProceduralEnemyTank(difficulty, index) {
     }
   }
 
-  // 4. Курсовое орудие в корпус (если предусмотрено корпусом)
   let hullGun = null;
   if (hull?.stats?.hullMaxCaliber && Math.random() < arch.extChance) {
     const hMaxCal = Number(hull.stats.hullMaxCaliber) || 37;
     hullGun = pickCategoryMod('gun', m => (Number(m.stats?.caliber) || 20) <= hMaxCal);
   }
 
-  // 5. Навесное оборудование и малые башни (с их орудиями) на корпус и башню
   const subTurrets = [];
   const subGuns = [];
   const hullExternal = [];
@@ -151,7 +187,6 @@ function generateProceduralEnemyTank(difficulty, index) {
   fillExternalSlots(hull, 'hull', hullExternal);
   fillExternalSlots(turret, 'turret', turretExternal);
 
-  // 6. Артефакты в доступные слоты (capacityMm), БЕЗ brainCase
   const artSlotsCount = (Number(hull?.stats?.capacityMm) || 0) + (Number(turret?.stats?.capacityMm) || 0);
   const artifacts = [];
   const artPool = allMods.filter(m => m.category === 'artifact' && (Number(m.price) || 0) <= dynamicMaxPrice * 1.5);
@@ -161,7 +196,6 @@ function generateProceduralEnemyTank(difficulty, index) {
     }
   }
 
-  // 7. Считаем итоговые ТТХ врага по тем же формулам, что и у игрока
   const allInstalled = [chassis, hull, turret, gun, engine, hullGun, ...hullExternal, ...turretExternal, ...subGuns, ...artifacts].filter(Boolean);
   let totalMass = 0;
   let hpBonusPct = 0;
@@ -234,7 +268,9 @@ function generateProceduralEnemyTank(difficulty, index) {
   return {
     uid: `enemy_${index}_${Date.now()}_${Math.floor(Math.random() * 999)}`,
     index,
-    title: `${arch.title}${hull ? ` (${hull.title.replace('Корпус ', '')})` : ''}`,
+    title: pilotName,
+    personality,
+    isBoss: false,
     equipped: {
       chassis,
       hull,
@@ -253,6 +289,15 @@ function generateProceduralEnemyTank(difficulty, index) {
     ricochet: finalRicochet,
     speedMs,
     weapons: enemyWeapons,
+    buffs: {
+      aimBonusPct: 0,
+      defendArmorPct: 0,
+      shotMode: null
+    },
+    debuffs: {
+      tracked: 0,
+      blinded: 0
+    },
     xp: Math.max(18, Math.round(totalValue * 0.04)),
     credits: Math.max(25, Math.round(totalValue * 0.08)),
     alive: true
@@ -318,21 +363,21 @@ function getBattleSkillCosts() {
     move10Sec
   };
 }
-
 function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish = null } = {}) {
   const st = typeof getPlayerTankCombatStats === 'function' ? getPlayerTankCombatStats() : null;
   if (!st) return;
 
+  const rollCount = Math.random();
   const count = difficulty === 'medium'
-    ? (Math.random() < 0.55 ? 2 : 1)
-    : (Math.random() < 0.30 ? 2 : 1);
+    ? (rollCount < 0.30 ? 3 : (rollCount < 0.75 ? 2 : 1))
+    : (rollCount < 0.15 ? 3 : (rollCount < 0.50 ? 2 : 1));
 
   const baseDist = 480 + Math.floor(Math.random() * 5) * 50;
+  const usedNames = new Set();
   const enemies = [];
   for (let i = 0; i < count; i++) {
-    const en = generateProceduralEnemyTank(difficulty, i);
+    const en = generateProceduralEnemyTank(difficulty, i, usedNames);
     en.distance = baseDist + i * (60 + Math.floor(Math.random() * 3) * 30);
-    en.debuffs = { tracked: 0, blinded: 0 };
     enemies.push(en);
   }
 
@@ -367,9 +412,9 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
       weapons: playerWeapons,
       stats: st,
       buffs: {
-        aimBonusPct: 0,     // от «Прицелиться» (до выстрела или движения)
-        defendArmorPct: 0,  // от «Оборониться» (до выстрела или движения)
-        shotMode: null      // 'weakspot' | 'ammorack' | 'track' | 'optics'
+        aimBonusPct: 0,
+        defendArmorPct: 0,
+        shotMode: null
       },
       debuffs: {
         tracked: 0,
@@ -382,8 +427,8 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
     onFinish
   };
 
-  const distSummary = enemies.map(e => `${e.distance} м`).join(', ');
-  addBattleLog(`⚔️ <b>${title}</b>! Противников: <b>${enemies.length}</b>. Дистанция: <b>${distSummary}</b>.`);
+  const rosterSummary = enemies.map(e => `<b>${e.title}</b> (${e.personality.label}, ${e.distance}м)`).join('; ');
+  addBattleLog(`⚔️ <b>${title}</b>! Противники: ${rosterSummary}.`);
   if (playerWeapons.length === 0) {
     addBattleLog(`⚠️ <span style="color:#b91c1c;">На танке нет исправных орудий! Доступны только манёвры и отступление.</span>`);
   }
@@ -398,6 +443,7 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
 
   renderBattleUI();
 }
+
 function addBattleLog(htmlText) {
   if (!battleState) return;
   battleState.logs.unshift(htmlText);
@@ -500,14 +546,66 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
   const effArmor = Number(targetArmor) || 0;
 
   if (penRoll < effArmor) {
+    // Крошечный шанс попасть в уязвимый стык/щель и пробить любую броню (растёт от Удачи и Интеллекта)
+    const luckVal = isPlayer ? Math.max(1, Number(gameState?.skills?.luck) || 1) : 1;
+    const intVal = isPlayer ? Math.max(1, Number(gameState?.skills?.intelligence) || 1) : 1;
+    const isDoubleArmor = penRoll <= 0 || effArmor >= penRoll * 2;
+    const baseGapChance = isDoubleArmor ? 2 : 5;
+    const gapPenChance = Math.min(25, baseGapChance + (luckVal - 1) * 0.08 + (intVal - 1) * 0.04);
+
+    if (Math.random() * 100 < gapPenChance) {
+      let gapDmg = Math.max(1, Math.round((Number(weapon.damage) || 5) * (0.9 + Math.random() * 0.2)));
+      const critChance = (Number(weapon.totalCritChance) || 5) + pMods.luckCritBonus;
+      const isCrit = shotMode === 'weakspot' || shotMode === 'ammorack' || (Math.random() * 100 < critChance);
+      if (isCrit) {
+        let critMult = (Number(weapon.critDamage) || 130) / 100;
+        if (shotMode === 'ammorack') critMult *= 2;
+        gapDmg = Math.max(gapDmg + 1, Math.round(gapDmg * critMult));
+      }
+      const instantKill = shotMode === 'ammorack' && Math.random() < 0.02;
+
+      return {
+        hit: true,
+        outcomeType: 'hit',
+        damage: gapDmg,
+        isCrit,
+        instantKill,
+        badgeText: instantKill ? '💥 ВЗРЫВ БК!' : `В СТЫК! -${gapDmg}`,
+        badgeKind: isCrit ? 'crit' : 'hit',
+        text: instantKill
+          ? `☢️ <b>ДЕТОНАЦИЯ БОЕУКЛАДКИ!</b> ${attackerName} попадает в стык брони и уничтожает ${targetName}!`
+          : `🎯 <b>Попадание в стык брони!</b> ${attackerName} (${weapon.title}) пробивает ${targetName} на <b>-${gapDmg} ОЗ</b>!`
+      };
+    }
+
+    // При двукратном превосходстве брони (effArmor >= penRoll * 2) урон при непробитии равен 0
+    if (isDoubleArmor) {
+      return {
+        hit: false,
+        outcomeType: 'block',
+        badgeText: 'НЕ ПРОБИЛ!',
+        badgeKind: 'block',
+        text: `🧱 <b>${attackerName}</b>: <b>не пробил</b> броню ${targetName} (${Math.round(penRoll)} мм < ${Math.round(effArmor)} мм — броня слишком толстая).`
+      };
+    }
+
+    // Если броня меньше чем в 2 раза толще пробития — проходит малый урон от сколов брони (5%..30%)
+    const halfArmor = effArmor * 0.5;
+    const ratio = Math.max(0, Math.min(1, (penRoll - halfArmor) / halfArmor));
+    const baseDmg = Number(weapon.damage) || 5;
+    const glancingDmg = Math.max(1, Math.round(baseDmg * (0.05 + 0.25 * ratio)));
+
     return {
-      hit: false,
+      hit: true,
       outcomeType: 'block',
-      badgeText: 'НЕ ПРОБИЛ!',
+      damage: glancingDmg,
+      isCrit: false,
+      badgeText: `НЕ ПРОБИЛ! -${glancingDmg}`,
       badgeKind: 'block',
-      text: `🧱 <b>${attackerName}</b>: <b>не пробил</b> броню ${targetName} (${Math.round(penRoll)} мм < ${Math.round(effArmor)} мм).`
+      text: `🧱 <b>${attackerName}</b>: <b>не пробил</b> броню ${targetName} (${Math.round(penRoll)} мм < ${Math.round(effArmor)} мм), но осколки нанесли <b>-${glancingDmg} ОЗ</b>.`
     };
   }
+
 
   let dmg = Math.max(1, Math.round((Number(weapon.damage) || 5) * (0.9 + Math.random() * 0.2)));
   const critChance = (Number(weapon.totalCritChance) || 5) + pMods.luckCritBonus;
@@ -561,7 +659,6 @@ async function playerFireAllWeapons(readyGuns) {
   const activeAimBonus = battleState.player.buffs.aimBonusPct || 0;
   const activeShotMode = battleState.player.buffs.shotMode || null;
 
-  // При выстреле сбрасываются «Прицелиться», «Оборониться» и режим спецвыстрела
   battleState.player.buffs.aimBonusPct = 0;
   battleState.player.buffs.defendArmorPct = 0;
   battleState.player.buffs.shotMode = null;
@@ -583,12 +680,13 @@ async function playerFireAllWeapons(readyGuns) {
     if (!curTarget) return;
 
     const curTargetIdx = battleState.selectedEnemyIdx;
+    const effEnemyArmor = curTarget.armor * (1 + (curTarget.buffs?.defendArmorPct || 0) / 100);
     const res = resolveShotBallistics({
       attackerName: 'Ваш танк',
       targetName: curTarget.title,
       weapon: w,
       distance: curTarget.distance,
-      targetArmor: curTarget.armor,
+      targetArmor: effEnemyArmor,
       targetRicochet: curTarget.ricochet,
       isPlayer: true,
       shotMode: wIdx === 0 ? activeShotMode : null,
@@ -624,6 +722,154 @@ async function playerFireAllWeapons(readyGuns) {
   renderBattleUI();
   checkBattleEndConditions();
 }
+
+async function endPlayerBattleTurn() {
+  if (!battleState || !battleState.active || battleState.isEnemyTurn || battleState.isFiringSequence) return;
+
+  battleState.isEnemyTurn = true;
+  const rationsPopup = document.getElementById('btlRationsPopup');
+  if (rationsPopup) rationsPopup.classList.add('hidden');
+  renderBattleUI();
+
+  await battleWaitMs(300);
+
+  const playerArmorMult = 1 + (battleState.player.buffs.defendArmorPct || 0) / 100;
+  const effectivePlayerArmor = Number((battleState.player.armor * playerArmorMult).toFixed(1));
+
+  for (let i = 0; i < battleState.enemies.length; i++) {
+    if (!battleState || !battleState.active || battleState.player.hp <= 0) break;
+    const en = battleState.enemies[i];
+    if (!en || !en.alive) continue;
+
+    if (!en.buffs) en.buffs = { aimBonusPct: 0, defendArmorPct: 0, shotMode: null };
+    if (!en.debuffs) en.debuffs = { tracked: 0, blinded: 0 };
+
+    if ((en.debuffs.blinded || 0) > 0) {
+      en.debuffs.blinded -= 1;
+      addBattleLog(`👁️ <b>${en.title}</b> ослеплён и пропускает ход!`);
+      await battleWaitMs(450);
+      continue;
+    }
+
+    const persId = en.personality?.id || 'reckless';
+    const isTracked = (en.debuffs.tracked || 0) > 0;
+    const maxEnRange = Math.max(...en.weapons.map(w => w.range || 350));
+
+    // Тупой (dumb) стоит на месте; Безрассудный и Стратег подъезжают на дистанцию выстрела
+    if (isTracked) {
+      en.debuffs.tracked -= 1;
+      addBattleLog(`⛓️ <b>${en.title}</b> обездвижен (сбита гусеница)!`);
+    } else if (persId !== 'dumb' && en.distance > maxEnRange) {
+      const moveM = Math.max(25, Math.round((en.speedMs || 10) * 5));
+      en.distance = Math.max(50, en.distance - moveM);
+      en.buffs.aimBonusPct = 0;
+      en.buffs.defendArmorPct = 0;
+      triggerTankMoveAnimation('enemy', i);
+      addBattleLog(`⚠️ <b>${en.title}</b> сближается на ${moveM} м (дистанция <b>${en.distance} м</b>).`);
+      renderBattleUI();
+      await battleWaitMs(520);
+    }
+
+    // Стратег применяет случайные приёмы
+    if (persId === 'strategist' && en.distance <= maxEnRange + 120) {
+      const stratChoices = ['aim', 'defend', 'weakspot', 'track', 'optics'];
+      const pick = pickRandomFrom(stratChoices);
+      if (pick === 'aim') {
+        en.buffs.aimBonusPct = 25;
+        addBattleLog(`🧠 <b>${en.title}</b> прицеливается (<b>+25% точности</b>)!`);
+      } else if (pick === 'defend') {
+        en.buffs.defendArmorPct = 25;
+        addBattleLog(`🧠 <b>${en.title}</b> ставит танк ромбом (<b>+25% брони</b>)!`);
+      } else if (pick === 'weakspot') {
+        en.buffs.shotMode = 'weakspot';
+        addBattleLog(`🧠 <b>${en.title}</b> выцеливает уязвимое место!`);
+      } else if (pick === 'track') {
+        en.buffs.shotMode = 'track';
+        addBattleLog(`🧠 <b>${en.title}</b> целится вам в гусеницу!`);
+      } else if (pick === 'optics') {
+        en.buffs.shotMode = 'optics';
+        addBattleLog(`🧠 <b>${en.title}</b> целится вам в триплекс!`);
+      }
+      renderBattleUI();
+      await battleWaitMs(350);
+    }
+
+    const firedEnemyGuns = [];
+    en.weapons.forEach(w => {
+      if (w.cooldown > 0) {
+        w.cooldown -= 1;
+        return;
+      }
+      w.cooldown = Math.max(0, (w.reloadTurns || 1) - 1);
+      firedEnemyGuns.push(w);
+    });
+
+    if (firedEnemyGuns.length > 0) {
+      const enAimBonus = en.buffs.aimBonusPct || 0;
+      const enShotMode = en.buffs.shotMode || null;
+      en.buffs.aimBonusPct = 0;
+      en.buffs.defendArmorPct = 0;
+      en.buffs.shotMode = null;
+
+      triggerTankShotAnimation('enemy', i, firedEnemyGuns);
+      await battleWaitMs(520);
+      if (!battleState || !battleState.active) break;
+
+      let enemyHitOutcome = null;
+      firedEnemyGuns.forEach((w, wIdx) => {
+        const res = resolveShotBallistics({
+          attackerName: en.title,
+          targetName: 'ваш танк',
+          weapon: w,
+          distance: en.distance,
+          targetArmor: effectivePlayerArmor,
+          targetRicochet: battleState.player.ricochet,
+          isPlayer: false,
+          shotMode: wIdx === 0 ? enShotMode : null,
+          aimBonusPct: enAimBonus,
+          targetTracked: (battleState.player.debuffs?.tracked || 0) > 0
+        });
+
+        if (res.outcomeType === 'hit') enemyHitOutcome = 'hit';
+        else if (res.outcomeType === 'block' && enemyHitOutcome !== 'hit') enemyHitOutcome = 'block';
+
+        spawnBattleFloatingText('player', 0, res.badgeText, res.badgeKind, wIdx * 300, wIdx);
+        addBattleLog(res.text);
+
+        if (res.hit) {
+          if (res.appliedDebuff) {
+            if (!battleState.player.debuffs) battleState.player.debuffs = { tracked: 0, blinded: 0 };
+            battleState.player.debuffs[res.appliedDebuff] = 2;
+          }
+          battleState.player.hp = Math.max(0, battleState.player.hp - res.damage);
+          if (battleState.player.hp <= 0) {
+            triggerTankDestrAnimation('player', 0);
+          }
+        }
+      });
+
+      if (enemyHitOutcome) {
+        triggerTankHitAnimation('player', 0, enemyHitOutcome, 0);
+      }
+
+      renderBattleUI();
+      if (battleState.player.hp <= 0) break;
+    }
+
+    await battleWaitMs(550);
+  }
+
+  if (!battleState || !battleState.active) return;
+
+  battleState.turn += 1;
+  battleState.isEnemyTurn = false;
+  battleState.maxTurnAp = 5.0;
+  battleState.remainingAp = 5.0;
+
+  renderBattleUI();
+  checkBattleEndConditions();
+}
+
 
 function playerReloadStep() {
   if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
@@ -691,109 +937,6 @@ function playerMoveCloser() {
   renderBattleUI();
 }
 
-async function endPlayerBattleTurn() {
-  if (!battleState || !battleState.active || battleState.isEnemyTurn || battleState.isFiringSequence) return;
-
-  battleState.isEnemyTurn = true;
-  const rationsPopup = document.getElementById('btlRationsPopup');
-  if (rationsPopup) rationsPopup.classList.add('hidden');
-  renderBattleUI();
-
-  await battleWaitMs(300);
-
-  const playerArmorMult = 1 + (battleState.player.buffs.defendArmorPct || 0) / 100;
-  const effectivePlayerArmor = Number((battleState.player.armor * playerArmorMult).toFixed(1));
-
-  for (let i = 0; i < battleState.enemies.length; i++) {
-    if (!battleState || !battleState.active || battleState.player.hp <= 0) break;
-    const en = battleState.enemies[i];
-    if (!en || !en.alive) continue;
-
-    if ((en.debuffs?.blinded || 0) > 0) {
-      en.debuffs.blinded -= 1;
-      addBattleLog(`👁️ <b>${en.title}</b> ослеплён и пропускает ход!`);
-      await battleWaitMs(450);
-      continue;
-    }
-
-    const isTracked = (en.debuffs?.tracked || 0) > 0;
-    if (isTracked) {
-      en.debuffs.tracked -= 1;
-      addBattleLog(`⛓️ <b>${en.title}</b> обездвижен (сбита гусеница)!`);
-    } else {
-      const maxEnRange = Math.max(...en.weapons.map(w => w.range || 350));
-      if (en.distance > maxEnRange) {
-        const moveM = Math.max(25, Math.round((en.speedMs || 10) * 5));
-        en.distance = Math.max(50, en.distance - moveM);
-        triggerTankMoveAnimation('enemy', i);
-        addBattleLog(`⚠️ <b>${en.title}</b> сближается на ${moveM} м (дистанция <b>${en.distance} м</b>).`);
-        renderBattleUI();
-        await battleWaitMs(520);
-      }
-    }
-
-    const firedEnemyGuns = [];
-    en.weapons.forEach(w => {
-      if (w.cooldown > 0) {
-        w.cooldown -= 1;
-        return;
-      }
-      w.cooldown = Math.max(0, (w.reloadTurns || 1) - 1);
-      firedEnemyGuns.push(w);
-    });
-
-    if (firedEnemyGuns.length > 0) {
-      triggerTankShotAnimation('enemy', i, firedEnemyGuns);
-      await battleWaitMs(520);
-      if (!battleState || !battleState.active) break;
-
-      let enemyHitOutcome = null;
-      firedEnemyGuns.forEach((w, wIdx) => {
-        const res = resolveShotBallistics({
-          attackerName: en.title,
-          targetName: 'ваш танк',
-          weapon: w,
-          distance: en.distance,
-          targetArmor: effectivePlayerArmor,
-          targetRicochet: battleState.player.ricochet,
-          isPlayer: false
-        });
-
-        if (res.outcomeType === 'hit') enemyHitOutcome = 'hit';
-        else if (res.outcomeType === 'block' && enemyHitOutcome !== 'hit') enemyHitOutcome = 'block';
-
-        spawnBattleFloatingText('player', 0, res.badgeText, res.badgeKind, wIdx * 300, wIdx);
-        addBattleLog(res.text);
-
-        if (res.hit) {
-          battleState.player.hp = Math.max(0, battleState.player.hp - res.damage);
-          if (battleState.player.hp <= 0) {
-            triggerTankDestrAnimation('player', 0);
-          }
-        }
-      });
-
-      if (enemyHitOutcome) {
-        triggerTankHitAnimation('player', 0, enemyHitOutcome, 0);
-      }
-
-      renderBattleUI();
-      if (battleState.player.hp <= 0) break;
-    }
-
-    await battleWaitMs(550);
-  }
-
-  if (!battleState || !battleState.active) return;
-
-  battleState.turn += 1;
-  battleState.isEnemyTurn = false;
-  battleState.maxTurnAp = 5.0;
-  battleState.remainingAp = 5.0;
-
-  renderBattleUI();
-  checkBattleEndConditions();
-}
 
 function toggleBattleRationsPopup() {
   const popup = document.getElementById('btlRationsPopup');
@@ -1175,7 +1318,28 @@ function collectPlayerBattleEffects() {
 function collectEnemyBattleEffects(enemy) {
   if (!enemy) return [];
   const list = [];
+  const buffs = enemy.buffs || {};
   const debuffs = enemy.debuffs || {};
+
+  if (buffs.aimBonusPct > 0) {
+    list.push({
+      type: 'buff',
+      icon: '🎯',
+      badge: '',
+      title: `Прицеливание (+${buffs.aimBonusPct}%)`,
+      desc: `Противник прицелился: точность следующего выстрела повышена на <b>+${buffs.aimBonusPct}%</b>.`
+    });
+  }
+
+  if (buffs.defendArmorPct > 0) {
+    list.push({
+      type: 'buff',
+      icon: '🛡️',
+      badge: '',
+      title: `Постановка ромбом (+${buffs.defendArmorPct}%)`,
+      desc: `Противник поставил танк ромбом: его эффективная броня увеличена на <b>+${buffs.defendArmorPct}%</b>.`
+    });
+  }
 
   if ((debuffs.tracked || 0) > 0) {
     list.push({
@@ -1199,6 +1363,7 @@ function collectEnemyBattleEffects(enemy) {
 
   return list;
 }
+
 
 function renderBattleEffectsRow(containerId, effectsList) {
   const box = document.getElementById(containerId);
@@ -1267,10 +1432,12 @@ function renderBattleUI() {
   const enHpFill = document.getElementById('btlEnemyHpFill');
   const enHpText = document.getElementById('btlEnemyHpText');
   if (target) {
-    if (enNameEl) enNameEl.textContent = `${target.title} (🛡${target.armor}мм)`;
+    const persShort = target.personality?.label ? `${target.personality.label} • ` : '';
+    if (enNameEl) enNameEl.textContent = `${persShort}${target.title}`;
     if (enHpFill) enHpFill.style.width = `${Math.max(0, Math.min(100, (target.hp / target.maxHp) * 100))}%`;
     if (enHpText) enHpText.textContent = `${target.hp}/${target.maxHp}`;
   }
+
 
   // Первая кнопка: Огонь (если заряжено) или Перезарядка с индикатором заполнения
   const btnFire = document.getElementById('btlBtnFire');
@@ -1356,9 +1523,12 @@ function renderBattleUI() {
 
 
 const BATTLE_EYE_SPRITES = {
-  player: { url: 'img/tank_parts/brain_eye.png', frameCount: 5, pivot: { x: 16, y: 31 } },
-  enemy:  { url: 'img/tank_parts/enemy_eye.png', frameCount: 5, pivot: { x: 16, y: 31 } }
+  player:     { url: 'img/tank_parts/brain_eye.png',   frameCount: 5, pivot: { x: 16, y: 31 } },
+  reckless:   { url: 'img/tank_parts/enemy_eye_b.png', frameCount: 5, pivot: { x: 16, y: 31 } },
+  dumb:       { url: 'img/tank_parts/enemy_eye_t.png', frameCount: 5, pivot: { x: 16, y: 31 } },
+  strategist: { url: 'img/tank_parts/enemy_eye_s.png', frameCount: 5, pivot: { x: 16, y: 31 } }
 };
+
 
 const SHOT_FX_SPRITE = {
   url: 'img/fx_shot_80.png',
@@ -1725,6 +1895,8 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   ctx.save();
   ctx.translate(centerX + hitShakeX + (flipX ? -moveForwardX : moveForwardX), groundY + hitShakeY + moveBounceY);
   if (flipX) ctx.scale(-1, 1);
+  const enemyArmorFilter = flipX ? 'hue-rotate(255deg) saturate(1.25) brightness(0.96)' : 'none';
+  ctx.filter = enemyArmorFilter;
 
 
 
@@ -1788,15 +1960,18 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   if (chImg) {
     ctx.save();
     if (moveAnim) {
-      ctx.filter = `blur(${Math.max(1.5, 2.5 * scale)}px)`;
-      // Дополнительный полупрозрачный шлейф скорости
+      const blurPart = `blur(${Math.max(1.5, 2.5 * scale)}px)`;
+      ctx.filter = enemyArmorFilter !== 'none' ? `${enemyArmorFilter} ${blurPart}` : blurPart;
       ctx.globalAlpha = 0.45;
       ctx.drawImage(chImg, chLeft + recoilX * 0.45 - 6 * scale, chTop, chImg.width * scale, chImg.height * scale);
       ctx.globalAlpha = 1;
+    } else {
+      ctx.filter = enemyArmorFilter;
     }
     ctx.drawImage(chImg, chLeft + recoilX * 0.45, chTop, chImg.width * scale, chImg.height * scale);
     ctx.restore();
   }
+
   ctx.save();
   ctx.translate(recoilX, 0);
   ctx.rotate(recoilPitch + movePitch);
@@ -1885,7 +2060,9 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
       });
     }
 
-    // 8. Глаз на крыше башни
+    // 8. Глаз на крыше башни (в оригинальном красном цвете)
+    ctx.filter = 'none';
+
     if (eyeImg && eq.turret.art?.brainAnchor) {
       const frameW = Math.floor(eyeImg.width / eyeCfg.frameCount);
       const frameH = eyeImg.height;
@@ -2162,12 +2339,11 @@ function renderBattleCanvases() {
           eScale,
           true,
           en.alive && idx === battleState.selectedEnemyIdx,
-          'enemy',
+          en.personality?.id || 'reckless',
           getShotAnimProgress('enemy', idx),
           getHitAnimProgress('enemy', idx),
           getMoveAnimProgress('enemy', idx)
         );
-
         if (hit && en.alive) {
           lastEnemyHitboxes.push({ idx, cx: hit.centerX / dpr, cy: hit.aimY / dpr, r: hit.radius / dpr });
         }
