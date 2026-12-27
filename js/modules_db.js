@@ -1044,7 +1044,7 @@ const TANK_MODULES_DB = {
     price: 650,
     craftCost: { nonferrous: 2, ecb: 1, rareEarth: 1 },
     art: {
-      base: 'img/tank_parts/mod_battery_scb70_base.png',
+      base: 'img/tank_parts/mod_battery_zst80base.png',
     },
     stats: {
       mass: 0.15,
@@ -1060,7 +1060,7 @@ const TANK_MODULES_DB = {
     price: 850,
     craftCost: { nonferrous: 3, ecb: 1, rareEarth: 2 },
     art: {
-      base: 'img/tank_parts/mod_battery_scb70_base.png',
+      base: 'img/tank_parts/mod_battery_6st80_base.png',
     },
     stats: {
       mass: 0.2,

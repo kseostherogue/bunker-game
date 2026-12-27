@@ -352,19 +352,19 @@ function getSelectedEnemy() {
 function resolveShotBallistics({ attackerName, targetName, weapon, distance, targetArmor, targetRicochet }) {
   const maxRange = Number(weapon.range) || 400;
   if (distance > maxRange + 150) {
-    return { hit: false, text: `💨 <b>${attackerName}</b> (${weapon.title}): цель вне дальности (${distance}м > ${maxRange}м)!` };
+    return { hit: false, outcomeType: 'miss', text: `💨 <b>${attackerName}</b> (${weapon.title}): цель вне дальности (${distance}м > ${maxRange}м)!` };
   }
 
   const rangePenalty = distance > maxRange ? (distance - maxRange) * 0.25 : (distance / maxRange) * 12;
   const hitChance = Math.min(96, Math.max(12, Math.round((Number(weapon.totalAccuracy || weapon.accuracy) || 65) - rangePenalty)));
 
   if (Math.random() * 100 > hitChance) {
-    return { hit: false, text: `💨 <b>${attackerName}</b> стреляет из ${weapon.title} — <b>промах</b> (шанс ${hitChance}%).` };
+    return { hit: false, outcomeType: 'miss', text: `💨 <b>${attackerName}</b> стреляет из ${weapon.title} — <b>промах</b> (шанс ${hitChance}%).` };
   }
 
   const ricChance = Math.min(45, Math.max(0, Number(targetRicochet) || 0));
   if (Math.random() * 100 < ricChance) {
-    return { hit: false, text: `🛡️ <b>${attackerName}</b> попадает в <b>${targetName}</b>, но снаряд уходит в <b>рикошет</b>!` };
+    return { hit: false, outcomeType: 'block', text: `🛡️ <b>${attackerName}</b> попадает в <b>${targetName}</b>, но снаряд уходит в <b>рикошет</b>!` };
   }
 
   const distPenMult = Math.max(0.75, 1 - (distance / 2500));
@@ -374,6 +374,7 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
   if (penRoll < effArmor) {
     return {
       hit: false,
+      outcomeType: 'block',
       text: `🧱 <b>${attackerName}</b>: <b>не пробил</b> броню ${targetName} (${Math.round(penRoll)} мм < ${Math.round(effArmor)} мм).`
     };
   }
@@ -388,6 +389,7 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
 
   return {
     hit: true,
+    outcomeType: 'hit',
     damage: dmg,
     isCrit,
     text: isCrit
@@ -395,6 +397,7 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
       : `🔥 <b>${attackerName}</b> (${weapon.title}) пробивает ${targetName} на <b>-${dmg} ОЗ</b>.`
   };
 }
+
 
 // Нажатие на первую кнопку: либо Огонь (если есть заряженное орудие, стоит 0 ОД), либо Перезарядка (+1с за клик)
 function handlePrimaryFireOrReloadClick() {
@@ -417,11 +420,13 @@ function playerFireAllWeapons(readyGuns) {
 
   let totalDealt = 0;
 
+  let bestHitOutcome = null;
+  const targetIdxForFx = battleState.selectedEnemyIdx;
+
   readyGuns.forEach(w => {
     const curTarget = getSelectedEnemy();
     if (!curTarget) return;
 
-    // Разряжаем орудие
     w.reloadProgress = 0;
 
     const res = resolveShotBallistics({
@@ -432,6 +437,9 @@ function playerFireAllWeapons(readyGuns) {
       targetArmor: curTarget.armor,
       targetRicochet: curTarget.ricochet
     });
+
+    if (res.outcomeType === 'hit') bestHitOutcome = 'hit';
+    else if (res.outcomeType === 'block' && bestHitOutcome !== 'hit') bestHitOutcome = 'block';
 
     addBattleLog(res.text);
     if (res.hit) {
@@ -444,7 +452,11 @@ function playerFireAllWeapons(readyGuns) {
     }
   });
 
-    triggerTankShotAnimation('player', 0, readyGuns);
+  triggerTankShotAnimation('player', 0, readyGuns);
+  if (bestHitOutcome) {
+    triggerTankHitAnimation('enemy', targetIdxForFx, bestHitOutcome);
+  }
+
 
 
   renderBattleUI();
@@ -516,18 +528,14 @@ function endPlayerBattleTurn() {
 
   setTimeout(() => {
     if (!battleState || !battleState.active) return;
-
+    
     const aliveEnemies = battleState.enemies.filter(e => e.alive);
     aliveEnemies.forEach(en => {
       const realEnemyIdx = battleState.enemies.indexOf(en);
-      const maxEnRange = Math.max(...en.weapons.map(w => w.range || 350));
-      if (battleState.distance > maxEnRange) {
-        const moveM = Math.max(25, Math.round((en.speedMs || 10) * 5));
-        battleState.distance = Math.max(50, battleState.distance - moveM);
-        addBattleLog(`⚠️ <b>${en.title}</b> сближается на ${moveM} м (дистанция <b>${battleState.distance} м</b>).`);
-      }
-
       const firedEnemyGuns = [];
+      let enemyHitOutcome = null;
+
+
       en.weapons.forEach(w => {
         if (w.cooldown > 0) {
           w.cooldown -= 1;
@@ -545,6 +553,9 @@ function endPlayerBattleTurn() {
           targetRicochet: battleState.player.ricochet
         });
 
+        if (res.outcomeType === 'hit') enemyHitOutcome = 'hit';
+        else if (res.outcomeType === 'block' && enemyHitOutcome !== 'hit') enemyHitOutcome = 'block';
+
         addBattleLog(res.text);
         if (res.hit) {
           battleState.player.hp = Math.max(0, battleState.player.hp - res.damage);
@@ -554,6 +565,10 @@ function endPlayerBattleTurn() {
       if (firedEnemyGuns.length > 0) {
         triggerTankShotAnimation('enemy', realEnemyIdx, firedEnemyGuns);
       }
+      if (enemyHitOutcome) {
+        triggerTankHitAnimation('player', 0, enemyHitOutcome);
+      }
+
     });
 
 
@@ -850,11 +865,45 @@ const SHOT_FX_SPRITE = {
   frameCount: 10
 };
 
+const HIT_FX_SPRITES = {
+  block: { url: 'img/fx_hit_block.png', frameCount: 8, duration: 280 },
+  hit:   { url: 'img/fx_hit_hit.png',   frameCount: 10, duration: 320 }
+};
+
 let activeShotEffects = {
   player: null,
   enemy: null
 };
+
+let activeHitEffects = {
+  player: null, // { startTime, duration, type: 'block'|'hit', offsetX, offsetY }
+  enemy: null   // { startTime, duration, enemyIdx, type: 'block'|'hit', offsetX, offsetY }
+};
+
 let battleAnimRafId = null;
+
+function ensureBattleAnimLoop() {
+  if (battleAnimRafId) return;
+  const loop = (now) => {
+    const isAlive = (fx) => fx && (now - fx.startTime < fx.duration);
+
+    if (!isAlive(activeShotEffects.player)) activeShotEffects.player = null;
+    if (!isAlive(activeShotEffects.enemy)) activeShotEffects.enemy = null;
+    if (!isAlive(activeHitEffects.player)) activeHitEffects.player = null;
+    if (!isAlive(activeHitEffects.enemy)) activeHitEffects.enemy = null;
+
+    if (typeof renderBattleCanvases === 'function') {
+      renderBattleCanvases();
+    }
+
+    if (activeShotEffects.player || activeShotEffects.enemy || activeHitEffects.player || activeHitEffects.enemy) {
+      battleAnimRafId = requestAnimationFrame(loop);
+    } else {
+      battleAnimRafId = null;
+    }
+  };
+  battleAnimRafId = requestAnimationFrame(loop);
+}
 
 function triggerTankShotAnimation(side, enemyIdx = 0, firedWeapons = []) {
   const slots = new Set(firedWeapons.map(w => w.slotIndex ?? 0));
@@ -862,46 +911,59 @@ function triggerTankShotAnimation(side, enemyIdx = 0, firedWeapons = []) {
 
   activeShotEffects[side] = {
     startTime: performance.now(),
-    duration: 280,
+    duration: 300,
     enemyIdx,
     gunSlots: slots
   };
+  ensureBattleAnimLoop();
+}
 
-  if (!battleAnimRafId) {
-    const loop = (now) => {
-      const pActive = activeShotEffects.player && (now - activeShotEffects.player.startTime < activeShotEffects.player.duration);
-      const eActive = activeShotEffects.enemy && (now - activeShotEffects.enemy.startTime < activeShotEffects.enemy.duration);
-
-      if (!pActive) activeShotEffects.player = null;
-      if (!eActive) activeShotEffects.enemy = null;
-
-      if (typeof renderBattleCanvases === 'function') {
-        renderBattleCanvases();
-      }
-
-      if (pActive || eActive) {
-        battleAnimRafId = requestAnimationFrame(loop);
-      } else {
-        battleAnimRafId = null;
-      }
+function triggerTankHitAnimation(side, enemyIdx = 0, hitType = 'hit') {
+  const cfg = HIT_FX_SPRITES[hitType] || HIT_FX_SPRITES.hit;
+  // Запускаем с небольшой задержкой 110 мс после выстрела
+  setTimeout(() => {
+    activeHitEffects[side] = {
+      startTime: performance.now(),
+      duration: cfg.duration,
+      enemyIdx,
+      type: hitType,
+      offsetX: Math.round((Math.random() - 0.5) * 22),
+      offsetY: Math.round((Math.random() - 0.5) * 14)
     };
-    battleAnimRafId = requestAnimationFrame(loop);
-  }
+    ensureBattleAnimLoop();
+  }, 110);
 }
 
 function getShotAnimProgress(side, enemyIdx = 0) {
-
   const fx = activeShotEffects[side];
   if (!fx) return null;
   if (side === 'enemy' && fx.enemyIdx !== enemyIdx) return null;
   const elapsed = performance.now() - fx.startTime;
   if (elapsed < 0 || elapsed >= fx.duration) return null;
   return {
-    t: elapsed / fx.duration, // 0 .. 1
+    t: elapsed / fx.duration,
     frameIdx: Math.min(SHOT_FX_SPRITE.frameCount - 1, Math.floor((elapsed / fx.duration) * SHOT_FX_SPRITE.frameCount)),
     gunSlots: fx.gunSlots
   };
 }
+
+function getHitAnimProgress(side, enemyIdx = 0) {
+  const fx = activeHitEffects[side];
+  if (!fx) return null;
+  if (side === 'enemy' && fx.enemyIdx !== enemyIdx) return null;
+  const elapsed = performance.now() - fx.startTime;
+  if (elapsed < 0 || elapsed >= fx.duration) return null;
+  const cfg = HIT_FX_SPRITES[fx.type] || HIT_FX_SPRITES.hit;
+  return {
+    t: elapsed / fx.duration,
+    type: fx.type,
+    cfg,
+    frameIdx: Math.min(cfg.frameCount - 1, Math.floor((elapsed / fx.duration) * cfg.frameCount)),
+    offsetX: fx.offsetX,
+    offsetY: fx.offsetY
+  };
+}
+
 
 function getBattleSpriteImg(url) {
   if (!url) return null;
@@ -930,7 +992,7 @@ function getBattleModImg(m) {
   return null;
 }
 
-function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedTarget, eyeType = null, shotAnim = null) {
+function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedTarget, eyeType = null, shotAnim = null, hitAnim = null) {
   if (!eq || !eq.chassis) return null;
 
   const chImg = getBattleModImg(eq.chassis);
@@ -939,6 +1001,7 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   const gImg = getBattleModImg(eq.gun);
   const hgImg = getBattleModImg(eq.hullGun);
   const shotImg = shotAnim ? getBattleSpriteImg(SHOT_FX_SPRITE.url) : null;
+  const hitImg = hitAnim ? getBattleSpriteImg(hitAnim.cfg.url) : null;
 
   const eyeCfg = eyeType ? BATTLE_EYE_SPRITES[eyeType] : null;
   const eyeImg = eyeCfg ? getBattleSpriteImg(eyeCfg.url) : null;
@@ -946,18 +1009,31 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   const chW = chImg ? chImg.width : 120;
   const chH = chImg ? chImg.height : 36;
 
-  // Расчёт отдачи (откат назад по локальной оси -X и лёгкий кивок корпуса/башни)
+  // Резкая мультяшная отдача при выстреле + встряска при получении попадания
   let recoilX = 0;
   let recoilPitch = 0;
   if (shotAnim) {
-    const k = Math.sin(shotAnim.t * Math.PI); // плавный пик в середине и возврат в 0
-    recoilX = -9 * scale * k;
-    recoilPitch = -0.035 * k;
+    // Быстрый резкий рывок в первые 20% времени и упругий возврат
+    const snap = shotAnim.t < 0.2
+      ? (shotAnim.t / 0.2)
+      : Math.pow(1 - (shotAnim.t - 0.2) / 0.8, 2.2);
+    recoilX = -18 * scale * snap;
+    recoilPitch = -0.085 * snap;
+  }
+
+  let hitShakeX = 0;
+  let hitShakeY = 0;
+  if (hitAnim) {
+    const decay = 1 - hitAnim.t;
+    const amp = (hitAnim.type === 'hit' ? 7 : 3.5) * scale * decay;
+    hitShakeX = Math.sin(hitAnim.t * Math.PI * 6) * amp;
+    hitShakeY = Math.cos(hitAnim.t * Math.PI * 5) * (amp * 0.4);
   }
 
   ctx.save();
-  ctx.translate(centerX, groundY);
+  ctx.translate(centerX + hitShakeX, groundY + hitShakeY);
   if (flipX) ctx.scale(-1, 1);
+
 
   const chLeft = -Math.floor((chW * scale) / 2);
   const chTop = -chH * scale;
@@ -1139,6 +1215,24 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   const hullH = hImg ? hImg.height : 45;
   const aimY = groundY - (chH * 0.5 + hullH * 0.5) * scale;
 
+  // 10. Эффект попадания (fx_hit_block.png или fx_hit_hit.png) на броне цели
+  if (hitAnim && hitImg) {
+    const fw = Math.floor(hitImg.width / hitAnim.cfg.frameCount);
+    const fh = hitImg.height;
+    const drawW = fw * scale * 1.25;
+    const drawH = fh * scale * 1.25;
+    const hx = centerX + hitAnim.offsetX * scale - drawW / 2;
+    const hy = aimY + hitAnim.offsetY * scale - drawH / 2;
+
+    ctx.drawImage(
+      hitImg,
+      hitAnim.frameIdx * fw, 0, fw, fh,
+      hx, hy, drawW, drawH
+    );
+  }
+
+
+
   if (isSelectedTarget) {
     ctx.save();
     ctx.strokeStyle = '#e63946';
@@ -1190,8 +1284,10 @@ function renderBattleCanvases() {
       Math.round(w * 0.34), Math.round(h * 0.80),
       scale, false, false,
       hasBrain ? 'player' : null,
-      getShotAnimProgress('player')
+      getShotAnimProgress('player'),
+      getHitAnimProgress('player')
     );
+
   }
 
   const eCanvas = document.getElementById('btlEnemyCanvas');
@@ -1233,8 +1329,10 @@ function renderBattleCanvases() {
         true,
         idx === battleState.selectedEnemyIdx,
         'enemy',
-        getShotAnimProgress('enemy', idx)
+        getShotAnimProgress('enemy', idx),
+        getHitAnimProgress('enemy', idx)
       );
+
       if (hit) {
         lastEnemyHitboxes.push({ idx, cx: hit.centerX / dpr, cy: hit.aimY / dpr, r: hit.radius / dpr });
       }
