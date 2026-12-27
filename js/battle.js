@@ -267,10 +267,15 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
     ? (Math.random() < 0.55 ? 2 : 1)
     : (Math.random() < 0.30 ? 2 : 1);
 
+  const baseDist = 480 + Math.floor(Math.random() * 5) * 50;
   const enemies = [];
   for (let i = 0; i < count; i++) {
-    enemies.push(generateProceduralEnemyTank(difficulty, i));
+    const en = generateProceduralEnemyTank(difficulty, i);
+    // У каждого врага своя дистанция (второй/третий танк в эшелоне стоит дальше)
+    en.distance = baseDist + i * (60 + Math.floor(Math.random() * 3) * 30);
+    enemies.push(en);
   }
+
 
   const startDist = 500 + Math.floor(Math.random() * 6) * 50;
 
@@ -309,10 +314,11 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
     },
     enemies,
     logs: [],
+    pendingResult: null,
     onFinish
   };
-
-  addBattleLog(`⚔️ <b>${title}</b>! Противников: <b>${enemies.length}</b>. Дистанция: <b>${startDist} м</b>.`);
+  const distSummary = enemies.map(e => `${e.distance} м`).join(', ');
+  addBattleLog(`⚔️ <b>${title}</b>! Противников: <b>${enemies.length}</b>. Дистанция: <b>${distSummary}</b>.`);
   if (playerWeapons.length === 0) {
     addBattleLog(`⚠️ <span style="color:#b91c1c;">На танке нет исправных орудий! Доступны только манёвры и отступление.</span>`);
   }
@@ -352,19 +358,37 @@ function getSelectedEnemy() {
 function resolveShotBallistics({ attackerName, targetName, weapon, distance, targetArmor, targetRicochet }) {
   const maxRange = Number(weapon.range) || 400;
   if (distance > maxRange + 150) {
-    return { hit: false, outcomeType: 'miss', text: `💨 <b>${attackerName}</b> (${weapon.title}): цель вне дальности (${distance}м > ${maxRange}м)!` };
+    return {
+      hit: false,
+      outcomeType: 'miss',
+      badgeText: 'ДАЛЕКО!',
+      badgeKind: 'miss',
+      text: `💨 <b>${attackerName}</b> (${weapon.title}): цель вне дальности (${distance}м > ${maxRange}м)!`
+    };
   }
 
   const rangePenalty = distance > maxRange ? (distance - maxRange) * 0.25 : (distance / maxRange) * 12;
   const hitChance = Math.min(96, Math.max(12, Math.round((Number(weapon.totalAccuracy || weapon.accuracy) || 65) - rangePenalty)));
 
   if (Math.random() * 100 > hitChance) {
-    return { hit: false, outcomeType: 'miss', text: `💨 <b>${attackerName}</b> стреляет из ${weapon.title} — <b>промах</b> (шанс ${hitChance}%).` };
+    return {
+      hit: false,
+      outcomeType: 'miss',
+      badgeText: 'ПРОМАХ!',
+      badgeKind: 'miss',
+      text: `💨 <b>${attackerName}</b> стреляет из ${weapon.title} — <b>промах</b> (шанс ${hitChance}%).`
+    };
   }
 
   const ricChance = Math.min(45, Math.max(0, Number(targetRicochet) || 0));
   if (Math.random() * 100 < ricChance) {
-    return { hit: false, outcomeType: 'block', text: `🛡️ <b>${attackerName}</b> попадает в <b>${targetName}</b>, но снаряд уходит в <b>рикошет</b>!` };
+    return {
+      hit: false,
+      outcomeType: 'block',
+      badgeText: 'РИКОШЕТ!',
+      badgeKind: 'block',
+      text: `🛡️ <b>${attackerName}</b> попадает в <b>${targetName}</b>, но снаряд уходит в <b>рикошет</b>!`
+    };
   }
 
   const distPenMult = Math.max(0.75, 1 - (distance / 2500));
@@ -375,6 +399,8 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
     return {
       hit: false,
       outcomeType: 'block',
+      badgeText: 'НЕ ПРОБИЛ!',
+      badgeKind: 'block',
       text: `🧱 <b>${attackerName}</b>: <b>не пробил</b> броню ${targetName} (${Math.round(penRoll)} мм < ${Math.round(effArmor)} мм).`
     };
   }
@@ -392,11 +418,14 @@ function resolveShotBallistics({ attackerName, targetName, weapon, distance, tar
     outcomeType: 'hit',
     damage: dmg,
     isCrit,
+    badgeText: isCrit ? `КРИТ! -${dmg}` : `-${dmg}`,
+    badgeKind: isCrit ? 'crit' : 'hit',
     text: isCrit
       ? `💥 <b>КРИТ! ${attackerName}</b> (${weapon.title}) пробивает ${targetName} на <b>-${dmg} ОЗ</b>!`
       : `🔥 <b>${attackerName}</b> (${weapon.title}) пробивает ${targetName} на <b>-${dmg} ОЗ</b>.`
   };
 }
+
 
 
 // Нажатие на первую кнопку: либо Огонь (если есть заряженное орудие, стоит 0 ОД), либо Перезарядка (+1с за клик)
@@ -423,23 +452,26 @@ function playerFireAllWeapons(readyGuns) {
   let bestHitOutcome = null;
   const targetIdxForFx = battleState.selectedEnemyIdx;
 
-  readyGuns.forEach(w => {
+  readyGuns.forEach((w, wIdx) => {
     const curTarget = getSelectedEnemy();
     if (!curTarget) return;
 
+    const curTargetIdx = battleState.selectedEnemyIdx;
     w.reloadProgress = 0;
 
     const res = resolveShotBallistics({
       attackerName: 'Ваш танк',
       targetName: curTarget.title,
       weapon: w,
-      distance: battleState.distance,
+      distance: curTarget.distance,
       targetArmor: curTarget.armor,
       targetRicochet: curTarget.ricochet
     });
 
     if (res.outcomeType === 'hit') bestHitOutcome = 'hit';
     else if (res.outcomeType === 'block' && bestHitOutcome !== 'hit') bestHitOutcome = 'block';
+
+    spawnBattleFloatingText('enemy', curTargetIdx, res.badgeText, res.badgeKind, 110 + wIdx * 150);
 
     addBattleLog(res.text);
     if (res.hit) {
@@ -448,9 +480,11 @@ function playerFireAllWeapons(readyGuns) {
       if (curTarget.hp <= 0) {
         curTarget.alive = false;
         addBattleLog(`💀 <b>${curTarget.title} уничтожен!</b>`);
+        triggerTankDestrAnimation('enemy', curTargetIdx);
       }
     }
   });
+
 
   triggerTankShotAnimation('player', 0, readyGuns);
   if (bestHitOutcome) {
@@ -506,17 +540,26 @@ function playerMoveCloser() {
     return;
   }
 
-  // Движение использует весь остаток ОД за ход (или до 5с)
   const moveSec = battleState.remainingAp;
   const stepMeters = Math.max(15, Math.round(battleState.player.speedMs * moveSec));
-  const oldDist = battleState.distance;
-  battleState.distance = Math.max(50, oldDist - stepMeters);
+
+  battleState.enemies.forEach(en => {
+    if (en.alive) {
+      en.distance = Math.max(50, (Number(en.distance) || 500) - stepMeters);
+    }
+  });
+
   battleState.remainingAp = 0;
   battleState.hasMovedThisTurn = true;
 
-  addBattleLog(`🚜 Сближение на <b>${oldDist - battleState.distance} м</b> (${moveSec}с). Дистанция: <b>${battleState.distance} м</b>.`);
+  const target = getSelectedEnemy();
+  const targetDistText = target ? ` До цели: <b>${target.distance} м</b>.` : '';
+  addBattleLog(`🚜 Сближение на <b>${stepMeters} м</b> (${moveSec}с).${targetDistText}`);
+  triggerTankMoveAnimation('player', 0);
+
   renderBattleUI();
 }
+
 
 function endPlayerBattleTurn() {
   if (!battleState || !battleState.active || battleState.isEnemyTurn) return;
@@ -532,11 +575,19 @@ function endPlayerBattleTurn() {
     const aliveEnemies = battleState.enemies.filter(e => e.alive);
     aliveEnemies.forEach(en => {
       const realEnemyIdx = battleState.enemies.indexOf(en);
+      const maxEnRange = Math.max(...en.weapons.map(w => w.range || 350));
+      if (en.distance > maxEnRange) {
+        const moveM = Math.max(25, Math.round((en.speedMs || 10) * 5));
+        en.distance = Math.max(50, en.distance - moveM);
+        triggerTankMoveAnimation('enemy', realEnemyIdx);
+        addBattleLog(`⚠️ <b>${en.title}</b> сближается на ${moveM} м (дистанция <b>${en.distance} м</b>).`);
+      }
+
+
       const firedEnemyGuns = [];
       let enemyHitOutcome = null;
 
-
-      en.weapons.forEach(w => {
+      en.weapons.forEach((w, wIdx) => {
         if (w.cooldown > 0) {
           w.cooldown -= 1;
           return;
@@ -548,7 +599,7 @@ function endPlayerBattleTurn() {
           attackerName: en.title,
           targetName: 'ваш танк',
           weapon: w,
-          distance: battleState.distance,
+          distance: en.distance,
           targetArmor: battleState.player.armor,
           targetRicochet: battleState.player.ricochet
         });
@@ -556,11 +607,17 @@ function endPlayerBattleTurn() {
         if (res.outcomeType === 'hit') enemyHitOutcome = 'hit';
         else if (res.outcomeType === 'block' && enemyHitOutcome !== 'hit') enemyHitOutcome = 'block';
 
+        spawnBattleFloatingText('player', 0, res.badgeText, res.badgeKind, 110 + wIdx * 150);
+
         addBattleLog(res.text);
         if (res.hit) {
           battleState.player.hp = Math.max(0, battleState.player.hp - res.damage);
+          if (battleState.player.hp <= 0) {
+            triggerTankDestrAnimation('player', 0);
+          }
         }
       });
+
 
       if (firedEnemyGuns.length > 0) {
         triggerTankShotAnimation('enemy', realEnemyIdx, firedEnemyGuns);
@@ -638,10 +695,14 @@ function useBattleRation(key) {
   if (key === 'rusk') {
     const heal = Math.max(10, Math.round(battleState.player.maxHp * 0.25));
     battleState.player.hp = Math.min(battleState.player.maxHp, battleState.player.hp + heal);
+    spawnBattleFloatingText('player', 0, `+${heal} ОЗ`, 'heal', 0);
+
     addBattleLog(`🍞 Использован Сухарь: восстановлено <b>+${heal} ОЗ</b>.`);
   } else if (key === 'ration') {
     const heal = Math.max(20, Math.round(battleState.player.maxHp * 0.50));
     battleState.player.hp = Math.min(battleState.player.maxHp, battleState.player.hp + heal);
+    spawnBattleFloatingText('player', 0, `+${heal} ОЗ`, 'heal', 0);
+
     addBattleLog(`🥫 Использован Сухпай: восстановлено <b>+${heal} ОЗ</b>.`);
   } else if (key === 'potato') {
     battleState.maxTurnAp += 1.0;
@@ -653,7 +714,7 @@ function useBattleRation(key) {
     addBattleLog(`🍫 Шоколадка «Феликсовна»: добавлено <b>+2с (+40% ОД)</b>!`);
   }
 
-
+  
   renderBattleUI();
 }
 
@@ -675,18 +736,23 @@ async function handleBattleRetreat() {
 }
 
 function checkBattleEndConditions() {
-  if (!battleState || !battleState.active) return;
+  if (!battleState || !battleState.active || battleState.pendingResult) return;
 
   if (battleState.player.hp <= 0) {
-    finishTankBattle('defeat');
+    battleState.pendingResult = 'defeat';
+    addBattleLog(`💥 <b>Ваш танк уничтожен!</b> Нажмите «Завершить бой».`);
+    renderBattleUI();
     return;
   }
 
   const anyEnemyAlive = battleState.enemies.some(e => e.alive);
   if (!anyEnemyAlive) {
-    finishTankBattle('victory');
+    battleState.pendingResult = 'victory';
+    addBattleLog(`🏆 <b>Все противники уничтожены!</b> Нажмите «Завершить бой».`);
+    renderBattleUI();
   }
 }
+
 
 function finishTankBattle(result) {
   if (!battleState) return;
@@ -763,11 +829,12 @@ function renderBattleUI() {
   if (apFill) apFill.style.width = `${Math.min(100, apPct)}%`;
   if (apText) apText.textContent = `ОД: ${apPct}% (${battleState.remainingAp}с)`;
 
-  // Центральная полоса дистанции и радара
+  // Центральная полоса дистанции (показывает дистанцию до выбранной цели)
   const distEl = document.getElementById('btlDistanceText');
   const turnEl = document.getElementById('btlTurnBadge');
-  if (distEl) distEl.textContent = `${battleState.distance}м`;
+  if (distEl) distEl.textContent = target ? `${target.distance}м` : '—';
   if (turnEl) turnEl.textContent = `Ход ${battleState.turn}`;
+
 
   const radarEnemies = document.getElementById('btlRadarEnemies');
   if (radarEnemies) {
@@ -838,20 +905,40 @@ function renderBattleUI() {
   // Кнопка движения (тратит остаток ОД)
   const btnMove = document.getElementById('btlBtnMove');
   const moveSub = document.getElementById('btlMoveSub');
+  const anyEnemyFar = battleState.enemies.some(e => e.alive && (e.distance || 0) > 50);
   if (btnMove) {
-    btnMove.disabled = battleState.isEnemyTurn || battleState.remainingAp <= 0.001 || battleState.distance <= 50;
+    btnMove.disabled = battleState.isEnemyTurn || battleState.remainingAp <= 0.001 || !anyEnemyFar;
   }
+
   if (moveSub) {
     const stepM = Math.max(15, Math.round(p.speedMs * battleState.remainingAp));
     moveSub.textContent = battleState.remainingAp <= 0.001 ? 'Нет ОД' : `-${stepM}м (${battleState.remainingAp}с)`;
   }
 
+  const btnSkills = document.getElementById('btlBtnSkills');
   const btnEndTurn = document.getElementById('btlBtnEndTurn');
   const btnRetreat = document.getElementById('btlBtnRetreat');
-  if (btnEndTurn) btnEndTurn.disabled = battleState.isEnemyTurn;
-  if (btnRetreat) btnRetreat.disabled = battleState.isEnemyTurn;
+
+  if (battleState.pendingResult) {
+    if (btnFire) btnFire.disabled = true;
+    if (btnMove) btnMove.disabled = true;
+    if (btnSkills) btnSkills.disabled = true;
+    if (btnRetreat) btnRetreat.disabled = true;
+    if (btnEndTurn) {
+      btnEndTurn.disabled = false;
+      btnEndTurn.textContent = '🏁 Завершить бой';
+    }
+  } else {
+    if (btnSkills) btnSkills.disabled = battleState.isEnemyTurn;
+    if (btnRetreat) btnRetreat.disabled = battleState.isEnemyTurn;
+    if (btnEndTurn) {
+      btnEndTurn.disabled = battleState.isEnemyTurn;
+      btnEndTurn.textContent = '⏭ Завершить ход';
+    }
+  }
 
   renderBattleCanvases();
+
 }
 
 
@@ -870,15 +957,33 @@ const HIT_FX_SPRITES = {
   hit:   { url: 'img/fx_hit_hit.png',   frameCount: 10, duration: 320 }
 };
 
+const DESTR_FX_SPRITE = {
+  url: 'img/fx_destr.png',
+  frameCount: 10,
+  duration: 450
+};
+
+const WRECK_SPRITE_URL = 'img/fx_trash.png';
+
 let activeShotEffects = {
   player: null,
   enemy: null
 };
 
 let activeHitEffects = {
-  player: null, // { startTime, duration, type: 'block'|'hit', offsetX, offsetY }
-  enemy: null   // { startTime, duration, enemyIdx, type: 'block'|'hit', offsetX, offsetY }
+  player: null,
+  enemy: null
 };
+
+let activeDestrEffects = {
+  player: null,
+  enemies: {} // { [enemyIdx]: { startTime, duration } }
+};
+let activeMoveEffects = {
+  player: null, // { startTime, duration }
+  enemies: {}   // { [enemyIdx]: { startTime, duration } }
+};
+let activeFloatingTexts = [];
 
 let battleAnimRafId = null;
 
@@ -891,16 +996,45 @@ function ensureBattleAnimLoop() {
     if (!isAlive(activeShotEffects.enemy)) activeShotEffects.enemy = null;
     if (!isAlive(activeHitEffects.player)) activeHitEffects.player = null;
     if (!isAlive(activeHitEffects.enemy)) activeHitEffects.enemy = null;
+    if (!isAlive(activeDestrEffects.player)) activeDestrEffects.player = null;
+    if (!isAlive(activeMoveEffects.player)) activeMoveEffects.player = null;
+    activeFloatingTexts = activeFloatingTexts.filter(ft => now - ft.startTime < ft.duration);
+
+    let anyEnemyDestr = false;
+    Object.keys(activeDestrEffects.enemies).forEach(k => {
+      if (!isAlive(activeDestrEffects.enemies[k])) {
+        delete activeDestrEffects.enemies[k];
+      } else {
+        anyEnemyDestr = true;
+      }
+    });
+
+    let anyEnemyMove = false;
+    Object.keys(activeMoveEffects.enemies).forEach(k => {
+      if (!isAlive(activeMoveEffects.enemies[k])) {
+        delete activeMoveEffects.enemies[k];
+      } else {
+        anyEnemyMove = true;
+      }
+    });
 
     if (typeof renderBattleCanvases === 'function') {
       renderBattleCanvases();
     }
 
-    if (activeShotEffects.player || activeShotEffects.enemy || activeHitEffects.player || activeHitEffects.enemy) {
+    if (
+      activeShotEffects.player || activeShotEffects.enemy ||
+      activeHitEffects.player || activeHitEffects.enemy ||
+      activeDestrEffects.player || anyEnemyDestr ||
+      activeMoveEffects.player || anyEnemyMove ||
+      activeFloatingTexts.length > 0
+    ) {
+
       battleAnimRafId = requestAnimationFrame(loop);
     } else {
       battleAnimRafId = null;
     }
+
   };
   battleAnimRafId = requestAnimationFrame(loop);
 }
@@ -920,7 +1054,6 @@ function triggerTankShotAnimation(side, enemyIdx = 0, firedWeapons = []) {
 
 function triggerTankHitAnimation(side, enemyIdx = 0, hitType = 'hit') {
   const cfg = HIT_FX_SPRITES[hitType] || HIT_FX_SPRITES.hit;
-  // Запускаем с небольшой задержкой 110 мс после выстрела
   setTimeout(() => {
     activeHitEffects[side] = {
       startTime: performance.now(),
@@ -933,6 +1066,122 @@ function triggerTankHitAnimation(side, enemyIdx = 0, hitType = 'hit') {
     ensureBattleAnimLoop();
   }, 110);
 }
+
+function triggerTankDestrAnimation(side, enemyIdx = 0) {
+  const item = { startTime: performance.now(), duration: DESTR_FX_SPRITE.duration };
+  if (side === 'player') {
+    activeDestrEffects.player = item;
+  } else {
+    activeDestrEffects.enemies[enemyIdx] = item;
+  }
+  ensureBattleAnimLoop();
+}
+function triggerTankMoveAnimation(side, enemyIdx = 0) {
+  const item = { startTime: performance.now(), duration: 500 };
+  if (side === 'player') {
+    activeMoveEffects.player = item;
+  } else {
+    activeMoveEffects.enemies[enemyIdx] = item;
+  }
+  ensureBattleAnimLoop();
+}
+
+function getMoveAnimProgress(side, enemyIdx = 0) {
+  const fx = side === 'player' ? activeMoveEffects.player : activeMoveEffects.enemies[enemyIdx];
+  if (!fx) return null;
+  const elapsed = performance.now() - fx.startTime;
+  if (elapsed < 0 || elapsed >= fx.duration) return null;
+  return {
+    t: elapsed / fx.duration
+  };
+}
+function spawnBattleFloatingText(side, enemyIdx, text, kind = 'hit', delayMs = 110) {
+  if (!text) return;
+  const duration = kind === 'crit' ? 1150 : 950;
+  setTimeout(() => {
+    activeFloatingTexts.push({
+      side,
+      enemyIdx,
+      text,
+      kind,
+      startTime: performance.now(),
+      duration,
+      offsetX: Math.round((Math.random() - 0.5) * 34)
+    });
+    ensureBattleAnimLoop();
+  }, delayMs);
+}
+
+function drawBattleFloatingTextsForSide(ctx, side, dpr, getAnchorPos) {
+  const now = performance.now();
+  activeFloatingTexts.forEach(ft => {
+    if (ft.side !== side) return;
+    const elapsed = now - ft.startTime;
+    if (elapsed < 0 || elapsed >= ft.duration) return;
+
+    const t = elapsed / ft.duration;
+    const pos = getAnchorPos(ft.enemyIdx);
+    if (!pos) return;
+
+    const riseY = t * 52 * dpr;
+    const alpha = t > 0.72 ? Math.max(0, 1 - (t - 0.72) / 0.28) : 1;
+
+    // Крит крупнее (22px с эффектом увеличения), остальные 15-17px
+    let baseFontPx = 16;
+    let fillColor = '#ffca3a';
+    let strokeColor = '#14161a';
+    let popScale = 1;
+
+    if (ft.kind === 'crit') {
+      baseFontPx = 23;
+      fillColor = '#ff4d4d';
+      strokeColor = '#fff3b0';
+      popScale = t < 0.15 ? 0.7 + (t / 0.15) * 0.55 : (t < 0.3 ? 1.25 - ((t - 0.15) / 0.15) * 0.25 : 1);
+    } else if (ft.kind === 'hit') {
+      baseFontPx = 18;
+      fillColor = '#ff595e';
+    } else if (ft.kind === 'block') {
+      baseFontPx = 15;
+      fillColor = '#4cc9f0';
+    } else if (ft.kind === 'miss') {
+      baseFontPx = 14;
+      fillColor = '#e5e7eb';
+    } else if (ft.kind === 'heal') {
+      baseFontPx = 17;
+      fillColor = '#8ac926';
+    }
+
+    const x = pos.x + ft.offsetX * dpr;
+    const y = pos.y - riseY;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.scale(popScale, popScale);
+    ctx.font = `900 ${Math.round(baseFontPx * dpr)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (ft.kind === 'crit') {
+      // Двойная обводка для крита: тёмная внешняя и светлая внутренняя
+      ctx.lineWidth = 5 * dpr;
+      ctx.strokeStyle = '#111';
+      ctx.strokeText(ft.text, 0, 0);
+      ctx.lineWidth = 2 * dpr;
+      ctx.strokeStyle = strokeColor;
+      ctx.strokeText(ft.text, 0, 0);
+    } else {
+      ctx.lineWidth = 4 * dpr;
+      ctx.strokeStyle = strokeColor;
+      ctx.strokeText(ft.text, 0, 0);
+    }
+
+    ctx.fillStyle = fillColor;
+    ctx.fillText(ft.text, 0, 0);
+    ctx.restore();
+  });
+}
+
 
 function getShotAnimProgress(side, enemyIdx = 0) {
   const fx = activeShotEffects[side];
@@ -964,6 +1213,18 @@ function getHitAnimProgress(side, enemyIdx = 0) {
   };
 }
 
+function getDestrAnimProgress(side, enemyIdx = 0) {
+  const fx = side === 'player' ? activeDestrEffects.player : activeDestrEffects.enemies[enemyIdx];
+  if (!fx) return null;
+  const elapsed = performance.now() - fx.startTime;
+  if (elapsed < 0 || elapsed >= fx.duration) return null;
+  return {
+    t: elapsed / fx.duration,
+    frameIdx: Math.min(DESTR_FX_SPRITE.frameCount - 1, Math.floor((elapsed / fx.duration) * DESTR_FX_SPRITE.frameCount))
+  };
+}
+
+
 
 function getBattleSpriteImg(url) {
   if (!url) return null;
@@ -991,8 +1252,8 @@ function getBattleModImg(m) {
   if (fallbackUrl && fallbackUrl !== primaryUrl) return getBattleSpriteImg(fallbackUrl);
   return null;
 }
+function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedTarget, eyeType = null, shotAnim = null, hitAnim = null, moveAnim = null) {
 
-function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedTarget, eyeType = null, shotAnim = null, hitAnim = null) {
   if (!eq || !eq.chassis) return null;
 
   const chImg = getBattleModImg(eq.chassis);
@@ -1023,6 +1284,19 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
 
   let hitShakeX = 0;
   let hitShakeY = 0;
+  let movePitch = 0;
+  let moveSkewX = 0;
+  let moveBounceY = 0;
+  let moveForwardX = 0;
+  if (moveAnim) {
+    // Плавный колокол: быстрый разгон, удержание наклона и плавный возврат к 500 мс
+    const envelope = Math.sin(moveAnim.t * Math.PI);
+    movePitch = 0.055 * envelope;   // наклон вперёд (по часовой стрелке в локальной системе)
+    moveSkewX = -0.14 * envelope;   // мультяшный наклон корпуса вперёд (skew)
+    moveBounceY = Math.sin(moveAnim.t * Math.PI * 10) * 1.6 * scale * envelope;
+    moveForwardX = 12 * scale * envelope;
+  }
+
   if (hitAnim) {
     const decay = 1 - hitAnim.t;
     const amp = (hitAnim.type === 'hit' ? 7 : 3.5) * scale * decay;
@@ -1031,8 +1305,9 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   }
 
   ctx.save();
-  ctx.translate(centerX + hitShakeX, groundY + hitShakeY);
+  ctx.translate(centerX + hitShakeX + (flipX ? -moveForwardX : moveForwardX), groundY + hitShakeY + moveBounceY);
   if (flipX) ctx.scale(-1, 1);
+
 
 
   const chLeft = -Math.floor((chW * scale) / 2);
@@ -1041,7 +1316,11 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   // Надстройка (корпус + башня + пушки) откатывается назад при выстреле
   ctx.save();
   ctx.translate(recoilX, 0);
-  ctx.rotate(recoilPitch);
+  ctx.rotate(recoilPitch + movePitch);
+  if (moveSkewX !== 0) {
+    ctx.transform(1, 0, moveSkewX, 1, 0, 0);
+  }
+
 
   let hLeft = chLeft;
   let hTop = chTop;
@@ -1086,12 +1365,27 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   // 3. Корпус
   if (hImg) ctx.drawImage(hImg, hLeft, hTop, hImg.width * scale, hImg.height * scale);
 
-  // 4. Ходовая (рисуется без поворота отдачи, слегка сдвигается по X)
+  // 4. Ходовая (блюрится при движении)
   ctx.restore();
-  if (chImg) ctx.drawImage(chImg, chLeft + recoilX * 0.45, chTop, chImg.width * scale, chImg.height * scale);
+  if (chImg) {
+    ctx.save();
+    if (moveAnim) {
+      ctx.filter = `blur(${Math.max(1.5, 2.5 * scale)}px)`;
+      // Дополнительный полупрозрачный шлейф скорости
+      ctx.globalAlpha = 0.45;
+      ctx.drawImage(chImg, chLeft + recoilX * 0.45 - 6 * scale, chTop, chImg.width * scale, chImg.height * scale);
+      ctx.globalAlpha = 1;
+    }
+    ctx.drawImage(chImg, chLeft + recoilX * 0.45, chTop, chImg.width * scale, chImg.height * scale);
+    ctx.restore();
+  }
   ctx.save();
   ctx.translate(recoilX, 0);
-  ctx.rotate(recoilPitch);
+  ctx.rotate(recoilPitch + movePitch);
+  if (moveSkewX !== 0) {
+    ctx.transform(1, 0, moveSkewX, 1, 0, 0);
+  }
+
 
   // 5. Обвес и малые башни на корпусе
   if (hImg && Array.isArray(eq.hullExternal)) {
@@ -1219,8 +1513,8 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   if (hitAnim && hitImg) {
     const fw = Math.floor(hitImg.width / hitAnim.cfg.frameCount);
     const fh = hitImg.height;
-    const drawW = fw * scale * 1.25;
-    const drawH = fh * scale * 1.25;
+    const drawW = fw * scale * 3;
+    const drawH = fh * scale * 3;
     const hx = centerX + hitAnim.offsetX * scale - drawW / 2;
     const hy = aimY + hitAnim.offsetY * scale - drawH / 2;
 
@@ -1257,90 +1551,6 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
 
 let lastEnemyHitboxes = Array.of();
 
-function renderBattleCanvases() {
-  if (!battleState) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-  const pCanvas = document.getElementById('btlPlayerCanvas');
-  if (pCanvas) {
-    const w = Math.round((pCanvas.clientWidth || 360) * dpr);
-    const h = Math.round((pCanvas.clientHeight || 220) * dpr);
-    if (pCanvas.width !== w) pCanvas.width = w;
-    if (pCanvas.height !== h) pCanvas.height = h;
-
-    const ctx = pCanvas.getContext('2d');
-    ctx.clearRect(0, 0, w, h);
-    const scale = 0.58 * dpr;
-    const pEq = {
-      ...(battleState.player.stats?.equipped || {}),
-      hullGun: typeof getCraftedModuleByUid === 'function' ? getCraftedModuleByUid(gameState.tank?.hullGun) : null,
-      hullExternal: gameState.tank?.hullExternal || Array.of(),
-      turretExternal: gameState.tank?.turretExternal || Array.of(),
-      subTurretGuns: gameState.tank?.subTurretGuns || {}
-    };
-    const hasBrain = Boolean(pEq.brainCase);
-    drawBattleTankUnit(
-      ctx, pEq,
-      Math.round(w * 0.34), Math.round(h * 0.80),
-      scale, false, false,
-      hasBrain ? 'player' : null,
-      getShotAnimProgress('player'),
-      getHitAnimProgress('player')
-    );
-
-  }
-
-  const eCanvas = document.getElementById('btlEnemyCanvas');
-  if (eCanvas) {
-    const w = Math.round((eCanvas.clientWidth || 360) * dpr);
-    const h = Math.round((eCanvas.clientHeight || 220) * dpr);
-    if (eCanvas.width !== w) eCanvas.width = w;
-    if (eCanvas.height !== h) eCanvas.height = h;
-
-    const ctx = eCanvas.getContext('2d');
-    ctx.clearRect(0, 0, w, h);
-    lastEnemyHitboxes = Array.of();
-
-    const formations = {
-      1: [{ x: 0.62, y: 0.82, s: 0.58 }],
-      2: [
-        { x: 0.32, y: 0.72, s: 0.48 },
-        { x: 0.74, y: 0.86, s: 0.58 }
-      ],
-      3: [
-        { x: 0.24, y: 0.68, s: 0.44 },
-        { x: 0.54, y: 0.77, s: 0.51 },
-        { x: 0.80, y: 0.88, s: 0.58 }
-      ]
-    };
-
-    const totalCount = battleState.enemies.length;
-    const slots = formations[totalCount] || formations[1];
-
-    battleState.enemies.forEach((en, idx) => {
-      if (!en.alive) return;
-      const pos = slots[idx] || slots[slots.length - 1];
-      const hit = drawBattleTankUnit(
-        ctx,
-        en.equipped,
-        Math.round(w * pos.x),
-        Math.round(h * pos.y),
-        pos.s * dpr,
-        true,
-        idx === battleState.selectedEnemyIdx,
-        'enemy',
-        getShotAnimProgress('enemy', idx),
-        getHitAnimProgress('enemy', idx)
-      );
-
-      if (hit) {
-        lastEnemyHitboxes.push({ idx, cx: hit.centerX / dpr, cy: hit.aimY / dpr, r: hit.radius / dpr });
-      }
-    });
-  }
-}
-
-
 document.addEventListener('DOMContentLoaded', () => {
   const bind = (id, fn) => {
     const el = document.getElementById(id);
@@ -1351,7 +1561,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   bind('btlBtnMove', playerMoveCloser);
   bind('btlBtnSkills', toggleBattleRationsPopup);
-  bind('btlBtnEndTurn', endPlayerBattleTurn);
+  bind('btlBtnEndTurn', () => {
+    if (!battleState) return;
+    if (battleState.pendingResult) {
+      finishTankBattle(battleState.pendingResult);
+    } else {
+      endPlayerBattleTurn();
+    }
+  });
+
   bind('btlBtnRetreat', handleBattleRetreat);
 
   bind('btlToggleActionsBtn', () => {
@@ -1397,3 +1615,155 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+function drawBattleWreckOnly(ctx, centerX, groundY, scale, flipX) {
+  const wreckImg = getBattleSpriteImg(WRECK_SPRITE_URL);
+  if (!wreckImg) return;
+  const ww = wreckImg.width * scale * 1.1;
+  const wh = wreckImg.height * scale * 1.1;
+  ctx.save();
+  ctx.translate(centerX, groundY);
+  if (flipX) ctx.scale(-1, 1);
+  ctx.drawImage(wreckImg, -ww / 2, -wh, ww, wh);
+  ctx.restore();
+}
+
+function drawBattleDestrOverlay(ctx, centerX, groundY, scale, destrAnim) {
+  const destrImg = destrAnim ? getBattleSpriteImg(DESTR_FX_SPRITE.url) : null;
+  if (!destrImg) return;
+  const fw = Math.floor(destrImg.width / DESTR_FX_SPRITE.frameCount);
+  const fh = destrImg.height;
+  // Размер взрыва в 2 раза крупнее (5.6 вместо 2.8)
+  const dw = fw * scale * 5.6;
+  const dh = fh * scale * 5.6;
+  ctx.drawImage(
+    destrImg,
+    destrAnim.frameIdx * fw, 0, fw, fh,
+    centerX - dw / 2, groundY - dh * 0.72, dw, dh
+  );
+}
+
+function renderBattleCanvases() {
+  if (!battleState) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  // 1. Холст игрока
+  const pCanvas = document.getElementById('btlPlayerCanvas');
+  if (pCanvas) {
+    const w = Math.round((pCanvas.clientWidth || 360) * dpr);
+    const h = Math.round((pCanvas.clientHeight || 220) * dpr);
+    if (pCanvas.width !== w) pCanvas.width = w;
+    if (pCanvas.height !== h) pCanvas.height = h;
+
+    const ctx = pCanvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    const scale = 0.58 * dpr;
+    const pX = Math.round(w * 0.34);
+    const pY = Math.round(h * 0.80);
+
+    const pEq = {
+      ...(battleState.player.stats?.equipped || {}),
+      hullGun: typeof getCraftedModuleByUid === 'function' ? getCraftedModuleByUid(gameState.tank?.hullGun) : null,
+      hullExternal: gameState.tank?.hullExternal || Array.of(),
+      turretExternal: gameState.tank?.turretExternal || Array.of(),
+      subTurretGuns: gameState.tank?.subTurretGuns || {}
+    };
+    const hasBrain = Boolean(pEq.brainCase);
+    const pDead = battleState.player.hp <= 0;
+    const pDestr = getDestrAnimProgress('player');
+
+    // До середины взрыва (t < 0.5) виден ещё танк, с середины (t >= 0.5) — обломки fx_trash.png
+    if (pDead && (!pDestr || pDestr.t >= 0.5)) {
+      drawBattleWreckOnly(ctx, pX, pY, scale, false);
+    } else {
+      drawBattleTankUnit(
+        ctx, pEq,
+        pX, pY,
+        scale, false, false,
+        hasBrain ? 'player' : null,
+        getShotAnimProgress('player'),
+        getHitAnimProgress('player'),
+        getMoveAnimProgress('player')
+      );
+    }
+    drawBattleFloatingTextsForSide(ctx, 'player', dpr, () => ({
+      x: pX,
+      y: pY - Math.round(52 * scale)
+    }));
+
+    if (pDestr) {
+      drawBattleDestrOverlay(ctx, pX, pY, scale, pDestr);
+    }
+  }
+
+  // 2. Холст противников
+  const eCanvas = document.getElementById('btlEnemyCanvas');
+  if (eCanvas) {
+    const w = Math.round((eCanvas.clientWidth || 360) * dpr);
+    const h = Math.round((eCanvas.clientHeight || 220) * dpr);
+    if (eCanvas.width !== w) eCanvas.width = w;
+    if (eCanvas.height !== h) eCanvas.height = h;
+
+    const ctx = eCanvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    lastEnemyHitboxes = Array.of();
+
+    const formations = {
+      1: [{ x: 0.62, y: 0.82, s: 0.58 }],
+      2: [
+        { x: 0.32, y: 0.72, s: 0.48 },
+        { x: 0.74, y: 0.86, s: 0.58 }
+      ],
+      3: [
+        { x: 0.24, y: 0.68, s: 0.44 },
+        { x: 0.54, y: 0.77, s: 0.51 },
+        { x: 0.80, y: 0.88, s: 0.58 }
+      ]
+    };
+
+    const totalCount = battleState.enemies.length;
+    const slots = formations[totalCount] || formations[1];
+
+    battleState.enemies.forEach((en, idx) => {
+      const pos = slots[idx] || slots[slots.length - 1];
+      const ex = Math.round(w * pos.x);
+      const ey = Math.round(h * pos.y);
+      const eScale = pos.s * dpr;
+      const eDestr = getDestrAnimProgress('enemy', idx);
+
+      if (!en.alive && (!eDestr || eDestr.t >= 0.5)) {
+        drawBattleWreckOnly(ctx, ex, ey, eScale, true);
+      } else {
+        const hit = drawBattleTankUnit(
+          ctx,
+          en.equipped,
+          ex, ey,
+          eScale,
+          true,
+          en.alive && idx === battleState.selectedEnemyIdx,
+          'enemy',
+          getShotAnimProgress('enemy', idx),
+          getHitAnimProgress('enemy', idx),
+          getMoveAnimProgress('enemy', idx)
+        );
+
+        if (hit && en.alive) {
+          lastEnemyHitboxes.push({ idx, cx: hit.centerX / dpr, cy: hit.aimY / dpr, r: hit.radius / dpr });
+        }
+      }
+
+      if (eDestr) {
+        drawBattleDestrOverlay(ctx, ex, ey, eScale, eDestr);
+      }
+      
+    });
+    drawBattleFloatingTextsForSide(ctx, 'enemy', dpr, (enIdx) => {
+      const pos = slots[enIdx] || slots[0];
+      if (!pos) return null;
+      return {
+        x: Math.round(w * pos.x),
+        y: Math.round(h * pos.y) - Math.round(48 * pos.s * dpr)
+      };
+    });
+
+  }
+}
