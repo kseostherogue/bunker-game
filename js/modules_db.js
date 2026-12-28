@@ -120,7 +120,7 @@ const TANK_MODULES_DB = {
     category: 'chassis',
     title: 'Ходовая от мопеда',
     desc: 'Слепленная на скорую руку ходовая из колес старого попеда и подручных железяк',
-    price: 30,
+    price: 10,
     craftCost: { ferrous: 1, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_chassis_mop_base.png',
@@ -229,7 +229,7 @@ const TANK_MODULES_DB = {
     category: 'hull',
     title: 'Корпус «Цистерна»',
     desc: 'Корпус из небольшой топливной цистерны. Хорошая толщина стенок, для цистерны.',
-    price: 40,
+    price: 10,
     craftCost: { ferrous: 1, nonferrous: 1 },
     art: {
       base: 'img/tank_parts/mod_hull_cis_base.png',
@@ -327,7 +327,7 @@ const TANK_MODULES_DB = {
     category: 'hull',
     title: 'Корпус «PzKpfw IIк»',
     desc: 'Броневой корпус лёгкого танка PzKpfw II — сварной, коробчатой формы с развитой надгусеничной подбашенной коробкой, классической немецкой компоновкой.',
-    price: 310,
+    price: 300,
     craftCost: { ferrous: 7, nonferrous: 1, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_hull_pz2_base.png',
@@ -353,7 +353,7 @@ const TANK_MODULES_DB = {
     category: 'hull',
     title: 'Корпус «Т-28к»',
     desc: 'Кустарный вариант корпуса «Т-28». Собирался из катаных бронелистов.',
-    price: 1000,
+    price: 300,
     craftCost: { ferrous: 10, nonferrous: 2, zip: 1 },
     art: {
       base: 'img/tank_parts/mod_hull_t28_base.png',
@@ -403,7 +403,7 @@ const TANK_MODULES_DB = {
     category: 'turret',
     title: 'Башня из бочки',
     desc: 'Просто бочка с несколькими технологичными отверстиями.',
-    price: 20,
+    price: 10,
     craftCost: { ferrous: 1, nonferrous: 1 },
     art: {
       base: 'img/tank_parts/mod_turret_cis_base.png',
@@ -614,7 +614,7 @@ const TANK_MODULES_DB = {
     category: 'turret',
     title: 'Башня «Т-34к обр. 40»',
     desc: 'Кустарно изготовлена по чертежам танка «Т-34». Сварная башня из катаных бронеплит',
-    price: 400,
+    price: 750,
     craftCost: { ferrous: 3, nonferrous: 2, zip: 1, ecb: 1, },
     art: {
       base: 'img/tank_parts/mod_turret_t34obr40k_base.png',
@@ -638,7 +638,7 @@ const TANK_MODULES_DB = {
     category: 'gun',
     title: 'Орудие труба 20-мм',
     desc: 'Пушка из водопроводной трубы диаметра около 20мм',
-    price: 20,
+    price: 10,
     craftCost: { nonferrous: 1, pol: 1 },
     art: {
       base: 'img/tank_parts/mod_gun_20_base.png',
@@ -974,7 +974,7 @@ const TANK_MODULES_DB = {
     category: 'gun',
     title: 'Орудие 76,2-мм Л-11ББ обр. 38',
     desc: 'Кустарно изготовленная короткоствольная 76,2-мм танковая пушка Л-11 по чертежам образца 1938/39 года',
-    price: 380,
+    price: 700,
     craftCost: { ferrous: 1, nonferrous: 2, zip: 1, ecb: 1, },
     art: {
       base: 'img/tank_parts/mod_gun_76_l11_base.png',
@@ -1142,7 +1142,7 @@ const TANK_MODULES_DB = {
     category: 'artifact',
     title: 'Батарея «СЦБ-70»',
     desc: 'Военный аккумулятор для усиления функций мозга.',
-    price: 450,
+    price: 300,
    craftCost: { nonferrous: 2, ecb: 1 },
     art: {
       base: 'img/tank_parts/mod_battery_scb70_base.png',
@@ -1155,7 +1155,7 @@ const TANK_MODULES_DB = {
   art_zst80: {
     id: 'art_zst80',
     category: 'artifact',
-    title: 'Батарея «3СТ-80к',
+    title: 'Батарея «3СТ-80к»',
     desc: 'Тяжёлая 6-вольтовая батарея для усиления функций мозга.',
     price: 650,
     craftCost: { nonferrous: 2, ecb: 1, rareEarth: 1 },

@@ -225,11 +225,19 @@ async function handleRaidPointClick(diff) {
   const indices = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - 0.5);
   const enemySet = new Set(indices.slice(0, enemyCount));
 
-  const cells = Array.from({ length: 9 }, (_, idx) => ({
+    const cells = Array.from({ length: 9 }, (_, idx) => {
+  const isEnemy = enemySet.has(idx);
+  const cLvl = isEnemy && typeof rollCampLevelForSector === 'function'
+    ? rollCampLevelForSector(diff)
+    : 0;
+  return {
     status: 'fog',
-    hasEnemy: enemySet.has(idx),
+    hasEnemy: isEnemy,
+    campLevel: cLvl,
     label: ''
-  }));
+  };
+});
+
 
   raidState.activeSector = {
     pointId: pt.id,
@@ -336,26 +344,30 @@ function resolveRaidCellOutcome(sec, cell) {
   const luck = Math.max(1, Number(gameState.skills?.luck) || 1);
 
   // 1. Встреча с противником
-  if (cell.hasEnemy) {
-    cell.status = 'enemy';
-    cell.label = isMed ? 'Патруль' : 'Дозор';
-    if (typeof startTankBattle === 'function') {
-      startTankBattle({
-        difficulty: sec.difficulty || 'easy',
-        title: `${sec.title}: ${cell.label}`,
-        onFinish: (result) => {
-          if (result === 'defeat' || result === 'retreat') {
-            raidState.activeSector = null;
-            saveRaidLocalState();
-            closeRaidScreen();
-          } else {
-            renderRaidSectorGrid();
-          }
+if (cell.hasEnemy) {
+  const cLvl = cell.campLevel ?? (typeof rollCampLevelForSector === 'function' ? rollCampLevelForSector(sec.difficulty || 'easy') : 0);
+  cell.campLevel = cLvl;
+  cell.status = 'enemy';
+  cell.label = `Лагерь ур.${cLvl}`;
+  if (typeof startTankBattle === 'function') {
+    startTankBattle({
+      difficulty: sec.difficulty || 'easy',
+      campLevel: cLvl,
+      title: `${sec.title}: ${cell.label}`,
+      onFinish: (result) => {
+        if (result === 'defeat' || result === 'retreat') {
+          raidState.activeSector = null;
+          saveRaidLocalState();
+          closeRaidScreen();
+        } else {
+          renderRaidSectorGrid();
         }
-      });
-    }
-    return { logText: `⚔️ Контакт с противником: <b>${cell.label}</b>!` };
+      }
+    });
   }
+  return { logText: `⚔️ Контакт с противником: <b>${cell.label}</b>!` };
+}
+
 
 
   // 2. Пустой квадрат (шанс ~35%, снижается Удачей)

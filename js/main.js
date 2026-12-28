@@ -47,6 +47,8 @@ document.addEventListener('DOMContentLoaded', () => {
       welcomeScreen.classList.remove('active');
       welcomeScreen.classList.add('hidden');
       gameContainer.classList.remove('hidden');
+      if (typeof updateUnifiedTopHeader === 'function') updateUnifiedTopHeader();
+
     });
   }
 
@@ -119,6 +121,27 @@ function formatHeaderNum(num) {
   return String(n);
 }
 
+function calcTotalFreeSkillPoints() {
+  if (typeof getFreeSkillPoints === 'function') {
+    return Math.max(0, Number(getFreeSkillPoints()) || 0);
+  }
+  const lvl = Math.max(1, Number(gameState?.level) || 1);
+  const totalEarned = lvl - 1;
+
+  const s = gameState?.skills || {};
+  const spentInSkills =
+    Math.max(0, (Number(s.intelligence) || 1) - 1) +
+    Math.max(0, (Number(s.charisma) || 1) - 1) +
+    Math.max(0, (Number(s.luck) || 1) - 1);
+
+  const spentInPerks = Object.values(gameState?.perks || {}).reduce(
+    (sum, v) => sum + Math.max(0, Number(v) || 0),
+    0
+  );
+
+  return Math.max(0, totalEarned - spentInSkills - spentInPerks);
+}
+
 function updateUnifiedTopHeader() {
   if (typeof gameState === 'undefined') return;
 
@@ -127,7 +150,8 @@ function updateUnifiedTopHeader() {
     if (el) el.textContent = val;
   };
 
-  setTxt('hdrLevelVal', gameState.level || 1);
+  const curLevel = Math.max(1, Number(gameState.level) || 1);
+  setTxt('hdrLevelVal', curLevel);
   setTxt('hdrCreditsVal', formatHeaderNum(gameState.resources?.credits));
   setTxt('hdrFuelVal', formatHeaderNum(gameState.resources?.fuel));
   setTxt('hdrIsotopeVal', formatHeaderNum(gameState.resources?.isotope));
@@ -150,25 +174,21 @@ function updateUnifiedTopHeader() {
   setTxt('hdrSpdVal', formatHeaderNum(gameState.skills?.charisma || 1));
   setTxt('hdrLuckVal', formatHeaderNum(gameState.skills?.luck || 1));
 
-  // Свободные очки навыков/перков
+  // Свободные очки параметров/способностей на значке у банки с мозгом
   const perkBadge = document.getElementById('hdrPerkBadge');
-  let freePoints = 0;
-  if (typeof getFreeSkillPoints === 'function') {
-    freePoints = Number(getFreeSkillPoints()) || 0;
-  } else {
-    const spent = Object.values(gameState.perks || {}).reduce((s, v) => s + (Number(v) || 0), 0);
-    freePoints = Math.max(0, (Number(gameState.level) || 1) - 1 - spent);
-  }
+  const freePoints = calcTotalFreeSkillPoints();
 
   if (perkBadge) {
     if (freePoints > 0) {
-      perkBadge.textContent = freePoints;
+      perkBadge.textContent = formatHeaderNum(freePoints);
+      perkBadge.title = `Свободные очки параметров и способностей: ${freePoints}`;
       perkBadge.classList.remove('hidden');
     } else {
       perkBadge.classList.add('hidden');
     }
   }
 }
+
 
 // ===== ЕДИНАЯ ВЕРХНЯЯ ПАНЕЛЬ (ХЕДЕР) =====
 let topIconsTotal = 8;

@@ -2692,3 +2692,48 @@ html, body {
   line-height: 1.4;
   color: #d1d5db;
 }
+.battle-move-pair {
+  flex: 1.25;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.battle-act-btn.is-half {
+  flex: 1;
+  padding: 2px 4px;
+}
+
+.battle-act-btn.is-half .act-icon {
+  font-size: 16px;
+}
+
+.battle-act-btn.is-half .act-label {
+  font-size: 10px;
+}
+.btl-tank-info-btn {
+  width: 26px;
+  height: 24px;
+  border-radius: 5px;
+  border: 2px solid #8ac926;
+  background: rgba(20, 26, 22, 0.9);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+.btl-tank-info-btn.is-enemy {
+  border-color: #e63946;
+  background: rgba(34, 18, 22, 0.9);
+}
+
+.btl-tank-info-btn:active {
+  transform: scale(0.92);
+}

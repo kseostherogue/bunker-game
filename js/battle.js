@@ -1,13 +1,13 @@
 // ===== ПОШАГОВЫЙ ТАНКОВЫЙ БОЙ =====
 // ===== ПОШАГОВЫЙ ТАНКОВЫЙ БОЙ =====
 const ENEMY_FIRST_NAMES = [
-  'Йозеф', 'Миша', 'Ганс', 'Борис', 'Отто', 'Карл', 'Фриц',
+  'Йозеф', 'Миша', 'Борис', 'Отто', 'Фриц',
   'Вася', 'Игнат', 'Курт', 'Вальтер', 'Семён', 'Рудольф', 'Гриша', 'Эрих'
 ];
 
 const ENEMY_NICKNAMES = [
-  'Резкий', 'Бык', 'Грустный', 'Ржавый', 'Хмурый', 'Глухой',
-  'Хитрый', 'Бешеный', 'Сварной', 'Кривой', 'Тяжёлый', 'Копчёный', 'Угрюмый', 'Лютый'
+  'Резкий', 'Бык', 'Грустный', 'Ржавый', 'Хмурый', 'Глухой', 'Бешеный', 'Сварной', 'Кривой', 'Тяжёлый', 'Копчёный', 'Угрюмый', 'Лютый', 
+  'Кефир', 'Пломбир', 'Тюбик', 'Сухарь'
 ];
 
 const ENEMY_PERSONALITIES = {
@@ -28,18 +28,15 @@ const ENEMY_PERSONALITIES = {
   }
 };
 
-const ENEMY_ARCHETYPES = {
-  easy: [
-    { title: 'Разведчик', priceRatio: 0.60, rarities: ['trash', 'common'], extChance: 0.35, artChance: 0.1 },
-    { title: 'Дозорный', priceRatio: 0.72, rarities: ['trash', 'common', 'rare'], extChance: 0.55, artChance: 0.25 },
-    { title: 'Перехватчик', priceRatio: 0.80, rarities: ['common', 'rare'], extChance: 0.65, artChance: 0.35 }
-  ],
-  medium: [
-    { title: 'Рейдер', priceRatio: 0.90, rarities: ['common', 'rare'], extChance: 0.75, artChance: 0.5 },
-    { title: 'Штурмовик', priceRatio: 1.05, rarities: ['common', 'rare', 'epic'], extChance: 0.9, artChance: 0.75 },
-    { title: 'Каратель', priceRatio: 1.15, rarities: ['rare', 'epic'], extChance: 1.0, artChance: 0.9 }
-  ]
-};
+const CAMP_LEVELS_DB = [
+  { level: 0, title: 'Лагерь ур. 0 (Базовый)',     minPrice: 20,   maxPrice: 300,  rarities: ['trash', 'common'],             extChance: 0.35, artChance: 0.10, maxEnemies: 2 },
+  { level: 1, title: 'Лагерь ур. 1 (Полевой)',     minPrice: 200,  maxPrice: 500,  rarities: ['trash', 'common', 'rare'],     extChance: 0.55, artChance: 0.25, maxEnemies: 2 },
+  { level: 2, title: 'Лагерь ур. 2 (Укреплённый)', minPrice: 400,  maxPrice: 600,  rarities: ['common', 'rare'],              extChance: 0.65, artChance: 0.40, maxEnemies: 3 },
+  { level: 3, title: 'Лагерь ур. 3 (Гарнизонный)', minPrice: 500,  maxPrice: 750,  rarities: ['common', 'rare', 'epic'],      extChance: 0.75, artChance: 0.55, maxEnemies: 3 },
+  { level: 4, title: 'Лагерь ур. 4 (Бронебаза)',   minPrice: 650,  maxPrice: 1720, rarities: ['rare', 'epic'],                extChance: 0.85, artChance: 0.70, maxEnemies: 3 },
+  { level: 5, title: 'Лагерь ур. 5 (Цитадель)',    minPrice: 1100, maxPrice: 2150, rarities: ['rare', 'epic', 'legendary'],   extChance: 0.95, artChance: 0.85, maxEnemies: 3 },
+  { level: 6, title: 'Лагерь ур. 6 (Штаб)',        minPrice: 1730, maxPrice: 2800, rarities: ['epic', 'legendary'],           extChance: 1.00, artChance: 1.00, maxEnemies: 3 }
+];
 
 let battleState = null;
 
@@ -59,54 +56,73 @@ function generateEnemyPilotName(usedNames = new Set()) {
   return `${pickRandomFrom(ENEMY_FIRST_NAMES)} ${pickRandomFrom(ENEMY_NICKNAMES)}`;
 }
 
-// Считает эталонную стоимость модулей танка игрока для подбора равного/слабого врага
-function getPlayerReferenceModuleBudget() {
-  const st = typeof getPlayerTankCombatStats === 'function' ? getPlayerTankCombatStats() : null;
-  const eq = st?.equipped || {};
-  const prices = [];
+// Максимальный уровень лагеря определяется ценой надетой ёмкости для мозга (не выше +1 от её диапазона)
+function getMaxAllowedCampLevel() {
+  const bcUid = gameState?.tank?.brainCase;
+  const bcInst = bcUid && typeof getCraftedModuleByUid === 'function' ? getCraftedModuleByUid(bcUid) : null;
+  const baseBc = bcInst && typeof TANK_MODULES_DB !== 'undefined' ? TANK_MODULES_DB[bcInst.id] : bcInst;
+  const brainPrice = Number(baseBc?.price ?? bcInst?.price) || 20;
 
-  ['chassis', 'hull', 'turret', 'gun', 'engine'].forEach(key => {
-    const mod = eq[key];
-    if (mod) {
-      const baseMod = typeof TANK_MODULES_DB !== 'undefined' ? TANK_MODULES_DB[mod.id] : mod;
-      prices.push(Number(baseMod?.price ?? mod.price) || 50);
+  let matchedMaxLevel = 0;
+  CAMP_LEVELS_DB.forEach(cfg => {
+    if (brainPrice >= cfg.minPrice && brainPrice <= cfg.maxPrice) {
+      matchedMaxLevel = Math.max(matchedMaxLevel, cfg.level);
     }
   });
 
-  if (prices.length === 0) return 150;
-  const maxP = Math.max(...prices);
-  const avgP = prices.reduce((s, p) => s + p, 0) / prices.length;
-  return Math.max(80, Math.round((maxP * 0.6 + avgP * 0.4)));
+  if (brainPrice > CAMP_LEVELS_DB[CAMP_LEVELS_DB.length - 1].maxPrice) {
+    matchedMaxLevel = CAMP_LEVELS_DB.length - 1;
+  }
+
+  return Math.min(CAMP_LEVELS_DB.length - 1, matchedMaxLevel + 1);
 }
 
-// Автосборка вражеского танка из реальных модулей TANK_MODULES_DB (без ёмкости для мозга)
-function generateProceduralEnemyTank(difficulty, index, usedNames = new Set()) {
-  const archPool = ENEMY_ARCHETYPES[difficulty] || ENEMY_ARCHETYPES.easy;
-  const arch = pickRandomFrom(archPool);
-  const allMods = typeof TANK_MODULES_DB !== 'undefined' ? Object.values(TANK_MODULES_DB) : [];
+// Случайный уровень лагеря для точки на карте с учётом цены ёмкости мозга и сложности сектора
+function rollCampLevelForSector(difficulty = 'easy') {
+  const maxLvl = getMaxAllowedCampLevel();
+  if (maxLvl <= 0) return 0;
+
+  if (difficulty === 'medium' && maxLvl >= 1) {
+    const minMedium = Math.max(0, maxLvl - 2);
+    return minMedium + Math.floor(Math.random() * (maxLvl - minMedium + 1));
+  }
+  return Math.floor(Math.random() * (maxLvl + 1));
+}
+
+// Автосборка вражеского танка по уровню лагеря (0..6) из TANK_MODULES_DB (без ёмкости для мозга)
+function generateProceduralEnemyTank(campLevel = 0, index = 0, usedNames = new Set()) {
+  const safeLvl = Math.max(0, Math.min(CAMP_LEVELS_DB.length - 1, Number(campLevel) || 0));
+  const tier = CAMP_LEVELS_DB[safeLvl];
+  const allMods = typeof TANK_MODULES_DB !== 'undefined' ? Object.values(TANK_MODULES_DB) : Array.of();
 
   const persKeys = Object.keys(ENEMY_PERSONALITIES);
   const personality = ENEMY_PERSONALITIES[pickRandomFrom(persKeys)] || ENEMY_PERSONALITIES.reckless;
   const pilotName = generateEnemyPilotName(usedNames);
 
-  const refBudget = getPlayerReferenceModuleBudget();
-  const dynamicMaxPrice = Math.max(60, Math.round(refBudget * arch.priceRatio));
-
   const getInst = (baseMod) => {
     if (!baseMod) return null;
-    const rId = pickRandomFrom(arch.rarities) || 'common';
+    const rId = pickRandomFrom(tier.rarities) || 'common';
     return typeof getInstanceModuleData === 'function'
       ? getInstanceModuleData(baseMod.id, rId)
       : { ...baseMod, rarity: rId };
   };
 
+  // Подбор модуля в диапазоне [minPrice..maxPrice]. Если таких в базе нет — берём максимально доступные
   const pickCategoryMod = (cat, extraFilter = null) => {
     const inCat = allMods.filter(m => m.category === cat && (!extraFilter || extraFilter(m)));
     if (inCat.length === 0) return null;
-    const withinBudget = inCat.filter(m => (Number(m.price) || 0) <= dynamicMaxPrice);
-    if (withinBudget.length > 0) return getInst(pickRandomFrom(withinBudget));
-    const cheapest = [...inCat].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0))[0];
-    return getInst(cheapest);
+
+    const inRange = inCat.filter(m => {
+      const p = Number(m.price) || 0;
+      return p >= tier.minPrice && p <= tier.maxPrice;
+    });
+    if (inRange.length > 0) return getInst(pickRandomFrom(inRange));
+
+    const belowOrEqualMax = inCat.filter(m => (Number(m.price) || 0) <= tier.maxPrice);
+    const poolToSort = belowOrEqualMax.length > 0 ? belowOrEqualMax : inCat;
+    const sortedDesc = [...poolToSort].sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+    const topAvailable = sortedDesc.slice(0, Math.min(3, sortedDesc.length));
+    return getInst(pickRandomFrom(topAvailable));
   };
 
   const chassis = pickCategoryMod('chassis');
@@ -125,26 +141,26 @@ function generateProceduralEnemyTank(difficulty, index, usedNames = new Set()) {
   }
 
   let hullGun = null;
-  if (hull?.stats?.hullMaxCaliber && Math.random() < arch.extChance) {
+  if (hull?.stats?.hullMaxCaliber && Math.random() < tier.extChance) {
     const hMaxCal = Number(hull.stats.hullMaxCaliber) || 37;
     hullGun = pickCategoryMod('gun', m => (Number(m.stats?.caliber) || 20) <= hMaxCal);
   }
 
-  const subTurrets = [];
-  const subGuns = [];
-  const hullExternal = [];
-  const turretExternal = [];
+  const subTurrets = Array.of();
+  const subGuns = Array.of();
+  const hullExternal = Array.of();
+  const turretExternal = Array.of();
   const subTurretGunsMap = {};
 
   const fillExternalSlots = (parentMod, targetType, outArr) => {
-    const slots = parentMod?.art?.externalSlots || [];
+    const slots = parentMod?.art?.externalSlots || Array.of();
     slots.forEach((slotCfg, idx) => {
-      if (Math.random() > arch.extChance) {
+      if (Math.random() > tier.extChance) {
         outArr[idx] = null;
         return;
       }
       const candidates = allMods.filter(m => {
-        if ((Number(m.price) || 0) > dynamicMaxPrice) return false;
+        if ((Number(m.price) || 0) > tier.maxPrice) return false;
         if (m.category === 'external') {
           if (slotCfg?.turretOnly) return false;
           return !m.mountTarget || m.mountTarget === 'any' || m.mountTarget === targetType;
@@ -171,7 +187,7 @@ function generateProceduralEnemyTank(difficulty, index, usedNames = new Set()) {
         const maxSubMass = Number(slotCfg?.maxTurretMass) || 99;
         const sGuns = allMods.filter(g =>
           g.category === 'gun' &&
-          (Number(g.price) || 0) <= dynamicMaxPrice &&
+          (Number(g.price) || 0) <= tier.maxPrice &&
           (Number(g.stats?.caliber) || 20) <= sMaxCal &&
           ((Number(pickedExt.stats?.mass) || 0) + (Number(g.stats?.mass) || 0)) <= maxSubMass
         );
@@ -188,10 +204,10 @@ function generateProceduralEnemyTank(difficulty, index, usedNames = new Set()) {
   fillExternalSlots(turret, 'turret', turretExternal);
 
   const artSlotsCount = (Number(hull?.stats?.capacityMm) || 0) + (Number(turret?.stats?.capacityMm) || 0);
-  const artifacts = [];
-  const artPool = allMods.filter(m => m.category === 'artifact' && (Number(m.price) || 0) <= dynamicMaxPrice * 1.5);
+  const artifacts = Array.of();
+  const artPool = allMods.filter(m => m.category === 'artifact' && (Number(m.price) || 0) <= tier.maxPrice);
   for (let i = 0; i < artSlotsCount; i++) {
-    if (Math.random() < arch.artChance && artPool.length > 0) {
+    if (Math.random() < tier.artChance && artPool.length > 0) {
       artifacts.push(getInst(pickRandomFrom(artPool)));
     }
   }
@@ -268,6 +284,7 @@ function generateProceduralEnemyTank(difficulty, index, usedNames = new Set()) {
   return {
     uid: `enemy_${index}_${Date.now()}_${Math.floor(Math.random() * 999)}`,
     index,
+    campLevel: safeLvl,
     title: pilotName,
     personality,
     isBoss: false,
@@ -303,7 +320,6 @@ function generateProceduralEnemyTank(difficulty, index, usedNames = new Set()) {
     alive: true
   };
 }
-
 // Множители характеристик пилота: 100 инт = х2 к силе, 100 реакции = х0.5 к расходу времени
 function getPilotBattleModifiers() {
   const intVal = Math.max(1, Number(gameState?.skills?.intelligence) || 1);
@@ -311,11 +327,11 @@ function getPilotBattleModifiers() {
   const luckVal = Math.max(1, Number(gameState?.skills?.luck) || 1);
 
   return {
-    intMult: 1 + (intVal - 1) / 99,           // 1.00 .. 2.00 при 100 инт
-    timeMult: 1 / (1 + (spdVal - 1) / 99),    // 1.00 .. 0.50 при 100 реакции
-    luckAccBonus: (luckVal - 1) * 0.15,       // до +15% к точности
-    luckCritBonus: (luckVal - 1) * 0.20,      // до +20% к шансу крита
-    luckPenMult: 1 + (luckVal - 1) * 0.0015   // до +15% к бронепробитию
+    intMult: 1 + (intVal - 1) / 99,
+    timeMult: 1 / (1 + (spdVal - 1) / 99),
+    luckAccBonus: (luckVal - 1) * 0.15,
+    luckCritBonus: (luckVal - 1) * 0.20,
+    luckPenMult: 1 + (luckVal - 1) * 0.0015
   };
 }
 
@@ -328,24 +344,20 @@ function getBattleSkillCosts() {
 
   const roundSec = (raw) => Math.max(0.3, Number((raw * mods.timeMult).toFixed(1)));
 
-  // Прицелиться: база 2.0с + калибр/50 (для 50мм = 3.0с), ускоряется Реакцией
   const aimSec = roundSec(2.0 + caliber / 50);
   const aimBonusPct = Math.round(25 * mods.intMult);
 
-  // Оборониться (ромб): база 2.5с + штраф за низкую скорость/перегруз
   const slowPenalty = speedKmh < 25 ? (25 - speedKmh) * 0.04 : 0;
   const weightPenalty = isOverweight ? 1.0 : 0;
   const defendSec = roundSec(2.5 + slowPenalty + weightPenalty);
   const defendArmorPct = Math.round(25 * mods.intMult);
 
-  // Спецвыстрелы (активируют режим следующего выстрела)
   const aimedShotSec = roundSec(1.5);
   const ammoRackSec = roundSec(2.0);
   const trackShotSec = roundSec(1.5);
   const opticsShotSec = roundSec(1.5);
   const repairSec = roundSec(2.0);
 
-  // Подъехать на 10м: 10 / speedMs * штраф за перегруз * Реакция
   const speedMs = Math.max(3, Number(st.finalSpeedMs) || 8);
   const move10Sec = roundSec((10 / speedMs) * (isOverweight ? 1.35 : 1.0));
 
@@ -363,25 +375,34 @@ function getBattleSkillCosts() {
     move10Sec
   };
 }
-function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish = null } = {}) {
+
+function startTankBattle({ difficulty = 'easy', campLevel = null, title = 'Стычка', onFinish = null } = {}) {
   const st = typeof getPlayerTankCombatStats === 'function' ? getPlayerTankCombatStats() : null;
   if (!st) return;
 
+  const resolvedCampLevel = campLevel !== null && campLevel !== undefined
+    ? Math.max(0, Math.min(CAMP_LEVELS_DB.length - 1, Number(campLevel) || 0))
+    : rollCampLevelForSector(difficulty);
+  const tier = CAMP_LEVELS_DB[resolvedCampLevel];
+
   const rollCount = Math.random();
-  const count = difficulty === 'medium'
-    ? (rollCount < 0.30 ? 3 : (rollCount < 0.75 ? 2 : 1))
-    : (rollCount < 0.15 ? 3 : (rollCount < 0.50 ? 2 : 1));
+  let count = 1;
+  if (tier.maxEnemies >= 3) {
+    count = rollCount < 0.28 ? 3 : (rollCount < 0.72 ? 2 : 1);
+  } else if (tier.maxEnemies === 2) {
+    count = rollCount < 0.45 ? 2 : 1;
+  }
 
   const baseDist = 480 + Math.floor(Math.random() * 5) * 50;
   const usedNames = new Set();
-  const enemies = [];
+  const enemies = Array.of();
   for (let i = 0; i < count; i++) {
-    const en = generateProceduralEnemyTank(difficulty, i, usedNames);
+    const en = generateProceduralEnemyTank(resolvedCampLevel, i, usedNames);
     en.distance = baseDist + i * (60 + Math.floor(Math.random() * 3) * 30);
     enemies.push(en);
   }
 
-  const playerWeapons = (st.weapons || []).map((w, idx) => {
+  const playerWeapons = (st.weapons || Array.of()).map((w, idx) => {
     const rTime = Math.max(0.5, Number(w.reloadTime) || 2.5);
     return {
       ...w,
@@ -394,6 +415,7 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
   battleState = {
     active: true,
     difficulty,
+    campLevel: resolvedCampLevel,
     title,
     turn: 1,
     isEnemyTurn: false,
@@ -422,13 +444,13 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
       }
     },
     enemies,
-    logs: [],
+    logs: Array.of(),
     pendingResult: null,
     onFinish
   };
 
   const rosterSummary = enemies.map(e => `<b>${e.title}</b> (${e.personality.label}, ${e.distance}м)`).join('; ');
-  addBattleLog(`⚔️ <b>${title}</b>! Противники: ${rosterSummary}.`);
+  addBattleLog(`⚔️ <b>${title}</b> [Лагерь ур.${resolvedCampLevel}]! Противники: ${rosterSummary}.`);
   if (playerWeapons.length === 0) {
     addBattleLog(`⚠️ <span style="color:#b91c1c;">На танке нет исправных орудий! Доступны только манёвры и отступление.</span>`);
   }
@@ -443,6 +465,7 @@ function startTankBattle({ difficulty = 'easy', title = 'Стычка', onFinish
 
   renderBattleUI();
 }
+
 
 function addBattleLog(htmlText) {
   if (!battleState) return;
@@ -657,6 +680,9 @@ async function playerFireAllWeapons(readyGuns) {
 
   battleState.isFiringSequence = true;
   const activeAimBonus = battleState.player.buffs.aimBonusPct || 0;
+  const blindPenalty = (battleState.player.debuffs?.blinded || 0) > 0 ? 35 : 0;
+  const effectiveAimBonus = activeAimBonus - blindPenalty;
+
   const activeShotMode = battleState.player.buffs.shotMode || null;
 
   battleState.player.buffs.aimBonusPct = 0;
@@ -690,7 +716,8 @@ async function playerFireAllWeapons(readyGuns) {
       targetRicochet: curTarget.ricochet,
       isPlayer: true,
       shotMode: wIdx === 0 ? activeShotMode : null,
-      aimBonusPct: activeAimBonus,
+      aimBonusPct: effectiveAimBonus,
+
       targetTracked: (curTarget.debuffs?.tracked || 0) > 0
     });
 
@@ -861,6 +888,22 @@ async function endPlayerBattleTurn() {
 
   if (!battleState || !battleState.active) return;
 
+  // Уменьшаем длительность антиперков игрока в конце раунда
+  if (battleState.player.debuffs) {
+    if (battleState.player.debuffs.tracked > 0) {
+      battleState.player.debuffs.tracked -= 1;
+      if (battleState.player.debuffs.tracked === 0) {
+        addBattleLog('⛓️ Гусеница восстановлена — подвижность вернулась.');
+      }
+    }
+    if (battleState.player.debuffs.blinded > 0) {
+      battleState.player.debuffs.blinded -= 1;
+      if (battleState.player.debuffs.blinded === 0) {
+        addBattleLog('👁️ Обзор восстановился — эффект слепоты прошёл.');
+      }
+    }
+  }
+
   battleState.turn += 1;
   battleState.isEnemyTurn = false;
   battleState.maxTurnAp = 5.0;
@@ -868,6 +911,7 @@ async function endPlayerBattleTurn() {
 
   renderBattleUI();
   checkBattleEndConditions();
+
 }
 
 
@@ -906,7 +950,7 @@ function playerReloadStep() {
 }
 
 // Движение игрока: «Подъехать» — каждое нажатие сокращает дистанцию на 10м и тратит ОД по скорости/перегрузу
-function playerMoveCloser() {
+function playerMoveStep(deltaMeters) {
   if (!battleState || !battleState.active || battleState.isEnemyTurn || battleState.isFiringSequence) return;
   if ((battleState.player.debuffs?.tracked || 0) > 0) {
     addBattleLog('⛓️ Гусеница сбита! Используйте «Чинить» в способностях.');
@@ -915,7 +959,7 @@ function playerMoveCloser() {
 
   const costs = getBattleSkillCosts();
   if (battleState.remainingAp + 0.001 < costs.move10Sec) {
-    addBattleLog(`⏳ Для рывка на 10м нужно <b>${costs.move10Sec}с ОД</b>!`);
+    addBattleLog(`⏳ Для манёвра на 10м нужно <b>${costs.move10Sec}с ОД</b>!`);
     return;
   }
 
@@ -926,16 +970,27 @@ function playerMoveCloser() {
   battleState.remainingAp = Math.max(0, Number((battleState.remainingAp - costs.move10Sec).toFixed(2)));
   battleState.enemies.forEach(en => {
     if (en.alive) {
-      en.distance = Math.max(50, (Number(en.distance) || 500) - 10);
+      const cur = Number(en.distance) || 500;
+      en.distance = Math.min(1200, Math.max(50, cur + deltaMeters));
     }
   });
 
   const target = getSelectedEnemy();
   const targetDistText = target ? ` До цели: <b>${target.distance} м</b>.` : '';
-  addBattleLog(`🚜 Подъехали на <b>10 м</b> (-${costs.move10Sec}с ОД).${targetDistText}`);
-  triggerTankMoveAnimation('player', 0);
+  const verb = deltaMeters < 0 ? 'Подъехали на <b>10 м</b>' : 'Отошли на <b>10 м</b>';
+  addBattleLog(`🚜 ${verb} (-${costs.move10Sec}с ОД).${targetDistText}`);
+  triggerTankMoveAnimation('player', 0, deltaMeters > 0 ? -1 : 1);
   renderBattleUI();
 }
+
+function playerMoveCloser() {
+  playerMoveStep(-10);
+}
+
+function playerMoveFurther() {
+  playerMoveStep(10);
+}
+
 
 
 function toggleBattleRationsPopup() {
@@ -1231,6 +1286,89 @@ function openBattleEffectInfo(eff) {
   descEl.innerHTML = eff.desc;
   modal.classList.remove('hidden');
 }
+function openBattleTankStatsModal(side) {
+  if (!battleState) return;
+
+  if (side === 'player') {
+    const p = battleState.player;
+    const st = p.stats || {};
+    const armorMult = 1 + (p.buffs?.defendArmorPct || 0) / 100;
+    const curArmor = Number((p.armor * armorMult).toFixed(1));
+    const speedKmh = Number(st.finalSpeedKmh) || Math.round((p.speedMs || 8) * 3.6);
+
+    const weaponsHtml = (p.weapons || []).length > 0
+      ? p.weapons.map((w, idx) => `
+          <div style="padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <b>${idx + 1}. ${w.title}</b> (${w.caliber || '?'} мм)<br>
+            <span style="color:#cbd5e1;">Урон: <b style="color:#ff595e;">${w.damage}</b> • Проб.: <b style="color:#93c5fd;">${w.penetration} мм</b> • Дальн.: <b>${w.range} м</b> • Точн.: <b>${w.totalAccuracy}%</b> • КД: <b>${w.reloadTime}с</b></span>
+          </div>
+        `).join('')
+      : '<div style="color:#ff595e;">Нет исправных орудий</div>';
+
+    const descHtml = `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:3px 8px; margin-bottom:6px;">
+        <div>❤️ Прочность: <b>${p.hp} / ${p.maxHp}</b></div>
+        <div>🛡️ Броня: <b>${curArmor} мм</b>${p.buffs?.defendArmorPct ? ` <span style="color:#8ac926;">(+${p.buffs.defendArmorPct}%)</span>` : ''}</div>
+        <div>🔄 Рикошет: <b>${p.ricochet}%</b></div>
+        <div>⚡ Скорость: <b>${speedKmh} км/ч</b></div>
+        <div>🎯 Крит. шанс: <b>${p.critChance}%</b></div>
+        <div>💥 Крит. урон: <b>${p.critDamage}%</b></div>
+      </div>
+      <div style="font-size:11px; font-weight:800; color:#ffca3a; margin-top:4px; margin-bottom:2px;">Вооружение танка:</div>
+      <div style="font-size:11px;">${weaponsHtml}</div>
+    `;
+
+    openBattleEffectInfo({
+      type: 'buff',
+      icon: '🚜',
+      title: 'ТТХ вашего танка',
+      desc: descHtml
+    });
+    return;
+  }
+
+  // Карточка выбранного противника
+  const en = getSelectedEnemy();
+  if (!en) return;
+
+  const eq = en.equipped || {};
+  const armorMult = 1 + (en.buffs?.defendArmorPct || 0) / 100;
+  const curArmor = Number((en.armor * armorMult).toFixed(1));
+  const speedKmh = Math.round((en.speedMs || 8) * 3.6);
+
+  const weaponsHtml = (en.weapons || []).map((w, idx) => `
+    <div style="padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+      <b>${idx + 1}. ${w.title}</b><br>
+      <span style="color:#cbd5e1;">Урон: <b style="color:#ff595e;">${w.damage}</b> • Проб.: <b style="color:#93c5fd;">${w.penetration} мм</b> • Дальн.: <b>${w.range} м</b> • Точн.: <b>${w.totalAccuracy}%</b></span>
+    </div>
+  `).join('');
+
+  const partsList = [eq.hull?.title, eq.turret?.title, eq.chassis?.title, eq.engine?.title]
+    .filter(Boolean)
+    .join(', ');
+
+  const descHtml = `
+    <div style="font-size:11px; color:#ffca3a; margin-bottom:5px;">
+      ${en.personality?.label || ''} • Дистанция: <b>${en.distance} м</b> • Лагерь ур.${en.campLevel ?? 0}
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:3px 8px; margin-bottom:6px;">
+      <div>❤️ Прочность: <b>${en.hp} / ${en.maxHp}</b></div>
+      <div>🛡️ Броня: <b>${curArmor} мм</b>${en.buffs?.defendArmorPct ? ` <span style="color:#8ac926;">(+${en.buffs.defendArmorPct}%)</span>` : ''}</div>
+      <div>🔄 Рикошет: <b>${en.ricochet}%</b></div>
+      <div>⚡ Скорость: <b>${speedKmh} км/ч</b></div>
+    </div>
+    <div style="font-size:11px; font-weight:800; color:#ffca3a; margin-top:4px; margin-bottom:2px;">Вооружение противника:</div>
+    <div style="font-size:11px; margin-bottom:5px;">${weaponsHtml}</div>
+    ${partsList ? `<div style="font-size:10px; color:#9ca3af;">Узлы: ${partsList}</div>` : ''}
+  `;
+
+  openBattleEffectInfo({
+    type: 'debuff',
+    icon: '🚜',
+    title: en.title,
+    desc: descHtml
+  });
+}
 
 function collectPlayerBattleEffects() {
   if (!battleState?.player) return [];
@@ -1482,15 +1620,20 @@ function renderBattleUI() {
   // Кнопка движения (тратит остаток ОД)
   const btnMove = document.getElementById('btlBtnMove');
   const moveSub = document.getElementById('btlMoveSub');
+  const btnMoveBack = document.getElementById('btlBtnMoveBack');
+  const moveBackSub = document.getElementById('btlMoveBackSub');
+
   const costs = getBattleSkillCosts();
-  const anyEnemyFar = battleState.enemies.some(e => e.alive && (e.distance || 0) > 50);
+  const anyEnemyCanClose = battleState.enemies.some(e => e.alive && (e.distance || 0) > 50);
+  const anyEnemyCanRetreat = battleState.enemies.some(e => e.alive && (e.distance || 0) < 1200);
   const isPlayerTracked = (battleState.player.debuffs?.tracked || 0) > 0;
-  if (btnMove) {
-    btnMove.disabled = battleState.isEnemyTurn || battleState.isFiringSequence || isPlayerTracked || battleState.remainingAp + 0.001 < costs.move10Sec || !anyEnemyFar;
-  }
-  if (moveSub) {
-    moveSub.textContent = isPlayerTracked ? 'Гусля сбита' : `-10м (${costs.move10Sec}с)`;
-  }
+  const moveBlockedBase = battleState.isEnemyTurn || battleState.isFiringSequence || isPlayerTracked || battleState.remainingAp + 0.001 < costs.move10Sec;
+
+  if (btnMove) btnMove.disabled = moveBlockedBase || !anyEnemyCanClose;
+  if (moveSub) moveSub.textContent = isPlayerTracked ? 'Гусля' : `-10м (${costs.move10Sec}с)`;
+
+  if (btnMoveBack) btnMoveBack.disabled = moveBlockedBase || !anyEnemyCanRetreat;
+  if (moveBackSub) moveBackSub.textContent = isPlayerTracked ? 'Гусля' : `+10м (${costs.move10Sec}с)`;
 
 
   const btnSkills = document.getElementById('btlBtnSkills');
@@ -1500,6 +1643,7 @@ function renderBattleUI() {
   if (battleState.pendingResult) {
     if (btnFire) btnFire.disabled = true;
     if (btnMove) btnMove.disabled = true;
+    if (btnMoveBack) btnMoveBack.disabled = true;
     if (btnSkills) btnSkills.disabled = true;
     if (btnRetreat) btnRetreat.disabled = true;
     if (btnEndTurn) {
@@ -1662,8 +1806,8 @@ function triggerTankDestrAnimation(side, enemyIdx = 0) {
   }
   ensureBattleAnimLoop();
 }
-function triggerTankMoveAnimation(side, enemyIdx = 0) {
-  const item = { startTime: performance.now(), duration: 500 };
+function triggerTankMoveAnimation(side, enemyIdx = 0, dir = 1) {
+  const item = { startTime: performance.now(), duration: 500, dir };
   if (side === 'player') {
     activeMoveEffects.player = item;
   } else {
@@ -1672,13 +1816,15 @@ function triggerTankMoveAnimation(side, enemyIdx = 0) {
   ensureBattleAnimLoop();
 }
 
+
 function getMoveAnimProgress(side, enemyIdx = 0) {
   const fx = side === 'player' ? activeMoveEffects.player : activeMoveEffects.enemies[enemyIdx];
   if (!fx) return null;
   const elapsed = performance.now() - fx.startTime;
   if (elapsed < 0 || elapsed >= fx.duration) return null;
   return {
-    t: elapsed / fx.duration
+    t: elapsed / fx.duration,
+    dir: fx.dir || 1
   };
 }
 function spawnBattleFloatingText(side, enemyIdx, text, kind = 'hit', delayMs = 110, stackIdx = 0) {
@@ -1879,11 +2025,13 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   if (moveAnim) {
     // Плавный колокол: быстрый разгон, удержание наклона и плавный возврат к 500 мс
     const envelope = Math.sin(moveAnim.t * Math.PI);
-    movePitch = 0.055 * envelope;   // наклон вперёд (по часовой стрелке в локальной системе)
-    moveSkewX = -0.14 * envelope;   // мультяшный наклон корпуса вперёд (skew)
+    const mDir = moveAnim.dir || 1;
+    movePitch = 0.055 * envelope * mDir;   // наклон вперёд/назад в зависимости от направления
+    moveSkewX = -0.14 * envelope * mDir;   // мультяшный сдвиг корпуса вперёд/назад (skew)
     moveBounceY = Math.sin(moveAnim.t * Math.PI * 10) * 1.6 * scale * envelope;
-    moveForwardX = 12 * scale * envelope;
+    moveForwardX = 12 * scale * envelope * mDir;
   }
+
 
   if (hitAnim) {
     const decay = 1 - hitAnim.t;
@@ -1895,10 +2043,8 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
   ctx.save();
   ctx.translate(centerX + hitShakeX + (flipX ? -moveForwardX : moveForwardX), groundY + hitShakeY + moveBounceY);
   if (flipX) ctx.scale(-1, 1);
-  const enemyArmorFilter = flipX ? 'hue-rotate(255deg) saturate(1.25) brightness(0.96)' : 'none';
+  const enemyArmorFilter = flipX ? 'hue-rotate(225deg) saturate(0.3) brightness(0.7)' : 'none';
   ctx.filter = enemyArmorFilter;
-
-
 
   const chLeft = -Math.floor((chW * scale) / 2);
   const chTop = -chH * scale;
@@ -1962,6 +2108,7 @@ function drawBattleTankUnit(ctx, eq, centerX, groundY, scale, flipX, isSelectedT
     if (moveAnim) {
       const blurPart = `blur(${Math.max(1.5, 2.5 * scale)}px)`;
       ctx.filter = enemyArmorFilter !== 'none' ? `${enemyArmorFilter} ${blurPart}` : blurPart;
+
       ctx.globalAlpha = 0.45;
       ctx.drawImage(chImg, chLeft + recoilX * 0.45 - 6 * scale, chTop, chImg.width * scale, chImg.height * scale);
       ctx.globalAlpha = 1;
@@ -2159,6 +2306,8 @@ document.addEventListener('DOMContentLoaded', () => {
   bind('btlBtnFire', handlePrimaryFireOrReloadClick);
 
   bind('btlBtnMove', playerMoveCloser);
+  bind('btlBtnMoveBack', playerMoveFurther);
+
   bind('btlBtnSkills', toggleBattleRationsPopup);
   bind('btlBtnEndTurn', () => {
     if (!battleState) return;
@@ -2186,6 +2335,8 @@ document.addEventListener('DOMContentLoaded', () => {
     drawer.classList.toggle('collapsed');
     btn.textContent = drawer.classList.contains('collapsed') ? '▶' : '◀';
   });
+  bind('btlPlayerInfoBtn', () => openBattleTankStatsModal('player'));
+  bind('btlEnemyInfoBtn', () => openBattleTankStatsModal('enemy'));
 
   const enemyCanvasEl = document.getElementById('btlEnemyCanvas');
   if (enemyCanvasEl) {

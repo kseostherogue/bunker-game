@@ -30,12 +30,13 @@ function getTankDeploymentCheck() {
   const st = getPlayerTankCombatStats();
   const eq = st.equipped || {};
 
-  if (!eq.chassis || !eq.hull || !eq.engine) {
+    if (!eq.chassis || !eq.hull || !eq.engine || !eq.brainCase) {
     return {
-      ok: false,
-      reason: 'Для выезда на танке должны быть установлены <b>Ходовая</b>, <b>Корпус</b> и <b>Двигатель</b>!'
+        ok: false,
+        reason: 'Для выезда на танке должны быть установлены <b>Ходовая</b>, <b>Корпус</b>, <b>Двигатель</b> и <b>Ёмкость для мозга</b>!'
     };
-  }
+    }
+
   if (st.hasBrokenModule) {
     return {
       ok: false,

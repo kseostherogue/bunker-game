@@ -1737,7 +1737,15 @@ function getPlayerTankCombatStats() {
     ...subGuns
   ].some(m => m && (Number(m.raids) || 0) <= 0);
 
-  const canDeploy = Boolean(equipped.chassis && equipped.hull && equipped.turret && equipped.gun && equipped.engine && !hasBrokenModule);
+  const canDeploy = Boolean(
+    equipped.chassis &&
+    equipped.hull &&
+    equipped.turret &&
+    equipped.gun &&
+    equipped.engine &&
+    equipped.brainCase &&
+    !hasBrokenModule
+  );
 
   return {
     equipped,

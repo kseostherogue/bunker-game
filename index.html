@@ -241,14 +241,14 @@
   <script src="js/ui_modal.js?v=0.002"></script>
   <script src="js/vk.js?v=0.003"></script>
   <script src="js/state.js?v=0.105"></script>
-  <script src="js/modules_db.js?v=0.041"></script>
+  <script src="js/modules_db.js?v=0.042"></script>
   <script src="js/save_codec.js?v=0.01"></script>
-  <script src="js/hangar.js?v=0.017"></script>
-  <script src="js/blueprints_db.js?v=0.008"></script>
+  <script src="js/hangar.js?v=0.018"></script>
+  <script src="js/blueprints_db.js?v=0.009"></script>
   <script src="js/shop_work.js?v=0.004"></script>
   <script src="js/coloring.js?v=0.061"></script>
-  <script src="js/expeditions.js?v=0.03"></script>
-  <script src="js/raid.js?v=0.011"></script>
+  <script src="js/expeditions.js?v=0.04"></script>
+  <script src="js/raid.js?v=0.012"></script>
   <script src="js/base.js?v=0.02"></script>
   <script src="js/collection.js?v=0.005"></script>
   <script src="js/storage.js?v=0.089"></script>
@@ -256,7 +256,7 @@
   <script src="js/merge_game.js?v=0.09"></script>
   <script src="js/perks_db.js?v=0.001"></script>
   <script src="js/cpu.js?v=0.003"></script>
-  <script src="js/main.js?v=0.042"></script>
+  <script src="js/main.js?v=0.043"></script>
 
     <!-- Официальный SDK ВКонтакте -->
   <script>
@@ -347,6 +347,7 @@
     <div class="battle-half battle-player-zone">
       <div class="battle-hud-col">
         <div class="battle-hud-row">
+          <button type="button" class="btl-tank-info-btn" id="btlPlayerInfoBtn" title="Характеристики вашего танка">🚜</button>
           <div class="battle-bar-wrap hp-bar">
             <div class="battle-bar-fill" id="btlPlayerHpFill" style="width:100%;"></div>
             <span class="battle-bar-text" id="btlPlayerHpText">0 / 0</span>
@@ -358,6 +359,7 @@
         </div>
         <div class="battle-effects-row" id="btlPlayerEffects"></div>
       </div>
+
 
 
       <canvas id="btlPlayerCanvas" class="battle-canvas"></canvas>
@@ -374,10 +376,17 @@
             <span class="act-icon">🥫</span>
             <span class="act-label">Пайки / Перки</span>
           </button>
-          <button type="button" class="battle-act-btn" id="btlBtnMove" title="Сближение с противником">
-            <span class="act-icon">⤵️</span>
-            <span class="act-label" id="btlMoveSub">Сближение</span>
-          </button>
+          <div class="battle-move-pair">
+            <button type="button" class="battle-act-btn is-half" id="btlBtnMove" title="Сближение с противником (-10м)">
+              <span class="act-icon">⤵️</span>
+              <span class="act-label" id="btlMoveSub">-10м</span>
+            </button>
+            <button type="button" class="battle-act-btn is-half" id="btlBtnMoveBack" title="Отход от противника (+10м)">
+              <span class="act-icon">⤴️</span>
+              <span class="act-label" id="btlMoveBackSub">+10м</span>
+            </button>
+          </div>
+
         </div>
       </div>
 
@@ -400,6 +409,7 @@
       <div class="battle-hud-col right-align">
         <div class="battle-hud-row right-align">
           <div class="battle-enemy-name" id="btlEnemyName">Противник</div>
+          <button type="button" class="btl-tank-info-btn is-enemy" id="btlEnemyInfoBtn" title="Характеристики выбранного противника">🚜</button>
           <div class="battle-bar-wrap enemy-hp-bar">
             <div class="battle-bar-fill" id="btlEnemyHpFill" style="width:100%;"></div>
             <span class="battle-bar-text" id="btlEnemyHpText">0 / 0</span>
@@ -407,6 +417,7 @@
         </div>
         <div class="battle-effects-row right-align" id="btlEnemyEffects"></div>
       </div>
+
 
 
       <canvas id="btlEnemyCanvas" class="battle-canvas"></canvas>
@@ -436,6 +447,7 @@
     </div>
 
   </div>
-  <script src="js/battle.js?v=1.011"></script>
+  <script src="js/battle.js?v=1.012"></script>
+  <script src="js/debug_modules.js?v=1"></script>
 </body>
 </html>
