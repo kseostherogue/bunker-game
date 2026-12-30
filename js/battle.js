@@ -1237,9 +1237,12 @@ function finishTankBattle(result) {
 
     if (typeof showGameAlert === 'function') {
       showGameAlert(
-        '🏆',
+        '',
         'Победа в бою!',
-        `Все противники уничтожены!\n\n<b>Боевая награда:</b>\n💰 Кредиты: <b>+${totalCredits}</b>\n🎖 Опыт: <b>+${totalXp}</b>`
+        `<div style="text-align:center; margin-bottom:10px;">
+           <img src="img/battle_victory.png" alt="Победа" style="max-width:170px; width:100%; height:auto; display:inline-block; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.6));">
+         </div>
+         Все противники уничтожены!\n\n<b>Боевая награда:</b>\n💰 Кредиты: <b>+${totalCredits}</b>\n🎖 Опыт: <b>+${totalXp}</b>`
       );
     }
   } else if (result === 'defeat') {
@@ -1254,9 +1257,12 @@ function finishTankBattle(result) {
 
     if (typeof showGameAlert === 'function') {
       showGameAlert(
-        '💥',
+        '',
         'Танк подбит!',
-        `Ваш танк потерял боеспособность и был эвакуирован в бункер.\n• Износ всех модулей: <b>-2 рейд.</b>${brokenNote}`
+        `<div style="text-align:center; margin-bottom:10px;">
+           <img src="img/battle_defeat.png" alt="Поражение" style="max-width:170px; width:100%; height:auto; display:inline-block; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.6));">
+         </div>
+         Ваш танк потерял боеспособность и был эвакуирован в бункер.\n• Износ всех модулей: <b>-2 рейд.</b>${brokenNote}`
       );
     }
   } else if (result === 'retreat') {
@@ -1274,6 +1280,7 @@ function finishTankBattle(result) {
     cb(result);
   }
 }
+
 function openBattleEffectInfo(eff) {
   const modal = document.getElementById('btlEffectInfoModal');
   const titleEl = document.getElementById('btlEffInfoTitle');

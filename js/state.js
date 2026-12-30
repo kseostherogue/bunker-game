@@ -362,20 +362,41 @@ window.addEventListener('pagehide', () => {
 function addXp(amount) {
   gameState.xp += amount;
   let nextXp = getNextLevelXp(gameState.level);
+  let leveledUp = false;
 
   while (gameState.xp >= nextXp) {
     gameState.xp -= nextXp;
     gameState.level += 1;
     nextXp = getNextLevelXp(gameState.level);
-    alert(`Поздравляем! Вы достигли ${gameState.level} уровня!`);
+    leveledUp = true;
   }
+
   saveGame();
+
+  if (leveledUp) {
+    if (typeof updateUnifiedTopHeader === 'function') updateUnifiedTopHeader();
+    if (typeof showGameAlert === 'function') {
+      showGameAlert(
+        '',
+        `Уровень ${gameState.level}!`,
+        `<div style="text-align:center;">
+           <div class="lvlup-banner-wrap">
+             <img src="img/level_up.png" alt="Новый уровень">
+             <span class="lvlup-banner-num">${gameState.level}</span>
+           </div>
+         </div>
+         Поздравляем! Достигнут <b>${gameState.level} уровень</b>.\n• Получено свободное очко параметров/способностей (<b>+1</b>).`
+      );
+    }
+  }
 }
+
 
 // Начисление/списание ресурсов
 function addResource(type, amount) {
   if (gameState.resources[type] !== undefined) {
     gameState.resources[type] = Math.max(0, gameState.resources[type] + amount);
+    if (typeof updateUnifiedTopHeader === 'function') updateUnifiedTopHeader();
     saveGame();
   }
 }

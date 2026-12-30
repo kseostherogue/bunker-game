@@ -2737,3 +2737,35 @@ html, body {
 .btl-tank-info-btn:active {
   transform: scale(0.92);
 }
+.lvlup-banner-wrap {
+  position: relative;
+  display: inline-block;
+  width: 210px;
+  max-width: 100%;
+  margin: 0 auto 8px auto;
+}
+
+.lvlup-banner-wrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+}
+
+.lvlup-banner-num {
+  position: absolute;
+  left: 50%;
+  top: 63%;
+  transform: translate(-50%, -50%);
+  font-size: 36px;
+  font-weight: 900;
+  line-height: 1;
+  color: #a6e22e;
+  text-shadow:
+    -2px -2px 0 #1b2410,
+     2px -2px 0 #1b2410,
+    -2px  2px 0 #1b2410,
+     2px  2px 0 #1b2410,
+     0px  3px 4px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
