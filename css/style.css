@@ -2769,3 +2769,73 @@ html, body {
      0px  3px 4px rgba(0, 0, 0, 0.7);
   pointer-events: none;
 }
+/* ===== ОКНО ТРОФЕЕВ ПОСЛЕ ПОБЕДЫ В БОЮ ===== */
+.btl-loot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99950;
+  background: rgba(10, 12, 16, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.btl-loot-card {
+  width: min(420px, 95vw);
+  max-height: 90vh;
+  background: #1b1e28;
+  border: 2px solid #8ac926;
+  border-radius: 12px;
+  padding: 12px;
+  color: #f1f3f5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+}
+
+.btl-loot-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+
+.btl-loot-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #252936;
+  border: 1px solid #3c4257;
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+
+.btl-loot-item.is-taken {
+  opacity: 0.6;
+  border-color: #8ac926;
+  background: #1f2b22;
+}
+.btl-loot-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 7px;
+  border: 2px solid #6c757d;
+  background: #141720;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 3px;
+}
+
+.btl-loot-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}

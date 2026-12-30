@@ -29,14 +29,30 @@ const ENEMY_PERSONALITIES = {
 };
 
 const CAMP_LEVELS_DB = [
-  { level: 0, title: 'Лагерь ур. 0 (Базовый)',     minPrice: 20,   maxPrice: 300,  rarities: ['trash', 'common'],             extChance: 0.35, artChance: 0.10, maxEnemies: 2 },
-  { level: 1, title: 'Лагерь ур. 1 (Полевой)',     minPrice: 200,  maxPrice: 500,  rarities: ['trash', 'common', 'rare'],     extChance: 0.55, artChance: 0.25, maxEnemies: 2 },
-  { level: 2, title: 'Лагерь ур. 2 (Укреплённый)', minPrice: 400,  maxPrice: 600,  rarities: ['common', 'rare'],              extChance: 0.65, artChance: 0.40, maxEnemies: 3 },
-  { level: 3, title: 'Лагерь ур. 3 (Гарнизонный)', minPrice: 500,  maxPrice: 750,  rarities: ['common', 'rare', 'epic'],      extChance: 0.75, artChance: 0.55, maxEnemies: 3 },
-  { level: 4, title: 'Лагерь ур. 4 (Бронебаза)',   minPrice: 650,  maxPrice: 1720, rarities: ['rare', 'epic'],                extChance: 0.85, artChance: 0.70, maxEnemies: 3 },
-  { level: 5, title: 'Лагерь ур. 5 (Цитадель)',    minPrice: 1100, maxPrice: 2150, rarities: ['rare', 'epic', 'legendary'],   extChance: 0.95, artChance: 0.85, maxEnemies: 3 },
-  { level: 6, title: 'Лагерь ур. 6 (Штаб)',        minPrice: 1730, maxPrice: 2800, rarities: ['epic', 'legendary'],           extChance: 1.00, artChance: 1.00, maxEnemies: 3 }
+  { level: 0, title: 'Лагерь ур. 0 (Базовый)',     minPrice: 20,   maxPrice: 300,  rarityWeights: { trash: 52, common: 40, rare: 7,  epic: 1  }, extChance: 0.35, artChance: 0.10, maxEnemies: 2 },
+  { level: 1, title: 'Лагерь ур. 1 (Полевой)',     minPrice: 200,  maxPrice: 500,  rarityWeights: { trash: 40, common: 45, rare: 12, epic: 3  }, extChance: 0.55, artChance: 0.25, maxEnemies: 2 },
+  { level: 2, title: 'Лагерь ур. 2 (Укреплённый)', minPrice: 400,  maxPrice: 600,  rarityWeights: { trash: 28, common: 48, rare: 18, epic: 6  }, extChance: 0.65, artChance: 0.40, maxEnemies: 3 },
+  { level: 3, title: 'Лагерь ур. 3 (Гарнизонный)', minPrice: 500,  maxPrice: 750,  rarityWeights: { trash: 18, common: 46, rare: 26, epic: 10 }, extChance: 0.75, artChance: 0.55, maxEnemies: 3 },
+  { level: 4, title: 'Лагерь ур. 4 (Бронебаза)',   minPrice: 650,  maxPrice: 1720, rarityWeights: { trash: 12, common: 38, rare: 34, epic: 16 }, extChance: 0.85, artChance: 0.70, maxEnemies: 3 },
+  { level: 5, title: 'Лагерь ур. 5 (Цитадель)',    minPrice: 1100, maxPrice: 2150, rarityWeights: { trash: 8,  common: 30, rare: 38, epic: 24 }, extChance: 0.95, artChance: 0.85, maxEnemies: 3 },
+  { level: 6, title: 'Лагерь ур. 6 (Штаб)',        minPrice: 1730, maxPrice: 2800, rarityWeights: { trash: 5,  common: 22, rare: 40, epic: 33 }, extChance: 1.00, artChance: 1.00, maxEnemies: 3 }
 ];
+
+function rollEnemyModuleRarity(tier) {
+  const weights = tier?.rarityWeights || { trash: 40, common: 45, rare: 12, epic: 3 };
+  const entries = Object.entries(weights);
+  const total = entries.reduce((sum, [, w]) => sum + Math.max(0, Number(w) || 0), 0);
+  if (total <= 0) return 'common';
+
+  let roll = Math.random() * total;
+  for (let i = 0; i < entries.length; i++) {
+    const [rId, w] = entries[i];
+    roll -= Math.max(0, Number(w) || 0);
+    if (roll <= 0) return rId;
+  }
+  return 'common';
+}
+
 
 let battleState = null;
 
@@ -101,11 +117,12 @@ function generateProceduralEnemyTank(campLevel = 0, index = 0, usedNames = new S
 
   const getInst = (baseMod) => {
     if (!baseMod) return null;
-    const rId = pickRandomFrom(tier.rarities) || 'common';
+    const rId = rollEnemyModuleRarity(tier);
     return typeof getInstanceModuleData === 'function'
       ? getInstanceModuleData(baseMod.id, rId)
       : { ...baseMod, rarity: rId };
   };
+
 
   // Подбор модуля в диапазоне [minPrice..maxPrice]. Если таких в базе нет — берём максимально доступные
   const pickCategoryMod = (cat, extraFilter = null) => {
@@ -375,8 +392,124 @@ function getBattleSkillCosts() {
     move10Sec
   };
 }
+function preloadSingleBattleImage(url) {
+  return new Promise(resolve => {
+    if (!url) {
+      resolve();
+      return;
+    }
+    const cache = typeof tankPartImgCache !== 'undefined'
+      ? tankPartImgCache
+      : (window._btlImgCache = window._btlImgCache || {});
 
-function startTankBattle({ difficulty = 'easy', campLevel = null, title = 'Стычка', onFinish = null } = {}) {
+    const existing = cache[url];
+    if (existing && (existing.broken || (existing.complete && existing.naturalWidth > 0))) {
+      resolve();
+      return;
+    }
+
+    const img = new Image();
+    img.onload = () => {
+      cache[url] = img;
+      resolve();
+    };
+    img.onerror = () => {
+      cache[url] = { broken: true };
+      resolve();
+    };
+    img.src = url;
+  });
+}
+
+function collectTankEquipmentSpriteUrls(eq, urlsSet) {
+  if (!eq) return;
+  const addMod = (rawMod) => {
+    const m = typeof rawMod === 'string' && typeof getCraftedModuleByUid === 'function'
+      ? getCraftedModuleByUid(rawMod)
+      : rawMod;
+    if (!m) return;
+    const primary = typeof getModuleArtUrl === 'function' ? getModuleArtUrl(m, m.rarity) : (m.art?.base || '');
+    if (primary) urlsSet.add(primary);
+    if (m.art?.base) urlsSet.add(m.art.base);
+  };
+
+  ['chassis', 'hull', 'hullGun', 'turret', 'gun', 'engine', 'brainCase'].forEach(k => addMod(eq[k]));
+  (eq.hullExternal || []).forEach(addMod);
+  (eq.turretExternal || []).forEach(addMod);
+  if (eq.subTurretGuns && typeof eq.subTurretGuns === 'object') {
+    Object.values(eq.subTurretGuns).forEach(addMod);
+  }
+}
+
+async function preloadBattleAssets(playerEq, enemies) {
+  const urls = new Set([
+    'img/tank_parts/brain_eye.png',
+    'img/tank_parts/enemy_eye_b.png',
+    'img/tank_parts/enemy_eye_t.png',
+    'img/tank_parts/enemy_eye_s.png',
+    'img/fx_shot_80.png',
+    'img/fx_hit_block.png',
+    'img/fx_hit_hit.png',
+    'img/fx_destr.png',
+    'img/fx_trash.png'
+  ]);
+
+  collectTankEquipmentSpriteUrls(playerEq, urls);
+  (enemies || []).forEach(en => collectTankEquipmentSpriteUrls(en.equipped, urls));
+
+  const list = Array.from(urls).filter(Boolean);
+  if (list.length === 0) return;
+
+  // Создаём или показываем компактный оверлей загрузки боя
+  let loader = document.getElementById('battlePreloadOverlay');
+  if (!loader) {
+    loader = document.createElement('div');
+    loader.id = 'battlePreloadOverlay';
+    loader.style.cssText = [
+      'position:fixed', 'inset:0', 'z-index:99990',
+      'background:rgba(14,16,22,0.92)', 'color:#f1f3f5',
+      'display:flex', 'flex-direction:column', 'align-items:center', 'justify-content:center',
+      'gap:10px', 'font-family:sans-serif', 'padding:16px', 'text-align:center'
+    ].join(';');
+    loader.innerHTML = `
+      <div style="font-size:32px;">⚙️</div>
+      <div style="font-size:15px; font-weight:900; color:#ffca3a; text-transform:uppercase; letter-spacing:0.6px;">Подготовка к бою...</div>
+      <div style="width:min(240px, 75vw); height:12px; background:#252834; border:1px solid #4a4f66; border-radius:6px; overflow:hidden;">
+        <div id="btlPreloadBar" style="width:0%; height:100%; background:#8ac926; transition:width 0.12s ease;"></div>
+      </div>
+      <div id="btlPreloadPct" style="font-size:12px; color:#cbd5e1; font-weight:700;">0%</div>
+    `;
+    document.body.appendChild(loader);
+  }
+
+  const barEl = document.getElementById('btlPreloadBar');
+  const pctEl = document.getElementById('btlPreloadPct');
+  if (barEl) barEl.style.width = '0%';
+  if (pctEl) pctEl.textContent = '0%';
+  loader.style.display = 'flex';
+
+  let loadedCount = 0;
+  const total = list.length;
+
+  const allPromises = list.map(url =>
+    preloadSingleBattleImage(url).then(() => {
+      loadedCount += 1;
+      const pct = Math.round((loadedCount / total) * 100);
+      if (barEl) barEl.style.width = `${pct}%`;
+      if (pctEl) pctEl.textContent = `${pct}%`;
+    })
+  );
+
+  // Ждём загрузку всех спрайтов (с защитным лимитом 2.5 сек на случай медленной сети)
+  await Promise.race([
+    Promise.all(allPromises),
+    new Promise(resolve => setTimeout(resolve, 2500))
+  ]);
+
+  loader.style.display = 'none';
+}
+
+async function startTankBattle({ difficulty = 'easy', campLevel = null, title = 'Стычка', onFinish = null } = {}) {
   const st = typeof getPlayerTankCombatStats === 'function' ? getPlayerTankCombatStats() : null;
   if (!st) return;
 
@@ -401,6 +534,17 @@ function startTankBattle({ difficulty = 'easy', campLevel = null, title = 'Ст�
     en.distance = baseDist + i * (60 + Math.floor(Math.random() * 3) * 30);
     enemies.push(en);
   }
+
+  const playerFullEq = {
+    ...(st.equipped || {}),
+    hullGun: typeof getCraftedModuleByUid === 'function' ? getCraftedModuleByUid(gameState.tank?.hullGun) : null,
+    hullExternal: gameState.tank?.hullExternal || Array.of(),
+    turretExternal: gameState.tank?.turretExternal || Array.of(),
+    subTurretGuns: gameState.tank?.subTurretGuns || {}
+  };
+
+  // Предзагружаем все спрайты танков, глаз и эффектов до открытия экрана боя
+  await preloadBattleAssets(playerFullEq, enemies);
 
   const playerWeapons = (st.weapons || Array.of()).map((w, idx) => {
     const rTime = Math.max(0.5, Number(w.reloadTime) || 2.5);
@@ -465,6 +609,7 @@ function startTankBattle({ difficulty = 'easy', campLevel = null, title = 'Ст�
 
   renderBattleUI();
 }
+
 
 
 function addBattleLog(htmlText) {
@@ -1217,7 +1362,185 @@ function checkBattleEndConditions() {
     renderBattleUI();
   }
 }
+function generateBattleVictoryLoot(enemies) {
+  const luck = Math.max(1, Number(gameState?.skills?.luck) || 1);
+  const survivedModules = [];
+  const droppedCrates = [];
 
+  (enemies || []).forEach(en => {
+    // 1. Случайный ящик с каждого врага (шанс ~45% + бонус от Удачи, уровень как в миниигре)
+    const crateChance = Math.min(0.80, 0.45 + (luck - 1) * 0.006);
+    if (Math.random() < crateChance) {
+      const tier = typeof rollExpeditionCrateTier === 'function' ? rollExpeditionCrateTier(luck) : 1;
+      droppedCrates.push(tier);
+    }
+
+    // 2. Уцелевшие модули с танка противника (1-2 детали с каждого врага)
+    const eq = en.equipped || {};
+    const subGuns = eq.subTurretGuns && typeof eq.subTurretGuns === 'object' ? Object.values(eq.subTurretGuns) : [];
+    const pool = [
+      eq.hull, eq.turret, eq.gun, eq.chassis, eq.engine, eq.hullGun,
+      ...(eq.hullExternal || []),
+      ...(eq.turretExternal || []),
+      ...subGuns
+    ].filter(m => m && m.id && m.category !== 'brainCase');
+
+    if (pool.length === 0) return;
+
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const maxDrop = Math.min(shuffled.length, Math.random() < (0.30 + luck * 0.005) ? 2 : 1);
+
+    for (let i = 0; i < maxDrop; i++) {
+      const mod = shuffled[i];
+      const maxR = Math.max(2, Number(mod.stats?.maxRaids) || 8);
+      const remRaids = Math.max(1, Math.ceil(maxR * (0.35 + Math.random() * 0.55)));
+      const mass = Math.max(1, Math.round(Number(mod.stats?.mass) || 1));
+
+      survivedModules.push({
+        lootUid: `loot_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        id: mod.id,
+        title: mod.title,
+        rarity: mod.rarity || 'common',
+        rarityInfo: mod.rarityInfo || { title: 'Обычный', color: '#cbd5e1' },
+        mass,
+        raids: remRaids,
+        maxRaids: maxR,
+        fromEnemy: en.title,
+        taken: false
+      });
+    }
+  });
+
+  return { survivedModules, droppedCrates };
+}
+
+function openBattleVictoryLootModal({ totalCredits, totalXp, survivedModules, droppedCrates, onDone }) {
+  const st = typeof getPlayerTankCombatStats === 'function' ? getPlayerTankCombatStats() : null;
+  const maxCargo = Math.max(1, Number(st?.lootCapacity) || 5);
+  let usedCargo = 0;
+
+  let overlay = document.getElementById('battleLootOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'battleLootOverlay';
+    overlay.className = 'btl-loot-overlay';
+    document.body.appendChild(overlay);
+  }
+
+  const getFreeStorage = () => {
+    if (typeof getStorageCapacity === 'function' && typeof getStorageUsed === 'function') {
+      return Math.max(0, getStorageCapacity() - getStorageUsed());
+    }
+    return 99;
+  };
+
+  const renderLootContent = () => {
+    const freeStorage = getFreeStorage();
+    const cratesText = droppedCrates.length > 0
+      ? droppedCrates.map(t => `🧰 Ящик ${t} ур.`).join(', ')
+      : 'нет';
+
+    const modulesHtml = survivedModules.length > 0
+      ? survivedModules.map((item, idx) => {
+          const canFitCargo = (usedCargo + item.mass) <= maxCargo;
+          const canFitStorage = item.mass <= freeStorage;
+          const canTake = !item.taken && canFitCargo && canFitStorage;
+
+          const baseMod = typeof TANK_MODULES_DB !== 'undefined' ? TANK_MODULES_DB[item.id] : null;
+          const artUrl = baseMod
+            ? (typeof getModuleArtUrl === 'function' ? getModuleArtUrl(baseMod, item.rarity) : (baseMod.art?.base || ''))
+            : '';
+          const fallbackArt = baseMod?.art?.base || '';
+          const borderColor = item.rarityInfo?.color || '#6c757d';
+
+          let btnLabel = `Забрать (${item.mass} т)`;
+          if (item.taken) btnLabel = '✓ В трюме';
+          else if (!canFitCargo) btnLabel = `Нет места (${item.mass} т)`;
+          else if (!canFitStorage) btnLabel = 'Склад полон';
+
+          return `
+            <div class="btl-loot-item${item.taken ? ' is-taken' : ''}">
+              <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+                <div class="btl-loot-thumb" style="border-color:${borderColor}; box-shadow:inset 0 0 8px ${borderColor}33;">
+                  ${artUrl ? `<img src="${artUrl}" alt="${item.title}" onerror="if('${fallbackArt}' && this.src.indexOf('${fallbackArt}')===-1){this.src='${fallbackArt}';}else{this.style.display='none';}">` : '⚙️'}
+                </div>
+                <div style="min-width:0;">
+                  <div style="font-size:12px; font-weight:800; color:${borderColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.title}</div>
+                  <div style="font-size:10px; color:#9ca3af; line-height:1.3;">
+                    ${item.rarityInfo?.title || ''} • Ресурс: <b>${item.raids}/${item.maxRaids}</b> • <b>${item.mass} т</b><br>
+                    С танка: ${item.fromEnemy}
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn-buy" data-take-loot="${idx}" style="font-size:11px; padding:5px 8px; white-space:nowrap;" ${canTake ? '' : 'disabled'}>
+                ${btnLabel}
+              </button>
+            </div>
+          `;
+        }).join('')
+      : '<div style="text-align:center; color:#9ca3af; font-size:12px; padding:12px;">После боя уцелевших деталей не осталось.</div>';
+
+    overlay.innerHTML = `
+      <div class="btl-loot-card">
+        <div style="text-align:center;">
+          <img src="img/battle_victory.png" alt="Победа" style="max-width:145px; width:100%; height:auto; display:inline-block; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.6));">
+        </div>
+        <div style="background:#252936; border-radius:8px; padding:7px 10px; font-size:12px; line-height:1.45;">
+          <div>💰 Кредиты: <b style="color:#ffca3a;">+${totalCredits}</b> • 🎖 Опыт: <b style="color:#8ac926;">+${totalXp}</b></div>
+          <div>🎁 Ящики в трофеях: <b>${cratesText}</b></div>
+          <div style="margin-top:3px; color:#93c5fd;">
+            🎒 Трюм танка: <b>${usedCargo} / ${maxCargo} т</b> • 🏭 Свободно на складе: <b>${freeStorage} т</b>
+          </div>
+        </div>
+        <div style="font-size:11px; font-weight:900; color:#ffca3a; text-transform:uppercase; letter-spacing:0.4px;">
+          Уцелевшие модули противников:
+        </div>
+        <div class="btl-loot-list">
+          ${modulesHtml}
+        </div>
+        <button type="button" id="btlLootDoneBtn" class="btn-buy" style="width:100%; padding:9px; font-size:13px; font-weight:900;">
+          🏁 Забрать и продолжить
+        </button>
+      </div>
+    `;
+
+    overlay.querySelectorAll('[data-take-loot]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.takeLoot);
+        const item = survivedModules[idx];
+        if (!item || item.taken) return;
+        if (usedCargo + item.mass > maxCargo) return;
+        if (item.mass > getFreeStorage()) return;
+
+        if (!Array.isArray(gameState.craftedItems)) gameState.craftedItems = [];
+        const uid = 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        gameState.craftedItems.push({
+          uid,
+          id: item.id,
+          rarity: item.rarity,
+          raids: item.raids
+        });
+
+        item.taken = true;
+        usedCargo += item.mass;
+        saveGame();
+        if (typeof renderStorage === 'function') renderStorage();
+        if (typeof updateUnifiedTopHeader === 'function') updateUnifiedTopHeader();
+        renderLootContent();
+      });
+    });
+
+    const doneBtn = overlay.querySelector('#btlLootDoneBtn');
+    if (doneBtn) {
+      doneBtn.addEventListener('click', () => {
+        overlay.remove();
+        if (typeof onDone === 'function') onDone();
+      });
+    }
+  };
+
+  renderLootContent();
+}
 
 function finishTankBattle(result) {
   if (!battleState) return;
@@ -1231,20 +1554,32 @@ function finishTankBattle(result) {
   if (result === 'victory') {
     const totalXp = enemies.reduce((s, e) => s + (e.xp || 20), 0);
     const totalCredits = enemies.reduce((s, e) => s + (e.credits || 30), 0);
-    addResource('credits', totalCredits);
-    addXp(totalXp);
-    saveGame();
+    const loot = generateBattleVictoryLoot(enemies);
 
-    if (typeof showGameAlert === 'function') {
-      showGameAlert(
-        '',
-        'Победа в бою!',
-        `<div style="text-align:center; margin-bottom:10px;">
-           <img src="img/battle_victory.png" alt="Победа" style="max-width:170px; width:100%; height:auto; display:inline-block; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.6));">
-         </div>
-         Все противники уничтожены!\n\n<b>Боевая награда:</b>\n💰 Кредиты: <b>+${totalCredits}</b>\n🎖 Опыт: <b>+${totalXp}</b>`
-      );
+    addResource('credits', totalCredits);
+
+    if (loot.droppedCrates.length > 0) {
+      if (!gameState.crates) gameState.crates = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+      loot.droppedCrates.forEach(t => {
+        gameState.crates[t] = (Number(gameState.crates[t]) || 0) + 1;
+      });
     }
+
+    saveGame();
+    if (typeof renderStorage === 'function') renderStorage();
+    if (typeof updateUnifiedTopHeader === 'function') updateUnifiedTopHeader();
+
+    openBattleVictoryLootModal({
+      totalCredits,
+      totalXp,
+      survivedModules: loot.survivedModules,
+      droppedCrates: loot.droppedCrates,
+      onDone: () => {
+        addXp(totalXp);
+        if (typeof cb === 'function') cb(result);
+      }
+    });
+    return;
   } else if (result === 'defeat') {
     const broken = typeof wearOutEquippedTankModules === 'function' ? wearOutEquippedTankModules(2) : [];
     saveGame();
@@ -1280,6 +1615,7 @@ function finishTankBattle(result) {
     cb(result);
   }
 }
+
 
 function openBattleEffectInfo(eff) {
   const modal = document.getElementById('btlEffectInfoModal');

@@ -58,9 +58,10 @@ const defaultState = {
   perks: {},
   unlockedBlueprints: Array.of('bp_chassis_mop', 'bp_hull_cis', 'bp_turret_cis', 'bp_gun_20', 'bp_braincase_ban', 'bp_eng_sh', 'bp_battery_scb70'),
   craftedItems: [
-    { id: 'mod_braincase_ban', rarity: 'trash', raids: 12 },
-    { id: 'mod_eng_sh', rarity: 'trash', raids: 10 },
-  ],                    // Собранные орудия и модули на складе
+    { uid: 'start_bc_1', id: 'mod_braincase_ban', rarity: 'trash', raids: 12 },
+    { uid: 'start_eng_1', id: 'mod_eng_sh', rarity: 'trash', raids: 10 }
+  ],
+               // Собранные орудия и модули на складе
   bunker: Array(9).fill(null),
   unlockedPictures: ['pic_c0001'],     // Изначально открыта 1 раскраска
   usedPromoCodes: [], 
